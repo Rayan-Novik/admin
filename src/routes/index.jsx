@@ -20,6 +20,7 @@ import ProductCreatePage from '../pages/ProductCreatePage';
 import OrderDetailPage from '../pages/Pedidos/OrderDetailPage';
 import DashboardSettingsPage from '../pages/DashboardSettingsPage';
 import ReportsPage from '../pages/ReportsPage';
+import FlashCaixaPage from '../pages/relatorios/FlashCaixaPage';
 import ReviewListPage from '../pages/ReviewListPage';
 import MarketingPage from '../pages/MarketingPage';
 import SupplierListPage from '../pages/SupplierListPage';
@@ -238,6 +239,7 @@ const AppRoutes = ({ adminInfo, handleLogin, handleLogout }) => {
                             {/* MARKETING E RELATÓRIOS */}
                             <Route path="/admin/marketing" element={<PrivateRoute requiredPermission="MARKETING_VIEW"><MarketingPage /></PrivateRoute>} />
                             <Route path="/reports" element={<PrivateRoute requiredPermission="FINANCEIRO_VIEW"><ReportsPage /></PrivateRoute>} />
+                            <Route path="/admin/relatorios/flash-caixa" element={<PrivateRoute requiredPermission="FINANCEIRO_VIEW"><FlashCaixaPage /></PrivateRoute>} />
 
                             {/* FINANCEIRO E GATEWAYS */}
                             <Route path="/settings/dashboard" element={<PrivateRoute><DashboardSettingsPage /></PrivateRoute>} />

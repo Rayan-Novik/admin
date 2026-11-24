@@ -3,8 +3,16 @@ import { Container, Row, Col, Card, Button } from 'react-bootstrap';
 
 import { FaturamentoReport } from '../components/relatorios/FaturamentoReport';
 import { LucratividadeReport } from '../components/relatorios/LucratividadeReport';
+import { FlashCaixaReport } from '../components/relatorios/FlashCaixaReport';
 
 const reportTypes = [
+    {
+        id: 'flash-caixa',
+        title: 'Flash de Caixa (PDV)',
+        description: 'Vendas por caixa ou todos os caixas, operadores, horários e formas de pagamento.',
+        icon: 'bi-cash-stack',
+        theme: 'primary'
+    },
     {
         id: 'faturamento',
         title: 'Faturamento Bruto',
@@ -17,7 +25,7 @@ const reportTypes = [
         title: 'Produtos Mais Vendidos',
         description: 'Ranking de volume e receita com filtro de datas.',
         icon: 'bi-box-seam',
-        theme: 'primary'
+        theme: 'info'
     },
     {
         id: 'custos',
@@ -33,6 +41,7 @@ const ReportsPage = () => {
 
     const renderActiveReport = () => {
         switch (activeReport) {
+            case 'flash-caixa': return <FlashCaixaReport />;
             case 'faturamento': return <FaturamentoReport />;
             case 'custos': return <LucratividadeReport />;
             case 'produtos-vendidos':

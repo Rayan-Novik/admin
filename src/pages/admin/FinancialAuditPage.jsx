@@ -340,10 +340,20 @@ const FinancialAuditPage = () => {
         printWindow.focus();
     };
 
-    const faturamentoBruto = Number(kpis?.faturamentoTotal || 0);
-    const totalPedidos = Number(kpis?.pedidosTotais || 0);
+    const faturamentoBruto = data.history.length > 0 
+        ? data.history.reduce((acc, tx) => acc + Number(tx.valor_bruto || 0), 0)
+        : Number(kpis?.faturamentoTotal || 0);
+
+    const totalPedidos = data.history.length > 0 
+        ? data.history.length 
+        : Number(kpis?.pedidosTotais || 0);
+
+    const totalTaxas = data.history.length > 0
+        ? data.history.reduce((acc, tx) => acc + Number(tx.valor_taxa || 0), 0)
+        : Number(kpis?.taxasTotais || 0);
+
+    const liquidoReal = faturamentoBruto - totalTaxas;
     const ticketMedio = totalPedidos > 0 ? (faturamentoBruto / totalPedidos) : 0;
-    const liquidoReal = faturamentoBruto - Number(kpis?.taxasTotais || 0);
     const somaExtrato = salesDetails.reduce((acc, item) => acc + item.total, 0);
 
     return (
@@ -514,9 +524,18 @@ const FinancialAuditPage = () => {
                                                         </td>
                                                         <td>
                                                             {tx.gateway_provider === 'PDV' ? (
-                                                                <Badge bg="warning" text="dark" className="border shadow-sm"><FaCashRegister className="me-1"/> PDV</Badge>
+                                                                <div className="d-flex flex-column align-items-start gap-1">
+                                                                    <Badge bg="warning" text="dark" className="border shadow-sm"><FaCashRegister className="me-1"/> PDV</Badge>
+                                                                    {tx.metodo_pagamento && <span className="small text-muted fw-bold" style={{fontSize: '11px'}}>{tx.metodo_pagamento}</span>}
+                                                                    {tx.pedidos?.caixa_pdv?.id_caixa && (
+                                                                        <span className="text-secondary" style={{fontSize: '10px'}}>Caixa #{tx.pedidos.caixa_pdv.id_caixa}</span>
+                                                                    )}
+                                                                </div>
                                                             ) : (
-                                                                <Badge bg="light" text="dark" className="border shadow-sm">{tx.gateway_provider}</Badge>
+                                                                <div className="d-flex flex-column align-items-start gap-1">
+                                                                    <Badge bg="light" text="dark" className="border shadow-sm">{tx.gateway_provider}</Badge>
+                                                                    {tx.metodo_pagamento && <span className="small text-muted" style={{fontSize: '11px'}}>{tx.metodo_pagamento}</span>}
+                                                                </div>
                                                             )}
                                                         </td>
                                                         <td>

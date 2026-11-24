@@ -1,10 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { Row, Col, Form, Modal, Spinner, Badge } from 'react-bootstrap';
+import { Row, Col, Form, Modal, Spinner, Badge, Card } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import api from '../../services/api';
 import { CustomInput } from '../../components/ui/SearchInput/SearchInput';
 import { CtaButton, LightButton, RedButton } from '../../components/ui/buttons/CtaButton';
-import { Plus, Edit, Trash2, Hash, CreditCard, Users, Webhook, Ban, Monitor, Edit3 } from 'lucide-react';
+import {
+    Plus, Edit, Trash2, Hash, CreditCard, Users, Webhook, Ban, Monitor, Edit3,
+    CheckCircle2, AlertTriangle, ShieldCheck, HelpCircle
+} from 'lucide-react';
+import {
+    ScreenHelpCard,
+    FriendlyFieldHelp,
+    CollapsibleAdvanced
+} from '../../components/fiscal/FiscalHelper';
 
 const UFS = [
     'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA',
@@ -13,7 +21,7 @@ const UFS = [
 ];
 
 const CODIGOS_SEFAZ_PAGAMENTO = [
-    { value: '01', label: '01 - Dinheiro' },
+    { value: '01', label: '01 - Dinheiro em espécie' },
     { value: '02', label: '02 - Cheque' },
     { value: '03', label: '03 - Cartão de Crédito' },
     { value: '04', label: '04 - Cartão de Débito' },
@@ -33,7 +41,7 @@ const CODIGOS_SEFAZ_PAGAMENTO = [
 ];
 
 const CadastrosFiscais = () => {
-    const [abaAtiva, setAbaAtiva] = useState('series');
+    const [abaAtiva, setAbaAtiva] = useState('caixas');
     const [loading, setLoading] = useState(false);
 
     // 1. Séries & Inutilização
@@ -111,16 +119,24 @@ const CadastrosFiscais = () => {
                 }
             } else if (abaAtiva === 'caixas') {
                 const { data } = await api.get('/pdv/caixas');
-                setCaixasData(data);
+                setCaixasData(data || { caixas: [] });
             } else if (abaAtiva === 'formas-pagamento') {
                 const { data } = await api.get('/fiscal/formas-pagamento');
                 setFormas(Array.isArray(data) ? data : []);
             } else if (abaAtiva === 'destinatarios') {
                 const { data } = await api.get('/fiscal/destinatarios');
                 setDestinatarios(Array.isArray(data) ? data : []);
-            } else if (abaAtiva === 'webhooks') {
-                const { data } = await api.get('/fiscal/webhooks');
-                setWebhooks(Array.isArray(data) ? data : []);
+            } else if (abaAtiva === 'avancado') {
+                const [resWh, resEst] = await Promise.all([
+                    api.get('/fiscal/webhooks'),
+                    api.get('/fiscal/estabelecimentos')
+                ]);
+                setWebhooks(Array.isArray(resWh.data) ? resWh.data : []);
+                const listaEst = Array.isArray(resEst.data) ? resEst.data : [];
+                setEstabelecimentos(listaEst);
+                if (listaEst.length > 0 && !inutForm.estabelecimento_id) {
+                    setInutForm(prev => ({ ...prev, estabelecimento_id: listaEst[0].id }));
+                }
             }
         } catch (error) {
             toast.error('Erro ao carregar dados fiscais.');
@@ -137,7 +153,7 @@ const CadastrosFiscais = () => {
     const handleSalvarSerie = async (e) => {
         e.preventDefault();
         if (!serieForm.estabelecimento_id || !serieForm.serie) {
-            return toast.warning('Selecione o estabelecimento e informe a série.');
+            return toast.warning('Selecione o estabelecimento e informe o número da série.');
         }
         try {
             await api.post('/fiscal/series', {
@@ -145,7 +161,7 @@ const CadastrosFiscais = () => {
                 modelo: serieForm.modelo,
                 serie: Number(serieForm.serie)
             });
-            toast.success('Série criada com sucesso!');
+            toast.success('Série fiscal criada com sucesso!');
             carregarDados();
         } catch (error) {
             toast.error(error.response?.data?.error || 'Erro ao criar série.');
@@ -167,7 +183,7 @@ const CadastrosFiscais = () => {
                 numero_final: Number(inutForm.numero_final),
                 justificativa: inutForm.justificativa
             });
-            toast.success(data.mensagem || 'Faixa de numeração inutilizada com sucesso!');
+            toast.success(data.mensagem || 'Faixa de numeração inutilizada com sucesso na SEFAZ!');
             setInutModal(false);
         } catch (error) {
             toast.error(error.response?.data?.error || 'Erro ao inutilizar numeração na SEFAZ.');
@@ -180,7 +196,7 @@ const CadastrosFiscais = () => {
     const handleSalvarForma = async (e) => {
         e.preventDefault();
         if (!formaForm.descricao || !formaForm.codigo_sefaz) {
-            return toast.warning('Preencha a descrição e o código SEFAZ.');
+            return toast.warning('Preencha a descrição e o código oficial SEFAZ.');
         }
         try {
             await api.post('/fiscal/formas-pagamento', {
@@ -188,7 +204,7 @@ const CadastrosFiscais = () => {
                 descricao: formaForm.descricao,
                 codigo_sefaz: formaForm.codigo_sefaz
             });
-            toast.success('Forma de pagamento salva!');
+            toast.success('Forma de pagamento salva com sucesso!');
             setFormaForm({ id: '', descricao: '', codigo_sefaz: '01' });
             carregarDados();
         } catch (error) {
@@ -200,7 +216,7 @@ const CadastrosFiscais = () => {
         if (!window.confirm('Excluir esta forma de pagamento?')) return;
         try {
             await api.delete(`/fiscal/formas-pagamento/${id}`);
-            toast.success('Excluída com sucesso.');
+            toast.success('Forma de pagamento excluída.');
             carregarDados();
         } catch (error) {
             toast.error('Erro ao excluir forma de pagamento.');
@@ -327,30 +343,26 @@ const CadastrosFiscais = () => {
     };
 
     const tabs = [
-        { id: 'series', label: 'Séries & Inutilização SEFAZ', icon: Hash },
-        { id: 'caixas', label: 'Caixas & Terminais PDV', icon: Monitor },
-        { id: 'formas-pagamento', label: 'Formas de Pagamento SEFAZ', icon: CreditCard },
-        { id: 'destinatarios', label: 'Destinatários Fiscais', icon: Users },
-        { id: 'webhooks', label: 'Webhooks Fiscais', icon: Webhook }
+        { id: 'caixas', label: 'Caixas & PDV', icon: Monitor },
+        { id: 'series', label: 'Numeração de Notas (Séries)', icon: Hash },
+        { id: 'formas-pagamento', label: 'Formas de Pagamento', icon: CreditCard },
+        { id: 'destinatarios', label: 'Clientes para Nota', icon: Users },
+        { id: 'avancado', label: 'Avançado (Inutilização & Webhooks)', icon: Webhook }
     ];
 
     return (
         <div className="container-fluid mt-4 pb-5">
-            <div className="d-flex justify-content-between align-items-center mb-4">
-                <div>
-                    <h4 className="fw-bold mb-1">Cadastros Auxiliares Fiscais</h4>
-                    <small className="text-muted">
-                        Gerencie séries de numeração, inutilização SEFAZ, formas de pagamento, destinatários e webhooks de eventos.
-                    </small>
-                </div>
-                {abaAtiva === 'series' && (
-                    <RedButton onClick={() => setInutModal(true)}>
-                        <Ban size={16} className="me-2" /> Inutilizar Numeração SEFAZ
-                    </RedButton>
-                )}
-            </div>
+            {/* Top Hero Card Explicativo */}
+            <ScreenHelpCard
+                title="Notas e Caixas"
+                description="Controle as séries fiscais, a sequência de cupons de cada caixa do seu PDV, as formas de pagamento reconhecidas pela SEFAZ e os clientes cadastrados para emissão de nota."
+                status="ok"
+                statusText="Séries e caixas sincronizados"
+                actionLabel="Inutilizar Numeração SEFAZ"
+                onAction={() => setInutModal(true)}
+            />
 
-            {/* Abas */}
+            {/* Navegação de Abas */}
             <div className="d-flex flex-wrap gap-2 mb-4 border-bottom pb-3">
                 {tabs.map(t => {
                     const Icon = t.icon;
@@ -359,7 +371,7 @@ const CadastrosFiscais = () => {
                             key={t.id}
                             type="button"
                             onClick={() => setAbaAtiva(t.id)}
-                            className={`btn rounded-pill px-4 py-2 fw-semibold small ${
+                            className={`btn rounded-pill px-4 py-2 fw-semibold small transition-all ${
                                 abaAtiva === t.id ? 'btn-primary shadow-sm' : 'btn-light text-secondary border'
                             }`}
                         >
@@ -374,100 +386,15 @@ const CadastrosFiscais = () => {
                 <div className="text-center py-5"><Spinner animation="border" variant="primary" /></div>
             ) : (
                 <>
-                    {/* ABA 1: SÉRIES */}
-                    {abaAtiva === 'series' && (
-                        <>
-                            <div className="bg-white rounded-4 border p-4 shadow-sm mb-4">
-                                <h6 className="fw-bold mb-3">Cadastrar Nova Série Fiscal</h6>
-                                <Form onSubmit={handleSalvarSerie}>
-                                    <Row className="g-3 align-items-end">
-                                        <Col md={5}>
-                                            <Form.Label className="small fw-semibold mb-1">Estabelecimento Emitente</Form.Label>
-                                            <Form.Select
-                                                style={flatSelectStyle}
-                                                value={serieForm.estabelecimento_id}
-                                                onChange={e => setSerieForm({ ...serieForm, estabelecimento_id: e.target.value })}
-                                            >
-                                                <option value="">Selecione...</option>
-                                                {estabelecimentos.map(est => (
-                                                    <option key={est.id} value={est.id}>
-                                                        {est.cnpj} - {est.nome || 'Matriz'}
-                                                    </option>
-                                                ))}
-                                            </Form.Select>
-                                        </Col>
-                                        <Col md={3}>
-                                            <Form.Label className="small fw-semibold mb-1">Modelo de Documento</Form.Label>
-                                            <Form.Select
-                                                style={flatSelectStyle}
-                                                value={serieForm.modelo}
-                                                onChange={e => setSerieForm({ ...serieForm, modelo: e.target.value })}
-                                            >
-                                                <option value="55">55 - NF-e (Nota Grande)</option>
-                                                <option value="65">65 - NFC-e (Cupom Fiscal)</option>
-                                            </Form.Select>
-                                        </Col>
-                                        <Col md={2}>
-                                            <Form.Label className="small fw-semibold mb-1">Série</Form.Label>
-                                            <CustomInput
-                                                type="number"
-                                                value={serieForm.serie}
-                                                onChange={e => setSerieForm({ ...serieForm, serie: e.target.value })}
-                                            />
-                                        </Col>
-                                        <Col md={2}>
-                                            <CtaButton type="submit" className="w-100">
-                                                <Plus size={16} className="me-1" /> Criar Série
-                                            </CtaButton>
-                                        </Col>
-                                    </Row>
-                                </Form>
-                            </div>
-
-                            <div className="bg-white rounded-4 border p-0 overflow-hidden shadow-sm">
-                                <table className="table table-hover mb-0 align-middle">
-                                    <thead className="bg-light">
-                                        <tr>
-                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">MODELO</th>
-                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">SÉRIE</th>
-                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">ÚLTIMO NÚMERO EMITIDO</th>
-                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">PRÓXIMA NOTA</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {series.map(s => {
-                                            const ultimo = s.numeracoes?.ultimo_numero ?? 0;
-                                            return (
-                                                <tr key={s.id}>
-                                                    <td className="py-3 px-4">
-                                                        <Badge bg={s.modelo === '55' ? 'primary' : 'info'}>
-                                                            Modelo {s.modelo} ({s.modelo === '55' ? 'NF-e' : 'NFC-e'})
-                                                        </Badge>
-                                                    </td>
-                                                    <td className="py-3 px-4 fw-bold">Série {s.serie}</td>
-                                                    <td className="py-3 px-4 font-monospace fw-bold text-secondary">#{ultimo}</td>
-                                                    <td className="py-3 px-4 font-monospace text-success fw-bold">#{ultimo + 1}</td>
-                                                </tr>
-                                            );
-                                        })}
-                                        {series.length === 0 && (
-                                            <tr><td colSpan="4" className="text-center py-5 text-muted">Nenhuma série cadastrada.</td></tr>
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </>
-                    )}
-
-                    {/* ABA: CAIXAS & TERMINAIS PDV (NFC-E) */}
+                    {/* ABA 1: CAIXAS & TERMINAIS PDV (NFC-E) */}
                     {abaAtiva === 'caixas' && (
                         <>
                             <div className="bg-white rounded-4 border p-4 shadow-sm mb-4">
                                 <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
                                     <div>
-                                        <h6 className="fw-bold mb-1">Terminais de Caixa & Séries NFC-e (Modelo 65)</h6>
+                                        <h6 className="fw-bold mb-1">Terminais de Caixa no seu Estabelecimento</h6>
                                         <small className="text-muted">
-                                            Cada terminal opera com sua série exclusiva e numeração sequencial independente na SEFAZ.
+                                            Cada computador com PDV tem seu número de caixa e série própria na SEFAZ. Isso impede repetição ou choque de números de notas.
                                         </small>
                                     </div>
                                     <div className="d-flex align-items-center gap-2">
@@ -499,16 +426,16 @@ const CadastrosFiscais = () => {
                                 <table className="table table-hover mb-0 align-middle">
                                     <thead className="bg-light">
                                         <tr>
-                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">TERMINAL</th>
-                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">Nº CAIXA</th>
-                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">SÉRIE NFC-E</th>
-                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">ÚLTIMO Nº EMITIDO</th>
-                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">PRÓXIMA NOTA</th>
+                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">NOME DO CAIXA</th>
+                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">Nº TERMINAL</th>
+                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">SÉRIE DO CUPOM (NFC-E)</th>
+                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">ÚLTIMO CUPOM EMITIDO</th>
+                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">PRÓXIMO CUPOM</th>
                                             <th className="py-3 px-4 text-end text-muted small fw-semibold border-bottom-0">AÇÕES</th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {caixasData.caixas.map(c => (
+                                        {caixasData.caixas?.map(c => (
                                             <tr key={c.id}>
                                                 <td className="py-3 px-4">
                                                     <div className="d-flex align-items-center gap-2">
@@ -539,9 +466,9 @@ const CadastrosFiscais = () => {
                                                             setModalEditarNumero(true);
                                                         }}
                                                         className="btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-1 me-1"
-                                                        title="Ajustar Último Número Emitido"
+                                                        title="Ajustar Sequência de Numeração"
                                                     >
-                                                        <Edit3 size={13} className="me-1" /> Numeração
+                                                        <Edit3 size={13} className="me-1" /> Ajustar Numeração
                                                     </button>
                                                     {caixasData.caixas.length > 1 && (
                                                         <button
@@ -556,10 +483,10 @@ const CadastrosFiscais = () => {
                                                 </td>
                                             </tr>
                                         ))}
-                                        {caixasData.caixas.length === 0 && (
+                                        {(!caixasData.caixas || caixasData.caixas.length === 0) && (
                                             <tr>
                                                 <td colSpan="6" className="text-center py-5 text-muted">
-                                                    Nenhum caixa cadastrado.
+                                                    Nenhum caixa cadastrado no momento.
                                                 </td>
                                             </tr>
                                         )}
@@ -569,25 +496,124 @@ const CadastrosFiscais = () => {
                         </>
                     )}
 
-                    {/* ABA 2: FORMAS DE PAGAMENTO */}
+                    {/* ABA 2: SÉRIES DE NOTAS */}
+                    {abaAtiva === 'series' && (
+                        <>
+                            <div className="bg-white rounded-4 border p-4 shadow-sm mb-4">
+                                <h6 className="fw-bold mb-1">Cadastrar Nova Série Fiscal</h6>
+                                <p className="small text-muted mb-3">
+                                    Uma série funciona como um bloco de notas exclusivo da sua empresa na SEFAZ. Cada série tem sua própria sequência (1, 2, 3...).
+                                </p>
+                                <Form onSubmit={handleSalvarSerie}>
+                                    <Row className="g-3 align-items-end">
+                                        <Col md={5}>
+                                            <Form.Label className="small fw-semibold mb-1">Estabelecimento Emitente</Form.Label>
+                                            <Form.Select
+                                                style={flatSelectStyle}
+                                                value={serieForm.estabelecimento_id}
+                                                onChange={e => setSerieForm({ ...serieForm, estabelecimento_id: e.target.value })}
+                                            >
+                                                <option value="">Selecione...</option>
+                                                {estabelecimentos.map(est => (
+                                                    <option key={est.id} value={est.id}>
+                                                        {est.cnpj} - {est.nome || 'Matriz'}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Col>
+                                        <Col md={3}>
+                                            <Form.Label className="small fw-semibold mb-1">Tipo de Nota</Form.Label>
+                                            <Form.Select
+                                                style={flatSelectStyle}
+                                                value={serieForm.modelo}
+                                                onChange={e => setSerieForm({ ...serieForm, modelo: e.target.value })}
+                                            >
+                                                <option value="55">NF-e (Nota Grande para Empresas)</option>
+                                                <option value="65">NFC-e (Cupom de Venda no Balcão)</option>
+                                            </Form.Select>
+                                        </Col>
+                                        <Col md={2}>
+                                            <Form.Label className="small fw-semibold mb-1">
+                                                Número da Série
+                                                <FriendlyFieldHelp text="Geralmente 1 para a primeira série, 2 para a segunda, etc." />
+                                            </Form.Label>
+                                            <CustomInput
+                                                type="number"
+                                                value={serieForm.serie}
+                                                onChange={e => setSerieForm({ ...serieForm, serie: e.target.value })}
+                                            />
+                                        </Col>
+                                        <Col md={2}>
+                                            <CtaButton type="submit" className="w-100">
+                                                <Plus size={16} className="me-1" /> Criar Série
+                                            </CtaButton>
+                                        </Col>
+                                    </Row>
+                                </Form>
+                            </div>
+
+                            <div className="bg-white rounded-4 border p-0 overflow-hidden shadow-sm">
+                                <table className="table table-hover mb-0 align-middle">
+                                    <thead className="bg-light">
+                                        <tr>
+                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">TIPO DE NOTA</th>
+                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">NÚMERO DA SÉRIE</th>
+                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">ÚLTIMO NÚMERO EMITIDO</th>
+                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">PRÓXIMA NOTA NA SEFAZ</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {series.map(s => {
+                                            const ultimo = s.numeracoes?.ultimo_numero ?? 0;
+                                            return (
+                                                <tr key={s.id}>
+                                                    <td className="py-3 px-4">
+                                                        <Badge bg={s.modelo === '55' ? 'primary' : 'info'} className="bg-opacity-15 text-dark fw-bold">
+                                                            {s.modelo === '55' ? 'NF-e — Nota Grande (Mod 55)' : 'NFC-e — Cupom Fiscal (Mod 65)'}
+                                                        </Badge>
+                                                    </td>
+                                                    <td className="py-3 px-4 fw-bold">Série {s.serie}</td>
+                                                    <td className="py-3 px-4 font-monospace fw-bold text-secondary">#{ultimo}</td>
+                                                    <td className="py-3 px-4 font-monospace text-success fw-bold">#{ultimo + 1}</td>
+                                                </tr>
+                                            );
+                                        })}
+                                        {series.length === 0 && (
+                                            <tr><td colSpan="4" className="text-center py-5 text-muted">Nenhuma série fiscal cadastrada.</td></tr>
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </>
+                    )}
+
+                    {/* ABA 3: FORMAS DE PAGAMENTO */}
                     {abaAtiva === 'formas-pagamento' && (
                         <>
                             <div className="bg-white rounded-4 border p-4 shadow-sm mb-4">
-                                <h6 className="fw-bold mb-3">
-                                    {formaForm.id ? 'Editar Forma de Pagamento' : 'Nova Forma de Pagamento SEFAZ'}
+                                <h6 className="fw-bold mb-1">
+                                    {formaForm.id ? 'Editar Forma de Pagamento' : 'Cadastrar Forma de Pagamento'}
                                 </h6>
+                                <p className="small text-muted mb-3">
+                                    Ao emitir qualquer nota ou cupom, a SEFAZ exige saber exatamente como o cliente pagou (Dinheiro, Cartão, PIX...).
+                                </p>
                                 <Form onSubmit={handleSalvarForma}>
                                     <Row className="g-3 align-items-end">
                                         <Col md={5}>
-                                            <Form.Label className="small fw-semibold mb-1">Descrição Interna</Form.Label>
+                                            <Form.Label className="small fw-semibold mb-1">
+                                                Nome no Caixa (Descrição Amigável)
+                                            </Form.Label>
                                             <CustomInput
                                                 value={formaForm.descricao}
                                                 onChange={e => setFormaForm({ ...formaForm, descricao: e.target.value })}
-                                                placeholder="Ex: PIX Loja, Cartão Crédito Stone, Dinheiro"
+                                                placeholder="Ex: PIX Balcão, Cartão Crédito Stone, Dinheiro"
                                             />
                                         </Col>
                                         <Col md={5}>
-                                            <Form.Label className="small fw-semibold mb-1">Código Oficial SEFAZ (tPag)</Form.Label>
+                                            <Form.Label className="small fw-semibold mb-1">
+                                                Código Oficial SEFAZ (tPag)
+                                                <FriendlyFieldHelp text="Código padronizado nacionalmente pela Receita Federal e SEFAZ." />
+                                            </Form.Label>
                                             <Form.Select
                                                 style={flatSelectStyle}
                                                 value={formaForm.codigo_sefaz}
@@ -611,28 +637,32 @@ const CadastrosFiscais = () => {
                                 <table className="table table-hover mb-0 align-middle">
                                     <thead className="bg-light">
                                         <tr>
-                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">DESCRIÇÃO</th>
-                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">CÓDIGO SEFAZ</th>
+                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">NOME NO SISTEMA</th>
+                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">CÓDIGO OFICIAL SEFAZ</th>
                                             <th className="py-3 px-4 text-end text-muted small fw-semibold border-bottom-0">AÇÕES</th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {formas.map(f => (
-                                            <tr key={f.id}>
-                                                <td className="py-3 px-4 fw-bold">{f.descricao}</td>
-                                                <td className="py-3 px-4">
-                                                    <Badge bg="secondary" className="font-monospace">tPag {f.codigo_sefaz}</Badge>
-                                                </td>
-                                                <td className="py-3 px-4 text-end">
-                                                    <LightButton className="btn-sm me-2 px-2" onClick={() => setFormaForm(f)}>
-                                                        <Edit size={16} />
-                                                    </LightButton>
-                                                    <RedButton className="btn-sm px-2 bg-transparent text-danger border-0" onClick={() => handleExcluirForma(f.id)}>
-                                                        <Trash2 size={16} />
-                                                    </RedButton>
-                                                </td>
-                                            </tr>
-                                        ))}
+                                        {formas.map(f => {
+                                            const sefazInfo = CODIGOS_SEFAZ_PAGAMENTO.find(c => c.value === f.codigo_sefaz);
+                                            return (
+                                                <tr key={f.id}>
+                                                    <td className="py-3 px-4 fw-bold">{f.descricao}</td>
+                                                    <td className="py-3 px-4">
+                                                        <span className="fw-semibold me-2">{sefazInfo?.label || f.codigo_sefaz}</span>
+                                                        <Badge bg="secondary" className="font-monospace">tPag {f.codigo_sefaz}</Badge>
+                                                    </td>
+                                                    <td className="py-3 px-4 text-end">
+                                                        <LightButton className="btn-sm me-2 px-2" onClick={() => setFormaForm(f)}>
+                                                            <Edit size={16} />
+                                                        </LightButton>
+                                                        <RedButton className="btn-sm px-2 bg-transparent text-danger border-0" onClick={() => handleExcluirForma(f.id)}>
+                                                            <Trash2 size={16} />
+                                                        </RedButton>
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
                                         {formas.length === 0 && (
                                             <tr><td colSpan="3" className="text-center py-5 text-muted">Nenhuma forma de pagamento cadastrada.</td></tr>
                                         )}
@@ -642,13 +672,16 @@ const CadastrosFiscais = () => {
                         </>
                     )}
 
-                    {/* ABA 3: DESTINATÁRIOS FISCAIS */}
+                    {/* ABA 4: DESTINATÁRIOS FISCAIS */}
                     {abaAtiva === 'destinatarios' && (
                         <>
                             <div className="bg-white rounded-4 border p-4 shadow-sm mb-4">
-                                <h6 className="fw-bold mb-3">
-                                    {destForm.id ? 'Editando Destinatário' : 'Novo Destinatário Fiscal (Cliente NF-e)'}
+                                <h6 className="fw-bold mb-1">
+                                    {destForm.id ? 'Editando Dados do Cliente' : 'Novo Cliente para Emissão de Nota (NF-e)'}
                                 </h6>
+                                <p className="small text-muted mb-3">
+                                    Clientes cadastrados facilitam a emissão rápida de notas fiscais grandes (NF-e modelo 55) no caixa ou no faturamento.
+                                </p>
                                 <Form onSubmit={handleSalvarDestinatario}>
                                     <Row className="g-3">
                                         <Col md={3}>
@@ -660,35 +693,35 @@ const CadastrosFiscais = () => {
                                             />
                                         </Col>
                                         <Col md={5}>
-                                            <Form.Label className="small fw-semibold mb-1">Nome / Razão Social</Form.Label>
+                                            <Form.Label className="small fw-semibold mb-1">Nome Completo ou Razão Social</Form.Label>
                                             <CustomInput
                                                 value={destForm.razao_social}
                                                 onChange={e => setDestForm({ ...destForm, razao_social: e.target.value })}
                                             />
                                         </Col>
                                         <Col md={2}>
-                                            <Form.Label className="small fw-semibold mb-1">Inscrição Estadual</Form.Label>
+                                            <Form.Label className="small fw-semibold mb-1">Inscrição Estadual (IE)</Form.Label>
                                             <CustomInput
                                                 value={destForm.ie}
                                                 onChange={e => setDestForm({ ...destForm, ie: e.target.value })}
-                                                placeholder="ISENTO ou nº"
+                                                placeholder="ISENTO ou número"
                                             />
                                         </Col>
                                         <Col md={2}>
-                                            <Form.Label className="small fw-semibold mb-1">Contribuinte</Form.Label>
+                                            <Form.Label className="small fw-semibold mb-1">Tipo de Contribuinte</Form.Label>
                                             <Form.Select
                                                 style={flatSelectStyle}
                                                 value={destForm.tipo_contribuinte}
                                                 onChange={e => setDestForm({ ...destForm, tipo_contribuinte: e.target.value })}
                                             >
-                                                <option value="NAO_CONTRIBUINTE">Não Contribuinte</option>
-                                                <option value="CONTRIBUINTE">Contribuinte ICMS</option>
-                                                <option value="ISENTO">Isento</option>
+                                                <option value="NAO_CONTRIBUINTE">Pessoa Física / Não Contribuinte</option>
+                                                <option value="CONTRIBUINTE">Empresa com IE (Contribuinte)</option>
+                                                <option value="ISENTO">Empresa Isenta</option>
                                             </Form.Select>
                                         </Col>
 
                                         <Col md={4}>
-                                            <Form.Label className="small fw-semibold mb-1">Logradouro</Form.Label>
+                                            <Form.Label className="small fw-semibold mb-1">Endereço (Rua / Avenida)</Form.Label>
                                             <CustomInput
                                                 value={destForm.logradouro}
                                                 onChange={e => setDestForm({ ...destForm, logradouro: e.target.value })}
@@ -716,14 +749,14 @@ const CadastrosFiscais = () => {
                                             />
                                         </Col>
                                         <Col md={4}>
-                                            <Form.Label className="small fw-semibold mb-1">Município</Form.Label>
+                                            <Form.Label className="small fw-semibold mb-1">Cidade</Form.Label>
                                             <CustomInput
                                                 value={destForm.municipio}
                                                 onChange={e => setDestForm({ ...destForm, municipio: e.target.value })}
                                             />
                                         </Col>
                                         <Col md={2}>
-                                            <Form.Label className="small fw-semibold mb-1">UF</Form.Label>
+                                            <Form.Label className="small fw-semibold mb-1">Estado (UF)</Form.Label>
                                             <Form.Select
                                                 style={flatSelectStyle}
                                                 value={destForm.uf}
@@ -733,16 +766,19 @@ const CadastrosFiscais = () => {
                                             </Form.Select>
                                         </Col>
                                         <Col md={3}>
-                                            <Form.Label className="small fw-semibold mb-1">Código IBGE Cidade</Form.Label>
+                                            <Form.Label className="small fw-semibold mb-1">
+                                                Código IBGE da Cidade
+                                                <FriendlyFieldHelp text="Código de 7 dígitos da cidade no IBGE. Ex: Manaus é 1302603, Belém é 1501402." />
+                                            </Form.Label>
                                             <CustomInput
                                                 value={destForm.codigo_municipio_ibge}
                                                 onChange={e => setDestForm({ ...destForm, codigo_municipio_ibge: e.target.value })}
-                                                placeholder="Ex: 1502400"
+                                                placeholder="Ex: 1302603"
                                             />
                                         </Col>
                                         <Col md={3} className="d-flex align-items-end gap-2">
                                             <CtaButton type="submit" className="w-100">
-                                                <Plus size={16} className="me-1" /> {destForm.id ? 'Atualizar' : 'Salvar'}
+                                                <Plus size={16} className="me-1" /> {destForm.id ? 'Atualizar Cliente' : 'Salvar Cliente'}
                                             </CtaButton>
                                         </Col>
                                     </Row>
@@ -754,8 +790,8 @@ const CadastrosFiscais = () => {
                                     <thead className="bg-light">
                                         <tr>
                                             <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">CPF / CNPJ</th>
-                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">RAZÃO SOCIAL / NOME</th>
-                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">CIDADE / UF</th>
+                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">NOME OU RAZÃO SOCIAL</th>
+                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">CIDADE / ESTADO</th>
                                             <th className="py-3 px-4 text-end text-muted small fw-semibold border-bottom-0">AÇÕES</th>
                                         </tr>
                                     </thead>
@@ -776,7 +812,7 @@ const CadastrosFiscais = () => {
                                             </tr>
                                         ))}
                                         {destinatarios.length === 0 && (
-                                            <tr><td colSpan="4" className="text-center py-5 text-muted">Nenhum destinatário cadastrado.</td></tr>
+                                            <tr><td colSpan="4" className="text-center py-5 text-muted">Nenhum cliente cadastrado ainda.</td></tr>
                                         )}
                                     </tbody>
                                 </table>
@@ -784,15 +820,36 @@ const CadastrosFiscais = () => {
                         </>
                     )}
 
-                    {/* ABA 4: WEBHOOKS */}
-                    {abaAtiva === 'webhooks' && (
-                        <>
+                    {/* ABA 5: AVANÇADO (INUTILIZAÇÃO SEFAZ & WEBHOOKS) */}
+                    {abaAtiva === 'avancado' && (
+                        <div>
+                            {/* Card de Inutilização SEFAZ */}
                             <div className="bg-white rounded-4 border p-4 shadow-sm mb-4">
-                                <h6 className="fw-bold mb-3">Cadastrar Novo Webhook Fiscal (Eventos HTTP)</h6>
+                                <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                                    <div>
+                                        <h6 className="fw-bold text-danger d-flex align-items-center mb-1">
+                                            <Ban size={18} className="me-2" /> Inutilização de Faixa de Numeração SEFAZ
+                                        </h6>
+                                        <small className="text-muted">
+                                            Se por falha no sistema ou erro operacional algum número de nota foi "pulado" sem ser emitido, a legislação fiscal obriga a inutilizar essa faixa na SEFAZ até o 10º dia do mês seguinte.
+                                        </small>
+                                    </div>
+                                    <RedButton onClick={() => setInutModal(true)}>
+                                        <Ban size={16} className="me-2" /> Inutilizar Números
+                                    </RedButton>
+                                </div>
+                            </div>
+
+                            {/* Seção Webhooks */}
+                            <div className="bg-white rounded-4 border p-4 shadow-sm mb-4">
+                                <h6 className="fw-bold mb-1">Webhooks Fiscais (Notificações em Tempo Real)</h6>
+                                <p className="small text-muted mb-3">
+                                    Para desenvolvedores ou sistemas integrados: envie notificações automáticas via HTTP sempre que uma nota for autorizada ou cancelada.
+                                </p>
                                 <Form onSubmit={handleSalvarWebhook}>
                                     <Row className="g-3 align-items-end">
                                         <Col md={5}>
-                                            <Form.Label className="small fw-semibold mb-1">URL do Endpoint</Form.Label>
+                                            <Form.Label className="small fw-semibold mb-1">URL do Endpoint de Destino</Form.Label>
                                             <CustomInput
                                                 value={webhookForm.url}
                                                 onChange={e => setWebhookForm({ ...webhookForm, url: e.target.value })}
@@ -800,7 +857,7 @@ const CadastrosFiscais = () => {
                                             />
                                         </Col>
                                         <Col md={3}>
-                                            <Form.Label className="small fw-semibold mb-1">Eventos</Form.Label>
+                                            <Form.Label className="small fw-semibold mb-1">Eventos Escutados</Form.Label>
                                             <CustomInput
                                                 value={webhookForm.eventos}
                                                 onChange={e => setWebhookForm({ ...webhookForm, eventos: e.target.value })}
@@ -808,7 +865,7 @@ const CadastrosFiscais = () => {
                                             />
                                         </Col>
                                         <Col md={2}>
-                                            <Form.Label className="small fw-semibold mb-1">Secret (HMAC)</Form.Label>
+                                            <Form.Label className="small fw-semibold mb-1">Chave Secreta (HMAC)</Form.Label>
                                             <CustomInput
                                                 value={webhookForm.secret}
                                                 onChange={e => setWebhookForm({ ...webhookForm, secret: e.target.value })}
@@ -817,7 +874,7 @@ const CadastrosFiscais = () => {
                                         </Col>
                                         <Col md={2}>
                                             <CtaButton type="submit" className="w-100">
-                                                <Plus size={16} className="me-1" /> Salvar
+                                                <Plus size={16} className="me-1" /> Salvar Webhook
                                             </CtaButton>
                                         </Col>
                                     </Row>
@@ -828,7 +885,7 @@ const CadastrosFiscais = () => {
                                 <table className="table table-hover mb-0 align-middle">
                                     <thead className="bg-light">
                                         <tr>
-                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">ENDPOINT</th>
+                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">URL DO WEBHOOK</th>
                                             <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">EVENTOS</th>
                                             <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">STATUS</th>
                                             <th className="py-3 px-4 text-end text-muted small fw-semibold border-bottom-0">AÇÕES</th>
@@ -856,12 +913,12 @@ const CadastrosFiscais = () => {
                                             </tr>
                                         ))}
                                         {webhooks.length === 0 && (
-                                            <tr><td colSpan="4" className="text-center py-5 text-muted">Nenhum webhook configurado.</td></tr>
+                                            <tr><td colSpan="4" className="text-center py-5 text-muted">Nenhum webhook cadastrado.</td></tr>
                                         )}
                                     </tbody>
                                 </table>
                             </div>
-                        </>
+                        </div>
                     )}
                 </>
             )}
@@ -875,12 +932,15 @@ const CadastrosFiscais = () => {
                 </Modal.Header>
                 <Form onSubmit={handleInutilizar}>
                     <Modal.Body>
-                        <p className="small text-muted mb-3">
-                            Utilize quando houver quebra de sequência na numeração das notas fiscais (números pulados que nunca foram enviados à SEFAZ).
-                        </p>
+                        <div className="p-3 rounded-4 border mb-3 small bg-warning bg-opacity-10 border-warning border-opacity-25">
+                            <strong>Quando usar esta função:</strong>
+                            <p className="mb-0 mt-1">
+                                Utilize apenas se números de notas foram pulados ou perdidos sem transmissão à SEFAZ. A inutilização avisa a SEFAZ que essas notas nunca foram emitidas.
+                            </p>
+                        </div>
                         <Row className="g-3">
                             <Col md={12}>
-                                <Form.Label className="small fw-semibold mb-1">Estabelecimento</Form.Label>
+                                <Form.Label className="small fw-semibold mb-1">Estabelecimento Emitente</Form.Label>
                                 <Form.Select
                                     style={flatSelectStyle}
                                     value={inutForm.estabelecimento_id}
@@ -892,18 +952,18 @@ const CadastrosFiscais = () => {
                                 </Form.Select>
                             </Col>
                             <Col md={6}>
-                                <Form.Label className="small fw-semibold mb-1">Modelo</Form.Label>
+                                <Form.Label className="small fw-semibold mb-1">Tipo de Documento</Form.Label>
                                 <Form.Select
                                     style={flatSelectStyle}
                                     value={inutForm.modelo}
                                     onChange={e => setInutForm({ ...inutForm, modelo: e.target.value })}
                                 >
-                                    <option value="55">55 - NF-e</option>
-                                    <option value="65">65 - NFC-e</option>
+                                    <option value="55">55 - NF-e (Nota Grande)</option>
+                                    <option value="65">65 - NFC-e (Cupom de Venda)</option>
                                 </Form.Select>
                             </Col>
                             <Col md={6}>
-                                <Form.Label className="small fw-semibold mb-1">Série</Form.Label>
+                                <Form.Label className="small fw-semibold mb-1">Número da Série</Form.Label>
                                 <CustomInput
                                     type="number"
                                     value={inutForm.serie}
@@ -911,7 +971,7 @@ const CadastrosFiscais = () => {
                                 />
                             </Col>
                             <Col md={6}>
-                                <Form.Label className="small fw-semibold mb-1">Número Inicial</Form.Label>
+                                <Form.Label className="small fw-semibold mb-1">Número Inicial Pulado</Form.Label>
                                 <CustomInput
                                     type="number"
                                     value={inutForm.numero_inicial}
@@ -920,7 +980,7 @@ const CadastrosFiscais = () => {
                                 />
                             </Col>
                             <Col md={6}>
-                                <Form.Label className="small fw-semibold mb-1">Número Final</Form.Label>
+                                <Form.Label className="small fw-semibold mb-1">Número Final Pulado</Form.Label>
                                 <CustomInput
                                     type="number"
                                     value={inutForm.numero_final}
@@ -929,7 +989,9 @@ const CadastrosFiscais = () => {
                                 />
                             </Col>
                             <Col md={12}>
-                                <Form.Label className="small fw-semibold mb-1">Justificativa (Mín. 15 caracteres)</Form.Label>
+                                <Form.Label className="small fw-semibold mb-1">
+                                    Justificativa (Mínimo de 15 caracteres)
+                                </Form.Label>
                                 <Form.Control
                                     as="textarea"
                                     rows={3}
@@ -976,11 +1038,11 @@ const CadastrosFiscais = () => {
                                     required
                                     value={novoCaixaForm.nome}
                                     onChange={e => setNovoCaixaForm({ ...novoCaixaForm, nome: e.target.value })}
-                                    placeholder="Ex: Caixa 02 - Salão"
+                                    placeholder="Ex: Caixa 02 - Salão Principal"
                                 />
                             </Col>
                             <Col md={6}>
-                                <Form.Label className="small fw-bold text-muted mb-1">Nº do Terminal</Form.Label>
+                                <Form.Label className="small fw-bold text-muted mb-1">Número do Terminal</Form.Label>
                                 <Form.Control
                                     type="number"
                                     required
@@ -990,7 +1052,7 @@ const CadastrosFiscais = () => {
                                 />
                             </Col>
                             <Col md={6}>
-                                <Form.Label className="small fw-bold text-muted mb-1">Série NFC-e (Mod. 65)</Form.Label>
+                                <Form.Label className="small fw-bold text-muted mb-1">Série NFC-e (Cupom Fiscal)</Form.Label>
                                 <Form.Control
                                     type="number"
                                     required
@@ -1008,7 +1070,7 @@ const CadastrosFiscais = () => {
                                     min="0"
                                 />
                                 <Form.Text className="text-muted small">
-                                    Deixe 0 se esta série nunca foi utilizada na SEFAZ. O primeiro cupom emitido será o número 1.
+                                    Deixe 0 se este caixa for novo. O primeiro cupom emitido começará no número 1.
                                 </Form.Text>
                             </Col>
                         </Row>
@@ -1034,7 +1096,7 @@ const CadastrosFiscais = () => {
                 </Form>
             </Modal>
 
-            {/* MODAL: EDITAR ÚLTIMO NÚMERO EMITIDO */}
+            {/* MODAL: AJUSTAR SEQUÊNCIA DO CAIXA */}
             <Modal
                 show={modalEditarNumero}
                 onHide={() => setModalEditarNumero(false)}
@@ -1060,11 +1122,13 @@ const CadastrosFiscais = () => {
                             style={{ backgroundColor: 'rgba(239, 68, 68, 0.05)', borderColor: 'rgba(239, 68, 68, 0.2)' }}
                         >
                             <strong className="text-danger d-block mb-1">Atenção com a Sequência Fiscal:</strong>
-                            A SEFAZ rejeita notas fiscais com números já emitidos ou que pulem numeração sem justificativa (inutilização). Altere este campo apenas se você estiver sincronizando o sistema com numerações emitidas anteriormente em outro software.
+                            A SEFAZ rejeita notas fiscais com números já emitidos anteriormente. Altere este campo apenas se você estiver migrando de outro sistema e precisa continuar de onde parou.
                         </div>
 
                         <Form.Group className="mb-3">
-                            <Form.Label className="small fw-bold text-muted">Último Número Emitido na Série {caixaEditando?.serie_numero || caixaEditando?.serie?.serie}</Form.Label>
+                            <Form.Label className="small fw-bold text-muted">
+                                Último Número Emitido na Série {caixaEditando?.serie_numero || caixaEditando?.serie?.serie}
+                            </Form.Label>
                             <Form.Control
                                 type="number"
                                 required
@@ -1074,7 +1138,7 @@ const CadastrosFiscais = () => {
                                 className="font-monospace fw-bold fs-5"
                             />
                             <Form.Text className="text-muted small">
-                                A próxima NFC-e emitida neste caixa será o número: <strong>{Number(novoUltimoNumero || 0) + 1}</strong>
+                                O próximo cupom emitido neste caixa será o número: <strong>{Number(novoUltimoNumero || 0) + 1}</strong>
                             </Form.Text>
                         </Form.Group>
                     </Modal.Body>

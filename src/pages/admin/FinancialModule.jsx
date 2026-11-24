@@ -4,7 +4,8 @@ import {
     Form, InputGroup, Modal, Tab, Tabs, Spinner, Alert 
 } from 'react-bootstrap';
 import { 
-    Plus, Search, CheckCircle, AlertCircle, FileText 
+    Plus, Search, CheckCircle, AlertCircle, FileText,
+    Store, Clock, DollarSign, Filter, User, CreditCard
 } from 'lucide-react';
 import api from '../../services/api'; 
 import { toast } from 'react-toastify';
@@ -70,7 +71,8 @@ export default function FinancialModule() {
     const [filters, setFilters] = useState({
         startDate: getLocalDateString(firstDay),
         endDate: getLocalDateString(lastDay), 
-        status: 'TODOS'
+        status: 'TODOS',
+        origemCaixa: 'TODOS' // 'TODOS', 'PAGO_CAIXA', 'PENDENTE_CAIXA', 'OUTROS'
     });
 
     const [showCreateModal, setShowCreateModal] = useState(false);
@@ -138,6 +140,41 @@ export default function FinancialModule() {
             setLoading(false);
         }
     }, [activeTab, filters]);
+
+    // 🟢 Filtragem dinâmica e métricas da aba Contas a Receber (com foco em Caixa/PDV)
+    const filteredData = React.useMemo(() => {
+        if (activeTab !== 'receivables') return data;
+        if (filters.origemCaixa === 'PAGO_CAIXA') {
+            return data.filter(c => c.origem_caixa && (c.status === 'PAGO' || c.foi_pago_no_caixa));
+        }
+        if (filters.origemCaixa === 'PENDENTE_CAIXA') {
+            return data.filter(c => c.origem_caixa && (c.status !== 'PAGO' || c.pendente_no_caixa));
+        }
+        if (filters.origemCaixa === 'OUTROS') {
+            return data.filter(c => !c.origem_caixa);
+        }
+        return data;
+    }, [data, activeTab, filters.origemCaixa]);
+
+    const caixaMetrics = React.useMemo(() => {
+        if (activeTab !== 'receivables') return null;
+        let pagoCaixa = 0;
+        let pendenteCaixa = 0;
+        let totalPendenteGeral = 0;
+        data.forEach(c => {
+            if (c.origem_caixa) {
+                if (c.status === 'PAGO' || c.foi_pago_no_caixa) {
+                    pagoCaixa += Number(c.valor_total || 0);
+                } else {
+                    pendenteCaixa += Number(c.saldo_restante || c.valor_total || 0);
+                }
+            }
+            if (c.status !== 'PAGO' && c.status !== 'CANCELADO') {
+                totalPendenteGeral += Number(c.saldo_restante || c.valor_total || 0);
+            }
+        });
+        return { pagoCaixa, pendenteCaixa, totalPendenteGeral };
+    }, [data, activeTab]);
 
     // 🟢 BUSCA DO DRE
     const fetchDre = useCallback(async () => {
@@ -353,23 +390,57 @@ export default function FinancialModule() {
 
         return (
             <Modal show={showNoteModal} onHide={() => setShowNoteModal(false)} size="lg">
-                <Modal.Header closeButton><Modal.Title>Detalhes</Modal.Title></Modal.Header>
+                <Modal.Header closeButton><Modal.Title>Detalhes da Conta #{noteData.id}</Modal.Title></Modal.Header>
                 <Modal.Body>
                     {loadingNote ? (
                         <div className="text-center py-5"><Spinner animation="border" /></div>
                     ) : (
                         <>
-                            <div className="mb-4 p-3 bg-light rounded border">
-                                <h5 className="fw-bold">{noteData.descricao}</h5>
-                                <Row className="mt-2 text-muted small">
-                                    <Col>Vencimento: <strong>{formatDate(noteData.data_vencimento)}</strong></Col>
-                                    <Col>Valor Original: <strong>{formatCurrency(noteData.valor_total)}</strong></Col>
-                                    <Col>Saldo: <strong>{formatCurrency(noteData.saldo_restante)}</strong></Col>
+                            <div className="mb-3 p-3 bg-light rounded border">
+                                <h5 className="fw-bold mb-2">{noteData.descricao}</h5>
+                                <Row className="text-muted small g-2">
+                                    <Col sm={4}>Vencimento: <strong>{formatDate(noteData.data_vencimento)}</strong></Col>
+                                    <Col sm={4}>Valor Original: <strong>{formatCurrency(noteData.valor_total)}</strong></Col>
+                                    <Col sm={4}>Saldo a Liquidar: <strong className={noteData.saldo_restante > 0 ? 'text-danger' : 'text-success'}>{formatCurrency(noteData.saldo_restante)}</strong></Col>
                                 </Row>
                             </div>
-                            <h6 className="fw-bold mb-3">Histórico de Pagamentos</h6>
+
+                            {/* Detalhes de Caixa / PDV */}
+                            {(noteData.origem_caixa || noteData.id_caixa_pdv || noteData.id_pedido) && (
+                                <div className="mb-4 p-3 rounded border border-primary-subtle bg-light">
+                                    <div className="d-flex align-items-center gap-2 mb-2 text-primary fw-bold">
+                                        <Store size={18} /> Detalhes do Caixa / PDV
+                                    </div>
+                                    <Row className="small g-2">
+                                        <Col sm={6}>
+                                            <strong>Sessão de Caixa:</strong> {noteData.id_caixa_pdv ? `#${noteData.id_caixa_pdv}` : 'Caixa Físico'}
+                                        </Col>
+                                        <Col sm={6}>
+                                            <strong>Operador do Caixa:</strong> {noteData.operador_caixa || 'Não informado'}
+                                        </Col>
+                                        <Col sm={6}>
+                                            <strong>Forma de Pagamento:</strong> {noteData.metodo_pagamento || 'Conforme PDV'}
+                                        </Col>
+                                        <Col sm={6}>
+                                            <strong>Status no Caixa:</strong>{' '}
+                                            {(noteData.status === 'PAGO' || noteData.foi_pago_no_caixa) ? (
+                                                <Badge bg="success">PAGO NO CAIXA</Badge>
+                                            ) : (
+                                                <Badge bg="warning" text="dark">A RECEBER NO CAIXA</Badge>
+                                            )}
+                                        </Col>
+                                        {noteData.id_pedido && (
+                                            <Col sm={12}>
+                                                <strong>Pedido de Origem:</strong> #{noteData.id_pedido}
+                                            </Col>
+                                        )}
+                                    </Row>
+                                </div>
+                            )}
+
+                            <h6 className="fw-bold mb-3">Histórico de Pagamentos e Baixas</h6>
                             {transacoes.length === 0 ? (
-                                <Alert variant="warning">Nenhum pagamento registrado.</Alert>
+                                <Alert variant="warning" className="small">Nenhum registro de liquidação manual inserido para esta conta.</Alert>
                             ) : (
                                 <Table striped bordered hover size="sm" responsive className="small">
                                     <thead className="table-dark">
@@ -426,20 +497,78 @@ export default function FinancialModule() {
                         </Row>
                     )}
 
+                    {/* --- CARDS EXCLUSIVOS DO CAIXA / PDV NA ABA RECEBÍVEIS --- */}
+                    {activeTab === 'receivables' && caixaMetrics && (
+                        <Row className="g-3 mb-4">
+                            <Col md={4}>
+                                <Card className="border-0 shadow-sm border-start border-4 border-success bg-white">
+                                    <Card.Body className="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <small className="text-muted fw-bold d-block text-uppercase">Recebido no Caixa (Pago)</small>
+                                            <h4 className="fw-bold text-success mb-0">{formatCurrency(caixaMetrics.pagoCaixa)}</h4>
+                                        </div>
+                                        <div className="bg-success bg-opacity-10 p-2 rounded-circle text-success">
+                                            <Store size={26} />
+                                        </div>
+                                    </Card.Body>
+                                </Card>
+                            </Col>
+                            <Col md={4}>
+                                <Card className="border-0 shadow-sm border-start border-4 border-warning bg-white">
+                                    <Card.Body className="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <small className="text-muted fw-bold d-block text-uppercase">Pendente no Caixa (A Receber)</small>
+                                            <h4 className="fw-bold text-warning mb-0">{formatCurrency(caixaMetrics.pendenteCaixa)}</h4>
+                                        </div>
+                                        <div className="bg-warning bg-opacity-10 p-2 rounded-circle text-warning">
+                                            <Clock size={26} />
+                                        </div>
+                                    </Card.Body>
+                                </Card>
+                            </Col>
+                            <Col md={4}>
+                                <Card className="border-0 shadow-sm border-start border-4 border-primary bg-white">
+                                    <Card.Body className="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <small className="text-muted fw-bold d-block text-uppercase">Total Pendente Geral</small>
+                                            <h4 className="fw-bold text-primary mb-0">{formatCurrency(caixaMetrics.totalPendenteGeral)}</h4>
+                                        </div>
+                                        <div className="bg-primary bg-opacity-10 p-2 rounded-circle text-primary">
+                                            <DollarSign size={26} />
+                                        </div>
+                                    </Card.Body>
+                                </Card>
+                            </Col>
+                        </Row>
+                    )}
+
                     <Card className="border-0 shadow-sm">
                         <Card.Header className="bg-white pt-3 pb-0 border-bottom-0">
                             <Row className="g-2 align-items-center mb-3">
-                                <Col md={8}>
+                                <Col md={6}>
                                     <Tabs activeKey={activeTab} onSelect={(k) => setActiveTab(k)} className="border-bottom-0">
                                         <Tab eventKey="payables" title={<span className={activeTab === 'payables' ? 'text-danger fw-bold' : 'text-muted'}>🔴 Contas a Pagar</span>} />
                                         <Tab eventKey="receivables" title={<span className={activeTab === 'receivables' ? 'text-success fw-bold' : 'text-muted'}>🟢 Contas a Receber</span>} />
                                         <Tab eventKey="dre" title={<span className={activeTab === 'dre' ? 'text-primary fw-bold' : 'text-muted'}>📊 Relatório DRE</span>} />
                                     </Tabs>
                                 </Col>
-                                <Col md={4} className="d-flex gap-2 justify-content-end pb-2">
-                                    <Form.Control type="date" size="sm" value={filters.startDate} onChange={e => setFilters({...filters, startDate: e.target.value})} style={{maxWidth: '130px'}} />
+                                <Col md={6} className="d-flex gap-2 justify-content-end align-items-center flex-wrap pb-2">
+                                    {activeTab === 'receivables' && (
+                                        <Form.Select 
+                                            size="sm" 
+                                            style={{ maxWidth: '190px' }}
+                                            value={filters.origemCaixa} 
+                                            onChange={e => setFilters({...filters, origemCaixa: e.target.value})}
+                                        >
+                                            <option value="TODOS">Todos os Recebíveis</option>
+                                            <option value="PAGO_CAIXA">✅ Pagos no Caixa</option>
+                                            <option value="PENDENTE_CAIXA">⏳ A Receber no Caixa</option>
+                                            <option value="OUTROS">Outros Recebíveis</option>
+                                        </Form.Select>
+                                    )}
+                                    <Form.Control type="date" size="sm" value={filters.startDate} onChange={e => setFilters({...filters, startDate: e.target.value})} style={{maxWidth: '125px'}} />
                                     <span className="text-muted align-self-center">até</span>
-                                    <Form.Control type="date" size="sm" value={filters.endDate} onChange={e => setFilters({...filters, endDate: e.target.value})} style={{maxWidth: '130px'}} />
+                                    <Form.Control type="date" size="sm" value={filters.endDate} onChange={e => setFilters({...filters, endDate: e.target.value})} style={{maxWidth: '125px'}} />
                                     <Button size="sm" variant="outline-secondary" onClick={() => {
                                         fetchDashboard(); 
                                         if (activeTab === 'dre') fetchDre(); 
@@ -513,10 +642,10 @@ export default function FinancialModule() {
                                     <tbody>
                                         {loading ? (
                                             <tr><td colSpan="7" className="text-center py-5"><Spinner animation="border" variant="primary" /></td></tr>
-                                        ) : data.length === 0 ? (
-                                            <tr><td colSpan="7" className="text-center py-5 text-muted">Nenhum registro encontrado para este período.</td></tr>
+                                        ) : filteredData.length === 0 ? (
+                                            <tr><td colSpan="7" className="text-center py-5 text-muted">Nenhum registro encontrado para este período ou filtro.</td></tr>
                                         ) : (
-                                            data.map((conta) => {
+                                            filteredData.map((conta) => {
                                                 const daysDiff = getDaysDiff(conta.data_vencimento);
                                                 const isLate = daysDiff < 0 && conta.status !== 'PAGO';
                                                 const isToday = daysDiff === 0 && conta.status !== 'PAGO';
@@ -524,9 +653,33 @@ export default function FinancialModule() {
                                                 return (
                                                     <tr key={conta.id} className={isLate ? 'table-danger' : ''}>
                                                         <td className="ps-4 fw-bold text-dark">
-                                                            {conta.descricao}
+                                                            <div className="d-flex align-items-center gap-2 flex-wrap mb-1">
+                                                                <span>{conta.descricao}</span>
+                                                                {conta.origem_caixa && (
+                                                                    <Badge bg="info" className="d-inline-flex align-items-center gap-1">
+                                                                        <Store size={11} /> Caixa #{conta.id_caixa_pdv || 'PDV'}
+                                                                    </Badge>
+                                                                )}
+                                                                {conta.origem_caixa && (
+                                                                    (conta.status === 'PAGO' || conta.foi_pago_no_caixa) ? (
+                                                                        <Badge bg="success" className="d-inline-flex align-items-center gap-1">
+                                                                            <CheckCircle size={11} /> Pago no Caixa
+                                                                        </Badge>
+                                                                    ) : (
+                                                                        <Badge bg="warning" text="dark" className="d-inline-flex align-items-center gap-1">
+                                                                            <Clock size={11} /> A Receber no Caixa
+                                                                        </Badge>
+                                                                    )
+                                                                )}
+                                                            </div>
                                                             {conta.fornecedor && <div className="small text-muted fw-normal">{conta.fornecedor.nome_loja}</div>}
-                                                            {activeTab === 'receivables' && conta.usuarios && <div className="small text-muted fw-normal">{conta.usuarios.nome_completo}</div>}
+                                                            {activeTab === 'receivables' && (
+                                                                <div className="small text-muted fw-normal d-flex gap-3 flex-wrap">
+                                                                    {conta.usuarios && <span><User size={12} className="me-1" />{conta.usuarios.nome_completo}</span>}
+                                                                    {conta.operador_caixa && <span><strong>Operador:</strong> {conta.operador_caixa}</span>}
+                                                                    {conta.metodo_pagamento && <span><CreditCard size={12} className="me-1" />{conta.metodo_pagamento}</span>}
+                                                                </div>
+                                                            )}
                                                         </td>
                                                         <td>
                                                             <div className="d-flex align-items-center gap-2">
@@ -541,7 +694,7 @@ export default function FinancialModule() {
                                                         <td className="text-center">{getStatusBadge(conta.status)}</td>
                                                         <td className="text-end pe-4">
                                                             <div className="d-flex justify-content-end gap-2">
-                                                                <Button variant="outline-secondary" size="sm" onClick={() => handleOpenNoteModal(conta)}><FileText size={16} /></Button>
+                                                                <Button variant="outline-secondary" size="sm" onClick={() => handleOpenNoteModal(conta)} title="Ver Detalhes"><FileText size={16} /></Button>
                                                                 {conta.status !== 'PAGO' && conta.status !== 'CANCELADO' && (
                                                                     <Button size="sm" variant={activeTab === 'payables' ? 'outline-danger' : 'outline-success'} onClick={() => { setSelectedAccount(conta); setShowSettleModal(true); }}>
                                                                         <CheckCircle size={16} className="me-1" />{activeTab === 'payables' ? 'Pagar' : 'Receber'}

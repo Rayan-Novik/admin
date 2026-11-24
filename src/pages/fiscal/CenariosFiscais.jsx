@@ -1,10 +1,70 @@
 import React, { useState, useEffect } from 'react';
-import { Row, Col, Form, Modal, Spinner, Badge } from 'react-bootstrap';
+import { Row, Col, Form, Modal, Spinner, Badge, Card } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import api from '../../services/api';
 import { CustomInput } from '../../components/ui/SearchInput/SearchInput';
 import { CtaButton, LightButton, RedButton } from '../../components/ui/buttons/CtaButton';
-import { Plus, Edit, Trash2 } from 'lucide-react';
+import { Plus, Edit, Trash2, ShoppingBag, Truck, Building2, RotateCcw, CheckCircle2, HelpCircle } from 'lucide-react';
+import {
+    ScreenHelpCard,
+    HumanCodeDisplay,
+    FriendlyFieldHelp
+} from '../../components/fiscal/FiscalHelper';
+
+const PRESET_CENARIOS = [
+    {
+        icon: ShoppingBag,
+        titulo: 'Venda no Balcão',
+        subtitulo: 'A mais comum: cliente compra e retira na loja',
+        operacao: 'Venda Presencial Balcão',
+        documento: 'NFC-e',
+        modelo: '65',
+        finalidade: 1,
+        cfop_padrao: '5102',
+        movimenta_estoque: true,
+        gera_financeiro: true,
+        badgeColor: 'success'
+    },
+    {
+        icon: Truck,
+        titulo: 'Venda com Entrega (Delivery)',
+        subtitulo: 'Pedido entregue ao cliente dentro do mesmo estado',
+        operacao: 'Venda Entrega / Delivery',
+        documento: 'NFC-e',
+        modelo: '65',
+        finalidade: 1,
+        cfop_padrao: '5102',
+        movimenta_estoque: true,
+        gera_financeiro: true,
+        badgeColor: 'primary'
+    },
+    {
+        icon: Building2,
+        titulo: 'Venda Interestadual / Para Empresa',
+        subtitulo: 'Venda para clientes ou empresas de fora do estado (NF-e grande)',
+        operacao: 'Venda Outro Estado (NF-e)',
+        documento: 'NF-e',
+        modelo: '55',
+        finalidade: 1,
+        cfop_padrao: '6102',
+        movimenta_estoque: true,
+        gera_financeiro: true,
+        badgeColor: 'info'
+    },
+    {
+        icon: RotateCcw,
+        titulo: 'Devolução de Mercadoria',
+        subtitulo: 'Devolver produtos recebidos ou cancelar entrada',
+        operacao: 'Devolução de Compra',
+        documento: 'NF-e',
+        modelo: '55',
+        finalidade: 4,
+        cfop_padrao: '5202',
+        movimenta_estoque: true,
+        gera_financeiro: true,
+        badgeColor: 'warning'
+    }
+];
 
 const CenariosFiscais = () => {
     const [cenarios, setCenarios] = useState([]);
@@ -13,165 +73,349 @@ const CenariosFiscais = () => {
     const [modalOpen, setModalOpen] = useState(false);
     const [salvando, setSalvando] = useState(false);
     const [formData, setFormData] = useState({
-        id: '', operacao: '', documento: 'NFC-e', finalidade: 1, modelo: '65',
-        cfop_padrao: '', movimenta_estoque: true, gera_financeiro: true
+        id: '',
+        operacao: '',
+        documento: 'NFC-e',
+        finalidade: 1,
+        modelo: '65',
+        cfop_padrao: '5102',
+        movimenta_estoque: true,
+        gera_financeiro: true
     });
 
     const fetchCenarios = async () => {
         try {
             setLoading(true);
             const { data } = await api.get('/fiscal/cenarios');
-            setCenarios(data);
+            setCenarios(Array.isArray(data) ? data : []);
         } catch (error) {
-            toast.error('Erro ao carregar cenários.');
+            toast.error('Erro ao carregar tipos de venda.');
         } finally {
             setLoading(false);
         }
     };
 
-    useEffect(() => { fetchCenarios(); }, []);
+    useEffect(() => {
+        fetchCenarios();
+    }, []);
 
     const handleOpenModal = (cenario = null) => {
         if (cenario) {
             setFormData(cenario);
         } else {
             setFormData({
-                id: '', operacao: '', documento: 'NFC-e', finalidade: 1, modelo: '65',
-                cfop_padrao: '', movimenta_estoque: true, gera_financeiro: true
+                id: '',
+                operacao: '',
+                documento: 'NFC-e',
+                finalidade: 1,
+                modelo: '65',
+                cfop_padrao: '5102',
+                movimenta_estoque: true,
+                gera_financeiro: true
             });
         }
         setModalOpen(true);
     };
 
+    const handleApplyPreset = (preset) => {
+        setFormData({
+            id: '',
+            operacao: preset.operacao,
+            documento: preset.documento,
+            modelo: preset.modelo,
+            finalidade: preset.finalidade,
+            cfop_padrao: preset.cfop_padrao,
+            movimenta_estoque: preset.movimenta_estoque,
+            gera_financeiro: preset.gera_financeiro
+        });
+        setModalOpen(true);
+    };
+
     const handleSave = async () => {
-        if (!formData.operacao || !formData.cfop_padrao) return toast.warning('Preencha a operação e o CFOP.');
+        if (!formData.operacao || !formData.cfop_padrao) {
+            return toast.warning('Preencha o nome da operação e o código CFOP.');
+        }
         setSalvando(true);
         try {
             const payload = { ...formData, finalidade: Number(formData.finalidade) };
             if (formData.id) {
                 await api.put(`/fiscal/cenarios/${formData.id}`, payload);
-                toast.success('Cenário atualizado!');
+                toast.success('Tipo de venda atualizado com sucesso!');
             } else {
                 await api.post('/fiscal/cenarios', payload);
-                toast.success('Cenário criado!');
+                toast.success('Novo tipo de venda criado!');
             }
             setModalOpen(false);
             fetchCenarios();
         } catch (error) {
-            toast.error(error.response?.data?.message || 'Erro ao salvar cenário.');
+            toast.error(error.response?.data?.message || 'Erro ao salvar tipo de venda.');
         } finally {
             setSalvando(false);
         }
     };
 
-    const handleDelete = async (id) => {
-        if (!window.confirm('Tem certeza que deseja remover este cenário? Ele sumirá do PDV.')) return;
+    const handleDelete = async (id, nome) => {
+        if (!window.confirm(`Tem certeza que deseja remover "${nome || 'este cenário'}"? Ele não aparecerá mais no seu PDV.`)) return;
         try {
             await api.delete(`/fiscal/cenarios/${id}`);
-            toast.success('Removido com sucesso.');
+            toast.success('Tipo de venda removido.');
             fetchCenarios();
         } catch (error) {
-            toast.error('Erro ao excluir.');
+            toast.error('Erro ao excluir tipo de venda.');
         }
     };
 
-    const flatSelectStyle = { height: '48px', border: '1px solid rgba(100, 116, 139, 0.2)', borderRadius: '14px', backgroundColor: 'var(--bg-sidebar, #F4F6FA)' };
+    const flatSelectStyle = {
+        height: '48px',
+        border: '1px solid rgba(100, 116, 139, 0.2)',
+        borderRadius: '14px',
+        backgroundColor: 'var(--bg-sidebar, #F4F6FA)'
+    };
 
     return (
-        <div className="container-fluid mt-4">
-            <div className="d-flex justify-content-between align-items-center mb-4">
-                <div>
-                    <h4 className="fw-bold mb-1">Cenários Fiscais</h4>
-                    <small className="text-muted">Configure os botões e regras de venda para o seu PDV.</small>
+        <div className="container-fluid mt-4 pb-5">
+            {/* Top Hero Card Explicativo */}
+            <ScreenHelpCard
+                title="Tipos de Venda"
+                description="Defina como o seu caixa registra cada operação comercial: se emite Cupom Fiscal (NFC-e) para o consumidor ou Nota Grande (NF-e) para empresas e entregas interestaduais."
+                status="ok"
+                statusText="Operações configuradas para o PDV"
+                actionLabel="Novo Tipo de Venda"
+                onAction={() => handleOpenModal()}
+            />
+
+            {/* Presets Rápidos para o Dono da Loja */}
+            <div className="mb-4">
+                <div className="d-flex align-items-center justify-content-between mb-3">
+                    <h6 className="fw-bold mb-0 text-dark">
+                        Modelos Recomendados para o Comércio
+                    </h6>
+                    <small className="text-muted">Clique em um modelo para cadastrar rapidamente no PDV</small>
                 </div>
+                <Row className="g-3">
+                    {PRESET_CENARIOS.map((preset, idx) => {
+                        const Icon = preset.icon;
+                        return (
+                            <Col md={6} lg={3} key={idx}>
+                                <Card
+                                    className="border rounded-4 p-3 h-100 shadow-sm transition-all hover-shadow bg-white"
+                                    style={{ cursor: 'pointer' }}
+                                    onClick={() => handleApplyPreset(preset)}
+                                >
+                                    <div className="d-flex align-items-center gap-2 mb-2">
+                                        <div className={`p-2 rounded-3 bg-${preset.badgeColor} bg-opacity-10 text-${preset.badgeColor}`}>
+                                            <Icon size={18} />
+                                        </div>
+                                        <Badge bg={preset.badgeColor} className="bg-opacity-15 text-dark fw-bold">
+                                            {preset.documento}
+                                        </Badge>
+                                    </div>
+                                    <h6 className="fw-bold mb-1 fs-6">{preset.titulo}</h6>
+                                    <p className="small text-muted mb-3 flex-grow-1">{preset.subtitulo}</p>
+                                    <div className="d-flex justify-content-between align-items-center border-top pt-2">
+                                        <span className="small text-muted">CFOP {preset.cfop_padrao}</span>
+                                        <span className="text-primary small fw-semibold">Usar Modelo →</span>
+                                    </div>
+                                </Card>
+                            </Col>
+                        );
+                    })}
+                </Row>
+            </div>
+
+            {/* Cabeçalho da Lista */}
+            <div className="d-flex justify-content-between align-items-center mb-3">
+                <h5 className="fw-bold mb-0">Tipos de Venda Ativos no Sistema</h5>
                 <CtaButton onClick={() => handleOpenModal()}>
-                    <Plus size={18} className="me-2" /> Novo Cenário
+                    <Plus size={18} className="me-1.5" /> Novo Tipo de Venda
                 </CtaButton>
             </div>
 
-            {loading ? <Spinner animation="border" variant="primary" /> : (
+            {/* Tabela de Cenários */}
+            {loading ? (
+                <div className="text-center py-5"><Spinner animation="border" variant="primary" /></div>
+            ) : (
                 <div className="bg-white rounded-4 border p-0 overflow-hidden shadow-sm">
                     <table className="table table-hover mb-0 align-middle">
                         <thead className="bg-light">
                             <tr>
-                                <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">OPERAÇÃO</th>
-                                <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">TIPO</th>
-                                <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">CFOP</th>
-                                <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0 text-center">ESTOQUE / FINANC.</th>
-                                <th className="py-3 px-4 text-end border-bottom-0">AÇÕES</th>
+                                <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">NOME NO PDV</th>
+                                <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">TIPO DE NOTA</th>
+                                <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">CÓDIGO FISCAL (CFOP)</th>
+                                <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0 text-center">AUTOMAÇÕES</th>
+                                <th className="py-3 px-4 text-end text-muted small fw-semibold border-bottom-0">AÇÕES</th>
                             </tr>
                         </thead>
                         <tbody>
                             {cenarios.map(cen => (
                                 <tr key={cen.id}>
-                                    <td className="py-3 px-4 fw-bold">{cen.operacao}</td>
                                     <td className="py-3 px-4">
-                                        <Badge bg={cen.modelo === '55' ? 'primary' : 'info'} className="bg-opacity-10 text-dark border">
-                                            {cen.documento} (Mod {cen.modelo})
-                                        </Badge>
+                                        <span className="fw-bold text-dark d-block">{cen.operacao}</span>
+                                        {cen.finalidade === 4 && (
+                                            <span className="badge bg-warning text-dark mt-1">Finalidade: Devolução</span>
+                                        )}
                                     </td>
-                                    <td className="py-3 px-4 fw-medium text-secondary">{cen.cfop_padrao}</td>
+                                    <td className="py-3 px-4">
+                                        <div className="d-flex align-items-center gap-1.5">
+                                            <Badge
+                                                bg={cen.modelo === '55' ? 'primary' : 'info'}
+                                                className="bg-opacity-15 text-dark fw-bold"
+                                            >
+                                                {cen.documento === 'NFC-e' ? 'Cupom Fiscal (NFC-e)' : 'Nota Grande (NF-e)'}
+                                            </Badge>
+                                            <span className="text-muted small">(Mod {cen.modelo})</span>
+                                        </div>
+                                    </td>
+                                    <td className="py-3 px-4">
+                                        <HumanCodeDisplay code={cen.cfop_padrao} type="cfop" badgeBg="secondary" />
+                                    </td>
                                     <td className="py-3 px-4 text-center">
-                                        {cen.movimenta_estoque ? <Badge bg="success" className="me-1">Estoque</Badge> : null}
-                                        {cen.gera_financeiro ? <Badge bg="warning" text="dark">Financeiro</Badge> : null}
+                                        <div className="d-flex justify-content-center gap-1.5">
+                                            {cen.movimenta_estoque ? (
+                                                <Badge bg="success" className="bg-opacity-10 text-success border border-success border-opacity-25">
+                                                    Baixa Estoque
+                                                </Badge>
+                                            ) : (
+                                                <Badge bg="secondary" className="bg-opacity-10 text-secondary border">
+                                                    Não Baixa
+                                                </Badge>
+                                            )}
+                                            {cen.gera_financeiro ? (
+                                                <Badge bg="warning" className="bg-opacity-15 text-dark border border-warning border-opacity-25">
+                                                    Contas a Receber
+                                                </Badge>
+                                            ) : (
+                                                <Badge bg="secondary" className="bg-opacity-10 text-secondary border">
+                                                    Sem Financeiro
+                                                </Badge>
+                                            )}
+                                        </div>
                                     </td>
                                     <td className="py-3 px-4 text-end">
-                                        <LightButton className="btn-sm me-2 px-2" onClick={() => handleOpenModal(cen)}><Edit size={16} /></LightButton>
-                                        <RedButton className="btn-sm px-2 bg-transparent text-danger border-0" onClick={() => handleDelete(cen.id)}><Trash2 size={16} /></RedButton>
+                                        <LightButton className="btn-sm me-2 px-2" onClick={() => handleOpenModal(cen)}>
+                                            <Edit size={16} />
+                                        </LightButton>
+                                        <RedButton
+                                            className="btn-sm px-2 bg-transparent text-danger border-0"
+                                            onClick={() => handleDelete(cen.id, cen.operacao)}
+                                        >
+                                            <Trash2 size={16} />
+                                        </RedButton>
                                     </td>
                                 </tr>
                             ))}
-                            {cenarios.length === 0 && <tr><td colSpan="5" className="text-center py-5 text-muted">Nenhum cenário configurado.</td></tr>}
+                            {cenarios.length === 0 && (
+                                <tr>
+                                    <td colSpan="5" className="text-center py-5 text-muted">
+                                        Nenhum tipo de venda configurado. Escolha um dos modelos recomendados acima para começar.
+                                    </td>
+                                </tr>
+                            )}
                         </tbody>
                     </table>
                 </div>
             )}
 
+            {/* Modal de Cadastro / Edição com Linguagem Acessível */}
             <Modal show={modalOpen} onHide={() => setModalOpen(false)} centered size="lg">
-                <Modal.Header closeButton className="border-0 pb-0"><Modal.Title className="fw-bold fs-5">{formData.id ? 'Editar Cenário' : 'Novo Cenário'}</Modal.Title></Modal.Header>
-                <Modal.Body>
+                <Modal.Header closeButton className="border-0 pb-0">
+                    <Modal.Title className="fw-bold fs-5">
+                        {formData.id ? 'Editar Tipo de Venda' : 'Configurar Novo Tipo de Venda'}
+                    </Modal.Title>
+                </Modal.Header>
+                <Modal.Body className="pt-2">
                     <Row className="g-3">
                         <Col md={12}>
-                            <Form.Label className="small fw-semibold mb-1">Nome da Operação (Aparece no PDV)</Form.Label>
-                            <CustomInput value={formData.operacao} onChange={(e) => setFormData({...formData, operacao: e.target.value})} placeholder="Ex: Venda Balcão NFC-e" />
-                        </Col>
-                        <Col md={4}>
-                            <Form.Label className="small fw-semibold mb-1">Documento</Form.Label>
-                            <Form.Select style={flatSelectStyle} value={formData.documento} onChange={(e) => setFormData({...formData, documento: e.target.value, modelo: e.target.value === 'NF-e' ? '55' : '65'})}>
-                                <option value="NFC-e">NFC-e (Cupom)</option>
-                                <option value="NF-e">NF-e (Nota Grande)</option>
-                            </Form.Select>
-                        </Col>
-                        <Col md={4}>
-                            <Form.Label className="small fw-semibold mb-1">Finalidade</Form.Label>
-                            <Form.Select style={flatSelectStyle} value={formData.finalidade} onChange={(e) => setFormData({...formData, finalidade: e.target.value})}>
-                                <option value={1}>1 - Normal</option>
-                                <option value={2}>2 - Complementar</option>
-                                <option value={3}>3 - Ajuste</option>
-                                <option value={4}>4 - Devolução</option>
-                            </Form.Select>
-                        </Col>
-                        <Col md={4}>
-                            <Form.Label className="small fw-semibold mb-1">CFOP Padrão</Form.Label>
-                            <CustomInput value={formData.cfop_padrao} onChange={(e) => setFormData({...formData, cfop_padrao: e.target.value})} placeholder="Ex: 5102" />
+                            <Form.Label className="small fw-semibold mb-1">
+                                Nome da Operação (como o vendedor vê no caixa)
+                                <FriendlyFieldHelp text="Exemplo: Venda Balcão, Entrega Moto, Atacado PJ..." />
+                            </Form.Label>
+                            <CustomInput
+                                value={formData.operacao}
+                                onChange={(e) => setFormData({ ...formData, operacao: e.target.value })}
+                                placeholder="Ex: Venda no Balcão NFC-e"
+                            />
                         </Col>
                         <Col md={6}>
+                            <Form.Label className="small fw-semibold mb-1">
+                                Tipo de Documento Emitido
+                                <FriendlyFieldHelp text="NFC-e é o cupom do consumidor na hora. NF-e é a nota fiscal com dados completos do comprador." />
+                            </Form.Label>
+                            <Form.Select
+                                style={flatSelectStyle}
+                                value={formData.documento}
+                                onChange={(e) => setFormData({
+                                    ...formData,
+                                    documento: e.target.value,
+                                    modelo: e.target.value === 'NF-e' ? '55' : '65'
+                                })}
+                            >
+                                <option value="NFC-e">NFC-e — Cupom Fiscal (Consumidor no Balcão)</option>
+                                <option value="NF-e">NF-e — Nota Fiscal Grande (Empresas / Entregas)</option>
+                            </Form.Select>
+                        </Col>
+                        <Col md={6}>
+                            <Form.Label className="small fw-semibold mb-1">
+                                Código de Operação (CFOP Padrão)
+                                <FriendlyFieldHelp text="5102 = Venda normal dentro do estado. 6102 = Venda para outro estado. 5202 = Devolução." />
+                            </Form.Label>
+                            <CustomInput
+                                value={formData.cfop_padrao}
+                                onChange={(e) => setFormData({ ...formData, cfop_padrao: e.target.value })}
+                                placeholder="Ex: 5102"
+                            />
+                        </Col>
+                        <Col md={12}>
+                            <Form.Label className="small fw-semibold mb-1">
+                                Finalidade da Nota
+                            </Form.Label>
+                            <Form.Select
+                                style={flatSelectStyle}
+                                value={formData.finalidade}
+                                onChange={(e) => setFormData({ ...formData, finalidade: e.target.value })}
+                            >
+                                <option value={1}>1 — Venda Normal (Uso diário para clientes)</option>
+                                <option value={2}>2 — Nota Complementar (Para ajustar valor ou imposto de nota anterior)</option>
+                                <option value={3}>3 — Nota de Ajuste (Transferências ou correções)</option>
+                                <option value={4}>4 — Devolução de Mercadoria (Devolver itens comprados)</option>
+                            </Form.Select>
+                        </Col>
+
+                        <Col md={6}>
                             <div className="p-3 border rounded-4 d-flex justify-content-between align-items-center bg-light">
-                                <span className="fw-semibold small">Baixar Estoque Automaticamente?</span>
-                                <Form.Check type="switch" checked={formData.movimenta_estoque} onChange={(e) => setFormData({...formData, movimenta_estoque: e.target.checked})} className="fs-5 m-0" />
+                                <div>
+                                    <span className="fw-semibold small d-block">Baixar Estoque Automaticamente?</span>
+                                    <small className="text-muted">Diminui a quantidade das mercadorias vendidas</small>
+                                </div>
+                                <Form.Check
+                                    type="switch"
+                                    checked={formData.movimenta_estoque}
+                                    onChange={(e) => setFormData({ ...formData, movimenta_estoque: e.target.checked })}
+                                    className="fs-5 m-0"
+                                />
                             </div>
                         </Col>
                         <Col md={6}>
                             <div className="p-3 border rounded-4 d-flex justify-content-between align-items-center bg-light">
-                                <span className="fw-semibold small">Gerar Contas a Receber?</span>
-                                <Form.Check type="switch" checked={formData.gera_financeiro} onChange={(e) => setFormData({...formData, gera_financeiro: e.target.checked})} className="fs-5 m-0" />
+                                <div>
+                                    <span className="fw-semibold small d-block">Lançar no Financeiro?</span>
+                                    <small className="text-muted">Cria lançamento no contas a receber da loja</small>
+                                </div>
+                                <Form.Check
+                                    type="switch"
+                                    checked={formData.gera_financeiro}
+                                    onChange={(e) => setFormData({ ...formData, gera_financeiro: e.target.checked })}
+                                    className="fs-5 m-0"
+                                />
                             </div>
                         </Col>
                     </Row>
                 </Modal.Body>
                 <Modal.Footer className="border-0 pt-0">
                     <LightButton onClick={() => setModalOpen(false)}>Cancelar</LightButton>
-                    <CtaButton onClick={handleSave} disabled={salvando}>{salvando ? <Spinner size="sm" /> : 'Salvar Cenário'}</CtaButton>
+                    <CtaButton onClick={handleSave} disabled={salvando}>
+                        {salvando ? <Spinner size="sm" /> : 'Salvar Tipo de Venda'}
+                    </CtaButton>
                 </Modal.Footer>
             </Modal>
         </div>

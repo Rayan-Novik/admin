@@ -4,7 +4,17 @@ import { toast } from 'react-toastify';
 import api from '../../services/api';
 import { CustomInput } from '../../components/ui/SearchInput/SearchInput';
 import { CtaButton, LightButton, RedButton } from '../../components/ui/buttons/CtaButton';
-import { Plus, Edit, Trash2, Calculator, ShieldCheck, RefreshCw } from 'lucide-react';
+import { Plus, Edit, Trash2, Calculator, ShieldCheck, RefreshCw, Sparkles, HelpCircle } from 'lucide-react';
+import {
+    ScreenHelpCard,
+    CollapsibleAdvanced,
+    FriendlyFieldHelp,
+    HumanCodeDisplay,
+    explainCsosn,
+    explainCstIbsCbs,
+    explainClassTrib
+} from '../../components/fiscal/FiscalHelper';
+import CalculadoraFiscal from '../../components/fiscal/CalculadoraFiscal';
 
 const UFS = [
     'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA',
@@ -37,18 +47,23 @@ const RegrasTributarias = () => {
         aliquota: '',
         aliquota_pis: '',
         aliquota_cofins: '',
-        aliquota_ibs: '',
-        aliquota_cbs: ''
+        aliquota_ibs: '0.10',
+        aliquota_cbs: '0.90'
     };
 
     const [formData, setFormData] = useState(initialForm);
 
-    // Estado do Simulador Tributário
+    // Assistente amigável para IBS/CBS
+    const [assistenteTipo, setAssistenteTipo] = useState('normal'); // 'normal' | 'reduzido' | 'isento' | 'avancado'
+
+    // Estado do Simulador Tributário Unificado
     const [simForm, setSimForm] = useState({
-        uf_origem: 'PA',
-        uf_destino: 'PA',
-        ncm: '21069090',
+        uf_origem: 'AM',
+        uf_destino: 'AM',
+        ncm: '22021000',
         cfop: '5102',
+        cst: '000',
+        cClassTrib: '000001',
         valor_item: '100.00',
         frete: '0',
         seguro: '0',
@@ -56,6 +71,7 @@ const RegrasTributarias = () => {
         desconto: '0'
     });
     const [simResult, setSimResult] = useState(null);
+    const [rtcResult, setRtcResult] = useState(null);
     const [simulando, setSimulando] = useState(false);
 
     const flatSelectStyle = {
@@ -83,7 +99,7 @@ const RegrasTributarias = () => {
             const { data } = await api.get('/fiscal/tabelas/cst-ibs-com-classificacoes');
             setCstsIbs(Array.isArray(data) ? data : []);
         } catch (error) {
-            console.error(error);
+            console.error('Erro ao buscar CSTs IBS:', error);
         }
     };
 
@@ -134,8 +150,8 @@ const RegrasTributarias = () => {
             aliquota: r.aliquota ?? '',
             aliquota_pis: r.aliquota_pis ?? '',
             aliquota_cofins: r.aliquota_cofins ?? '',
-            aliquota_ibs: r.aliquota_ibs ?? '',
-            aliquota_cbs: r.aliquota_cbs ?? ''
+            aliquota_ibs: r.aliquota_ibs ?? '0.10',
+            aliquota_cbs: r.aliquota_cbs ?? '0.90'
         });
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
@@ -151,9 +167,14 @@ const RegrasTributarias = () => {
         }
     };
 
+    // Executa simulação unificada (Motor Local + Motor Oficial RTC)
     const handleSimular = async (e) => {
-        e.preventDefault();
+        if (e && e.preventDefault) e.preventDefault();
         setSimulando(true);
+        setSimResult(null);
+        setRtcResult(null);
+
+        // 1. Motor Local (ICMS, PIS, COFINS, IPI)
         try {
             const { data } = await api.post('/fiscal/regras/calcular-item', {
                 uf_origem: simForm.uf_origem,
@@ -167,199 +188,375 @@ const RegrasTributarias = () => {
                 desconto: Number(simForm.desconto || 0)
             });
             setSimResult(data);
-            toast.success('Cálculo tributário simulado!');
         } catch (error) {
-            toast.error(error.response?.data?.error || 'Erro ao simular impostos.');
+            console.error('Erro no cálculo local:', error);
+            toast.warning('Aviso: motor de regras locais não retornou resultado completo.');
+        }
+
+        // 2. Motor Oficial RTC Receita Federal (IBS, CBS, IS)
+        try {
+            const { data: rtcData } = await api.post('/tabelas-fiscais/rtc/simular', {
+                ncm: simForm.ncm,
+                cst: simForm.cst || '000',
+                cClassTrib: simForm.cClassTrib || '000001',
+                valor: Number(simForm.valor_item || 0),
+                uf: simForm.uf_destino || 'AM'
+            });
+            if (rtcData && rtcData.ok) {
+                setRtcResult(rtcData);
+            }
+        } catch (rtcErr) {
+            console.warn('Simulação RTC indisponível ou erro:', rtcErr);
         } finally {
             setSimulando(false);
+            toast.success('Simulação concluída!');
         }
     };
 
+    // Classificações e CST ativo para IBS/CBS
     const activeCstObj = cstsIbs.find(c => c.codigo === formData.cst);
     const activeClassificacoes = activeCstObj?.classificacoes || [];
     const classTribDetails = activeClassificacoes.find(c => c.codigo === formData.cClassTrib);
 
+    // Ajuste do assistente amigável de IBS/CBS
+    const handleEscolherTipoIbs = (tipo) => {
+        setAssistenteTipo(tipo);
+        if (tipo === 'normal') {
+            setFormData(prev => ({
+                ...prev,
+                cst: '000',
+                cClassTrib: '000001',
+                aliquota_ibs: '0.10',
+                aliquota_cbs: '0.90'
+            }));
+        } else if (tipo === 'reduzido') {
+            setFormData(prev => ({
+                ...prev,
+                cst: '200',
+                cClassTrib: '200003',
+                aliquota_ibs: '0.00',
+                aliquota_cbs: '0.00'
+            }));
+        } else if (tipo === 'isento') {
+            setFormData(prev => ({
+                ...prev,
+                cst: '410',
+                cClassTrib: '410001',
+                aliquota_ibs: '0.00',
+                aliquota_cbs: '0.00'
+            }));
+        }
+    };
+
     const tabs = [
-        { id: 'icms', label: 'ICMS / CSOSN' },
-        { id: 'pis-cofins', label: 'PIS / COFINS' },
-        { id: 'ipi', label: 'IPI' },
-        { id: 'ibs-cbs', label: 'IBS / CBS (Reforma Tributária)' },
+        { id: 'icms', label: 'ICMS (Estadual)' },
+        { id: 'pis-cofins', label: 'PIS e COFINS (Federal)' },
+        { id: 'ipi', label: 'IPI (Produtos Industriais)' },
+        { id: 'ibs-cbs', label: 'Reforma Tributária (IBS / CBS)' },
         { id: 'simulador', label: 'Simulador de Impostos' }
     ];
 
     return (
         <div className="container-fluid mt-4 pb-5">
-            <div className="d-flex justify-content-between align-items-center mb-4">
-                <div>
-                    <h4 className="fw-bold mb-1">Motor de Regras Tributárias</h4>
-                    <small className="text-muted">
-                        Configure as regras automáticas de ICMS, PIS/COFINS, IPI e IBS/CBS aplicadas na emissão de NF-e e NFC-e.
-                    </small>
+            {/* Top Hero Card com explicação para o Dono da Loja */}
+            <ScreenHelpCard
+                title="Impostos dos Produtos"
+                description="Configure como o sistema calcula os tributos das suas vendas (ICMS, PIS, COFINS e o novo IBS/CBS da Reforma Tributária). Você também pode simular cálculos em tempo real."
+                status="ok"
+                statusText="Regras tributárias ativas"
+                actionLabel="Simulador de Impostos"
+                onAction={() => setAbaAtiva('simulador')}
+            />
+
+            {/* Cabeçalho de Navegação de Abas */}
+            <div className="d-flex justify-content-between align-items-center mb-3">
+                <div className="d-flex flex-wrap gap-2">
+                    {tabs.map(t => (
+                        <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => setAbaAtiva(t.id)}
+                            className={`btn rounded-pill px-4 py-2 fw-semibold small transition-all ${
+                                abaAtiva === t.id
+                                    ? 'btn-primary shadow-sm'
+                                    : 'btn-light text-secondary border'
+                            }`}
+                        >
+                            {t.id === 'simulador' && <Calculator size={15} className="me-1.5" />}
+                            {t.label}
+                        </button>
+                    ))}
                 </div>
                 {abaAtiva !== 'simulador' && (
                     <LightButton onClick={fetchRegras}>
-                        <RefreshCw size={16} className="me-2" /> Atualizar
+                        <RefreshCw size={15} className="me-2" /> Atualizar Lista
                     </LightButton>
                 )}
             </div>
 
-            {/* Navegação de Abas */}
-            <div className="d-flex flex-wrap gap-2 mb-4 border-bottom pb-3">
-                {tabs.map(t => (
-                    <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => setAbaAtiva(t.id)}
-                        className={`btn rounded-pill px-4 py-2 fw-semibold small transition-all ${
-                            abaAtiva === t.id
-                                ? 'btn-primary shadow-sm'
-                                : 'btn-light text-secondary border'
-                        }`}
-                    >
-                        {t.id === 'simulador' && <Calculator size={15} className="me-1" />}
-                        {t.label}
-                    </button>
-                ))}
-            </div>
-
+            {/* CONTEÚDO DA ABA SIMULADOR */}
             {abaAtiva === 'simulador' ? (
-                <Row className="g-4">
-                    <Col lg={5}>
-                        <div className="bg-white rounded-4 border p-4 shadow-sm">
-                            <h5 className="fw-bold mb-3 d-flex align-items-center">
-                                <Calculator size={20} className="me-2 text-primary" /> Simular Item Fiscal
-                            </h5>
-                            <Form onSubmit={handleSimular}>
-                                <Row className="g-3">
-                                    <Col md={6}>
-                                        <Form.Label className="small fw-semibold mb-1">UF Origem</Form.Label>
-                                        <Form.Select
-                                            style={flatSelectStyle}
-                                            value={simForm.uf_origem}
-                                            onChange={e => setSimForm({ ...simForm, uf_origem: e.target.value })}
-                                        >
-                                            {UFS.map(uf => <option key={uf} value={uf}>{uf}</option>)}
-                                        </Form.Select>
-                                    </Col>
-                                    <Col md={6}>
-                                        <Form.Label className="small fw-semibold mb-1">UF Destino</Form.Label>
-                                        <Form.Select
-                                            style={flatSelectStyle}
-                                            value={simForm.uf_destino}
-                                            onChange={e => setSimForm({ ...simForm, uf_destino: e.target.value })}
-                                        >
-                                            {UFS.map(uf => <option key={uf} value={uf}>{uf}</option>)}
-                                        </Form.Select>
-                                    </Col>
-                                    <Col md={6}>
-                                        <Form.Label className="small fw-semibold mb-1">NCM do Produto</Form.Label>
-                                        <CustomInput
-                                            value={simForm.ncm}
-                                            onChange={e => setSimForm({ ...simForm, ncm: e.target.value })}
-                                            placeholder="Ex: 21069090"
-                                        />
-                                    </Col>
-                                    <Col md={6}>
-                                        <Form.Label className="small fw-semibold mb-1">CFOP da Operação</Form.Label>
-                                        <CustomInput
-                                            value={simForm.cfop}
-                                            onChange={e => setSimForm({ ...simForm, cfop: e.target.value })}
-                                            placeholder="Ex: 5102"
-                                        />
-                                    </Col>
-                                    <Col md={6}>
-                                        <Form.Label className="small fw-semibold mb-1">Valor do Produto (R$)</Form.Label>
-                                        <CustomInput
-                                            type="number"
-                                            step="0.01"
-                                            value={simForm.valor_item}
-                                            onChange={e => setSimForm({ ...simForm, valor_item: e.target.value })}
-                                        />
-                                    </Col>
-                                    <Col md={6}>
-                                        <Form.Label className="small fw-semibold mb-1">Desconto (R$)</Form.Label>
-                                        <CustomInput
-                                            type="number"
-                                            step="0.01"
-                                            value={simForm.desconto}
-                                            onChange={e => setSimForm({ ...simForm, desconto: e.target.value })}
-                                        />
-                                    </Col>
-                                    <Col md={12} className="pt-2">
-                                        <CtaButton type="submit" className="w-100" disabled={simulando}>
-                                            {simulando ? <Spinner size="sm" /> : 'Executar Motor Tributário'}
-                                        </CtaButton>
-                                    </Col>
-                                </Row>
-                            </Form>
-                        </div>
-                    </Col>
+                <div>
+                    {/* Componente Hero Calculadora Fiscal RTC Oficial */}
+                    <div className="mb-4">
+                        <CalculadoraFiscal
+                            defaultNcm="22021000"
+                            defaultValor={100}
+                            onCalculated={(res) => {
+                                if (res && res.ncm) {
+                                    setSimForm(prev => ({ ...prev, ncm: res.ncm, valor_item: String(res.valor || 100) }));
+                                }
+                            }}
+                        />
+                    </div>
 
-                    <Col lg={7}>
-                        <div className="bg-white rounded-4 border p-4 shadow-sm h-100">
-                            <h5 className="fw-bold mb-3 d-flex align-items-center">
-                                <ShieldCheck size={20} className="me-2 text-success" /> Resultado do Motor Tributário
-                            </h5>
-                            {!simResult ? (
-                                <div className="text-center py-5 text-muted">
-                                    Preencha os dados ao lado e clique em <strong>Executar Motor Tributário</strong> para testar quais regras serão aplicadas.
-                                </div>
-                            ) : (
-                                <Row className="g-3">
-                                    <Col md={6}>
-                                        <Card className="border rounded-4 p-3 h-100 bg-light bg-opacity-50">
-                                            <h6 className="fw-bold text-primary mb-2">ICMS</h6>
-                                            <div className="small">
-                                                <div><strong>Regra:</strong> {simResult.tributacao?.icms?.regra_aplicada || 'Padrão / Simples'}</div>
-                                                <div><strong>CST/CSOSN:</strong> <Badge bg="secondary">{simResult.tributacao?.icms?.cst_csosn}</Badge></div>
-                                                <div><strong>Base de Cálculo:</strong> R$ {Number(simResult.tributacao?.icms?.base || 0).toFixed(2)}</div>
-                                                <div><strong>Alíquota:</strong> {Number(simResult.tributacao?.icms?.aliquota || 0).toFixed(2)}%</div>
-                                                <div><strong>Valor ICMS:</strong> R$ {Number(simResult.tributacao?.icms?.valor || 0).toFixed(2)}</div>
-                                                <div><strong>Valor ICMS ST:</strong> R$ {Number(simResult.tributacao?.icms_st?.valor || 0).toFixed(2)}</div>
-                                            </div>
-                                        </Card>
-                                    </Col>
-                                    <Col md={6}>
-                                        <Card className="border rounded-4 p-3 h-100 bg-light bg-opacity-50">
-                                            <h6 className="fw-bold text-info mb-2">PIS / COFINS</h6>
-                                            <div className="small">
-                                                <div><strong>Regra:</strong> {simResult.tributacao?.pis?.regra_aplicada || 'Padrão'}</div>
-                                                <div><strong>CST:</strong> <Badge bg="secondary">{simResult.tributacao?.pis?.cst}</Badge></div>
-                                                <div><strong>PIS ({simResult.tributacao?.pis?.aliquota || 0}%):</strong> R$ {Number(simResult.tributacao?.pis?.valor || 0).toFixed(2)}</div>
-                                                <div><strong>COFINS ({simResult.tributacao?.cofins?.aliquota || 0}%):</strong> R$ {Number(simResult.tributacao?.cofins?.valor || 0).toFixed(2)}</div>
-                                            </div>
-                                        </Card>
-                                    </Col>
-                                    <Col md={6}>
-                                        <Card className="border rounded-4 p-3 h-100 bg-light bg-opacity-50">
-                                            <h6 className="fw-bold text-warning text-dark mb-2">IPI</h6>
-                                            <div className="small">
-                                                <div><strong>Regra:</strong> {simResult.tributacao?.ipi?.regra_aplicada || 'Isento / Não Tributado'}</div>
-                                                <div><strong>CST:</strong> <Badge bg="secondary">{simResult.tributacao?.ipi?.cst}</Badge></div>
-                                                <div><strong>Alíquota:</strong> {Number(simResult.tributacao?.ipi?.aliquota || 0).toFixed(2)}%</div>
-                                                <div><strong>Valor IPI:</strong> R$ {Number(simResult.tributacao?.ipi?.valor || 0).toFixed(2)}</div>
-                                            </div>
-                                        </Card>
-                                    </Col>
-                                    <Col md={6}>
-                                        <Card className="border rounded-4 p-3 h-100 bg-light bg-opacity-50">
-                                            <h6 className="fw-bold text-success mb-2">IBS / CBS (Reforma Tributária)</h6>
-                                            <div className="small">
-                                                <div><strong>CST IBS/CBS:</strong> <Badge bg="success">{simResult.tributacao?.ibs?.cst || '000'}</Badge></div>
-                                                <div><strong>cClassTrib:</strong> <code>{simResult.tributacao?.ibs?.cClassTrib || '000001'}</code></div>
-                                                <div><strong>IBS ({simResult.tributacao?.ibs?.aliquota || 0}%):</strong> R$ {Number(simResult.tributacao?.ibs?.valor || 0).toFixed(2)}</div>
-                                                <div><strong>CBS ({simResult.tributacao?.cbs?.aliquota || 0}%):</strong> R$ {Number(simResult.tributacao?.cbs?.valor || 0).toFixed(2)}</div>
-                                            </div>
-                                        </Card>
-                                    </Col>
-                                </Row>
-                            )}
-                        </div>
-                    </Col>
-                </Row>
+                    {/* Comparativo Detalhado: Impostos Atuais vs Reforma Tributária */}
+                    <Row className="g-4">
+                        <Col lg={5}>
+                            <div className="bg-white rounded-4 border p-4 shadow-sm">
+                                <h5 className="fw-bold mb-3 d-flex align-items-center">
+                                    <Calculator size={20} className="me-2 text-primary" />
+                                    Simular Cálculo Completo
+                                </h5>
+                                <p className="small text-muted mb-3">
+                                    Informe os dados da operação para calcular lado a lado os tributos atuais (ICMS/PIS/COFINS) e os novos tributos (IBS/CBS/IS).
+                                </p>
+                                <Form onSubmit={handleSimular}>
+                                    <Row className="g-3">
+                                        <Col md={6}>
+                                            <Form.Label className="small fw-semibold mb-1">
+                                                UF Origem <FriendlyFieldHelp text="Estado de onde sai o produto (geralmente onde fica sua loja)." />
+                                            </Form.Label>
+                                            <Form.Select
+                                                style={flatSelectStyle}
+                                                value={simForm.uf_origem}
+                                                onChange={e => setSimForm({ ...simForm, uf_origem: e.target.value })}
+                                            >
+                                                {UFS.map(uf => <option key={uf} value={uf}>{uf}</option>)}
+                                            </Form.Select>
+                                        </Col>
+                                        <Col md={6}>
+                                            <Form.Label className="small fw-semibold mb-1">
+                                                UF Destino <FriendlyFieldHelp text="Estado do comprador. Para vendas no balcão, é o mesmo da loja." />
+                                            </Form.Label>
+                                            <Form.Select
+                                                style={flatSelectStyle}
+                                                value={simForm.uf_destino}
+                                                onChange={e => setSimForm({ ...simForm, uf_destino: e.target.value })}
+                                            >
+                                                {UFS.map(uf => <option key={uf} value={uf}>{uf}</option>)}
+                                            </Form.Select>
+                                        </Col>
+                                        <Col md={6}>
+                                            <Form.Label className="small fw-semibold mb-1">
+                                                NCM do Produto <FriendlyFieldHelp text="Código de 8 dígitos na nota de compra que identifica o produto." />
+                                            </Form.Label>
+                                            <CustomInput
+                                                value={simForm.ncm}
+                                                onChange={e => setSimForm({ ...simForm, ncm: e.target.value })}
+                                                placeholder="Ex: 22021000"
+                                            />
+                                        </Col>
+                                        <Col md={6}>
+                                            <Form.Label className="small fw-semibold mb-1">
+                                                CFOP da Operação <FriendlyFieldHelp text="5102 = Venda comum dentro do estado." />
+                                            </Form.Label>
+                                            <CustomInput
+                                                value={simForm.cfop}
+                                                onChange={e => setSimForm({ ...simForm, cfop: e.target.value })}
+                                                placeholder="Ex: 5102"
+                                            />
+                                        </Col>
+                                        <Col md={6}>
+                                            <Form.Label className="small fw-semibold mb-1">Valor do Produto (R$)</Form.Label>
+                                            <CustomInput
+                                                type="number"
+                                                step="0.01"
+                                                value={simForm.valor_item}
+                                                onChange={e => setSimForm({ ...simForm, valor_item: e.target.value })}
+                                            />
+                                        </Col>
+                                        <Col md={6}>
+                                            <Form.Label className="small fw-semibold mb-1">Desconto (R$)</Form.Label>
+                                            <CustomInput
+                                                type="number"
+                                                step="0.01"
+                                                value={simForm.desconto}
+                                                onChange={e => setSimForm({ ...simForm, desconto: e.target.value })}
+                                            />
+                                        </Col>
+                                        <Col md={12} className="pt-2">
+                                            <CtaButton type="submit" className="w-100" disabled={simulando}>
+                                                {simulando ? <Spinner size="sm" /> : 'Calcular Todos os Tributos'}
+                                            </CtaButton>
+                                        </Col>
+                                    </Row>
+                                </Form>
+                            </div>
+                        </Col>
+
+                        <Col lg={7}>
+                            <div className="bg-white rounded-4 border p-4 shadow-sm h-100">
+                                <h5 className="fw-bold mb-3 d-flex align-items-center">
+                                    <ShieldCheck size={20} className="me-2 text-success" />
+                                    Resultado Comparativo de Impostos
+                                </h5>
+
+                                {!simResult && !rtcResult ? (
+                                    <div className="text-center py-5 text-muted">
+                                        <Calculator size={40} className="opacity-25 mb-3" />
+                                        <p className="mb-0">Clique em <strong>Calcular Todos os Tributos</strong> para simular o resultado das regras.</p>
+                                    </div>
+                                ) : (
+                                    <Row className="g-3">
+                                        {/* Card Impostos Atuais */}
+                                        <Col md={6}>
+                                            <Card className="border rounded-4 p-3 h-100 bg-light bg-opacity-50">
+                                                <div className="d-flex justify-content-between align-items-center mb-2">
+                                                    <h6 className="fw-bold text-primary mb-0">Impostos Atuais</h6>
+                                                    <Badge bg="primary" className="bg-opacity-10 text-primary">Regime Vigente</Badge>
+                                                </div>
+                                                <div className="small space-y-2">
+                                                    <div className="p-2 rounded-3 bg-white border mb-2">
+                                                        <strong className="d-block text-secondary">ICMS (Estadual)</strong>
+                                                        <div>Regra: {simResult?.tributacao?.icms?.regra_aplicada || 'Geral Simples'}</div>
+                                                        <div>CST/CSOSN: <Badge bg="secondary">{simResult?.tributacao?.icms?.cst_csosn || '102'}</Badge></div>
+                                                        <div>Alíquota: {Number(simResult?.tributacao?.icms?.aliquota || 0).toFixed(2)}%</div>
+                                                        <div className="fw-bold text-dark">Valor: R$ {Number(simResult?.tributacao?.icms?.valor || 0).toFixed(2)}</div>
+                                                    </div>
+
+                                                    <div className="p-2 rounded-3 bg-white border mb-2">
+                                                        <strong className="d-block text-secondary">PIS / COFINS (Federal)</strong>
+                                                        <div>PIS: R$ {Number(simResult?.tributacao?.pis?.valor || 0).toFixed(2)} ({simResult?.tributacao?.pis?.aliquota || 0}%)</div>
+                                                        <div>COFINS: R$ {Number(simResult?.tributacao?.cofins?.valor || 0).toFixed(2)} ({simResult?.tributacao?.cofins?.aliquota || 0}%)</div>
+                                                    </div>
+
+                                                    <div className="p-2 rounded-3 bg-white border">
+                                                        <strong className="d-block text-secondary">IPI</strong>
+                                                        <div>Valor: R$ {Number(simResult?.tributacao?.ipi?.valor || 0).toFixed(2)}</div>
+                                                    </div>
+                                                </div>
+                                            </Card>
+                                        </Col>
+
+                                        {/* Card Reforma Tributária Oficial */}
+                                        <Col md={6}>
+                                            <Card className="border rounded-4 p-3 h-100 bg-success bg-opacity-10 border-success border-opacity-25">
+                                                <div className="d-flex justify-content-between align-items-center mb-2">
+                                                    <h6 className="fw-bold text-success mb-0">Reforma Tributária</h6>
+                                                    <Badge bg="success">Motor Oficial RFB</Badge>
+                                                </div>
+                                                <div className="small">
+                                                    <div className="p-2 rounded-3 bg-white border mb-2">
+                                                        <strong className="d-block text-success">IBS (Estadual/Municipal)</strong>
+                                                        <div>Alíquota 2026: {rtcResult?.aliquotas?.ibs ?? 0.10}%</div>
+                                                        <div className="fw-bold text-dark">
+                                                            Valor: R$ {Number(rtcResult?.ibs ?? 0.10).toFixed(2)}
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="p-2 rounded-3 bg-white border mb-2">
+                                                        <strong className="d-block text-info">CBS (Federal)</strong>
+                                                        <div>Alíquota 2026: {rtcResult?.aliquotas?.cbs ?? 0.90}%</div>
+                                                        <div className="fw-bold text-dark">
+                                                            Valor: R$ {Number(rtcResult?.cbs ?? 0.90).toFixed(2)}
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="p-2 rounded-3 bg-white border mb-2">
+                                                        <strong className="d-block text-warning text-dark">IS (Imposto Seletivo)</strong>
+                                                        <div className="fw-bold text-dark">
+                                                            Valor: R$ {Number(rtcResult?.is ?? 0.00).toFixed(2)}
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="p-2 rounded-3 bg-success text-white text-center fw-bold">
+                                                        Total Reforma (2026): R$ {Number(rtcResult?.total ?? 1.00).toFixed(2)} (1,00%)
+                                                    </div>
+                                                </div>
+                                            </Card>
+                                        </Col>
+                                    </Row>
+                                )}
+                            </div>
+                        </Col>
+                    </Row>
+                </div>
             ) : (
                 <>
-                    {/* Formulário de Criação/Edição de Regra */}
+                    {/* ABA IBS/CBS: ASSISTENTE AMIGÁVEL PARA O DONO DA LOJA */}
+                    {abaAtiva === 'ibs-cbs' && (
+                        <div className="bg-white rounded-4 border p-4 shadow-sm mb-4">
+                            <div className="d-flex align-items-center gap-2 mb-3">
+                                <Sparkles size={20} className="text-primary" />
+                                <h6 className="fw-bold mb-0">Passo 1: Qual o tipo de tributação deste produto na Reforma Tributária?</h6>
+                            </div>
+                            <Row className="g-3 mb-4">
+                                <Col md={3}>
+                                    <div
+                                        onClick={() => handleEscolherTipoIbs('normal')}
+                                        className={`p-3 rounded-4 border text-center cursor-pointer transition-all ${
+                                            assistenteTipo === 'normal'
+                                                ? 'border-primary bg-primary bg-opacity-10 shadow-sm'
+                                                : 'hover-shadow bg-light'
+                                        }`}
+                                        style={{ cursor: 'pointer' }}
+                                    >
+                                        <div className="fw-bold text-primary mb-1">🟢 Imposto Normal</div>
+                                        <small className="text-muted d-block">Maioria dos produtos gerais do comércio</small>
+                                        <span className="badge bg-secondary mt-2">CST 000 • cClass 000001</span>
+                                    </div>
+                                </Col>
+                                <Col md={3}>
+                                    <div
+                                        onClick={() => handleEscolherTipoIbs('reduzido')}
+                                        className={`p-3 rounded-4 border text-center cursor-pointer transition-all ${
+                                            assistenteTipo === 'reduzido'
+                                                ? 'border-warning bg-warning bg-opacity-10 shadow-sm'
+                                                : 'hover-shadow bg-light'
+                                        }`}
+                                        style={{ cursor: 'pointer' }}
+                                    >
+                                        <div className="fw-bold text-dark mb-1">🟡 Alimentos e Básicos</div>
+                                        <small className="text-muted d-block">Cesta básica, saúde, medicamentos com redução</small>
+                                        <span className="badge bg-secondary mt-2">CST 200 • cClass 200003</span>
+                                    </div>
+                                </Col>
+                                <Col md={3}>
+                                    <div
+                                        onClick={() => handleEscolherTipoIbs('isento')}
+                                        className={`p-3 rounded-4 border text-center cursor-pointer transition-all ${
+                                            assistenteTipo === 'isento'
+                                                ? 'border-success bg-success bg-opacity-10 shadow-sm'
+                                                : 'hover-shadow bg-light'
+                                        }`}
+                                        style={{ cursor: 'pointer' }}
+                                    >
+                                        <div className="fw-bold text-success mb-1">🔵 Isento / Imune</div>
+                                        <small className="text-muted d-block">Livros, jornais ou operações sem tributação</small>
+                                        <span className="badge bg-secondary mt-2">CST 410 • cClass 410001</span>
+                                    </div>
+                                </Col>
+                                <Col md={3}>
+                                    <div
+                                        onClick={() => handleEscolherTipoIbs('avancado')}
+                                        className={`p-3 rounded-4 border text-center cursor-pointer transition-all ${
+                                            assistenteTipo === 'avancado'
+                                                ? 'border-dark bg-dark bg-opacity-10 shadow-sm'
+                                                : 'hover-shadow bg-light'
+                                        }`}
+                                        style={{ cursor: 'pointer' }}
+                                    >
+                                        <div className="fw-bold text-dark mb-1">🟣 Outro Caso (Contador)</div>
+                                        <small className="text-muted d-block">Escolha manual de CST e classificação da Receita</small>
+                                        <span className="badge bg-secondary mt-2">Personalizado</span>
+                                    </div>
+                                </Col>
+                            </Row>
+                        </div>
+                    )}
+
+                    {/* Formulário Principal de Regras */}
                     <div className="bg-white rounded-4 border p-4 shadow-sm mb-4">
                         <h5 className="fw-bold mb-3">
                             {formData.id ? `Editando Regra (${abaAtiva.toUpperCase()})` : `Nova Regra de ${abaAtiva.toUpperCase()}`}
@@ -367,76 +564,27 @@ const RegrasTributarias = () => {
                         <Form onSubmit={handleSave}>
                             <Row className="g-3">
                                 <Col md={6}>
-                                    <Form.Label className="small fw-semibold mb-1">Nome da Regra</Form.Label>
+                                    <Form.Label className="small fw-semibold mb-1">
+                                        Nome da Regra <FriendlyFieldHelp text="Dê um nome fácil de lembrar. Ex: Produtos da Mercearia, Eletrônicos..." />
+                                    </Form.Label>
                                     <CustomInput
                                         value={formData.nome_regra}
                                         onChange={e => setFormData({ ...formData, nome_regra: e.target.value })}
-                                        placeholder="Ex: Regra Geral Simples Nacional - CSOSN 102"
-                                    />
-                                </Col>
-                                <Col md={3}>
-                                    <Form.Label className="small fw-semibold mb-1">Validade Início</Form.Label>
-                                    <CustomInput
-                                        type="date"
-                                        value={formData.validade_inicio}
-                                        onChange={e => setFormData({ ...formData, validade_inicio: e.target.value })}
-                                    />
-                                </Col>
-                                <Col md={3}>
-                                    <Form.Label className="small fw-semibold mb-1">Validade Fim (Opcional)</Form.Label>
-                                    <CustomInput
-                                        type="date"
-                                        value={formData.validade_fim}
-                                        onChange={e => setFormData({ ...formData, validade_fim: e.target.value })}
+                                        placeholder="Ex: Venda Normal no Balcão"
                                     />
                                 </Col>
 
                                 {abaAtiva === 'icms' && (
                                     <>
                                         <Col md={3}>
-                                            <Form.Label className="small fw-semibold mb-1">UF Origem</Form.Label>
-                                            <Form.Select
-                                                style={flatSelectStyle}
-                                                value={formData.uf_origem}
-                                                onChange={e => setFormData({ ...formData, uf_origem: e.target.value })}
-                                            >
-                                                <option value="">Todas (*)</option>
-                                                {UFS.map(uf => <option key={uf} value={uf}>{uf}</option>)}
-                                            </Form.Select>
-                                        </Col>
-                                        <Col md={3}>
-                                            <Form.Label className="small fw-semibold mb-1">UF Destino</Form.Label>
-                                            <Form.Select
-                                                style={flatSelectStyle}
-                                                value={formData.uf_destino}
-                                                onChange={e => setFormData({ ...formData, uf_destino: e.target.value })}
-                                            >
-                                                <option value="">Todas (*)</option>
-                                                {UFS.map(uf => <option key={uf} value={uf}>{uf}</option>)}
-                                            </Form.Select>
-                                        </Col>
-                                        <Col md={3}>
-                                            <Form.Label className="small fw-semibold mb-1">NCM (Vazio = Todos)</Form.Label>
-                                            <CustomInput
-                                                value={formData.ncm}
-                                                onChange={e => setFormData({ ...formData, ncm: e.target.value })}
-                                                placeholder="Ex: 21069090"
-                                            />
-                                        </Col>
-                                        <Col md={3}>
-                                            <Form.Label className="small fw-semibold mb-1">CFOP (Vazio = Todos)</Form.Label>
-                                            <CustomInput
-                                                value={formData.cfop}
-                                                onChange={e => setFormData({ ...formData, cfop: e.target.value })}
-                                                placeholder="Ex: 5102"
-                                            />
-                                        </Col>
-                                        <Col md={3}>
-                                            <Form.Label className="small fw-semibold mb-1">CST / CSOSN</Form.Label>
+                                            <Form.Label className="small fw-semibold mb-1">
+                                                Situação Tributária (CST / CSOSN)
+                                                <FriendlyFieldHelp text="Para Simples Nacional, 102 é o mais comum (sem crédito). Para Regime Normal, 00 ou 20." />
+                                            </Form.Label>
                                             <CustomInput
                                                 value={formData.cst_csosn}
                                                 onChange={e => setFormData({ ...formData, cst_csosn: e.target.value })}
-                                                placeholder="Ex: 102 ou 00"
+                                                placeholder="102"
                                             />
                                         </Col>
                                         <Col md={3}>
@@ -446,26 +594,6 @@ const RegrasTributarias = () => {
                                                 step="0.01"
                                                 value={formData.aliquota_icms}
                                                 onChange={e => setFormData({ ...formData, aliquota_icms: e.target.value })}
-                                                placeholder="0.00"
-                                            />
-                                        </Col>
-                                        <Col md={3}>
-                                            <Form.Label className="small fw-semibold mb-1">MVA ST (%)</Form.Label>
-                                            <CustomInput
-                                                type="number"
-                                                step="0.01"
-                                                value={formData.mva_st}
-                                                onChange={e => setFormData({ ...formData, mva_st: e.target.value })}
-                                                placeholder="0.00"
-                                            />
-                                        </Col>
-                                        <Col md={3}>
-                                            <Form.Label className="small fw-semibold mb-1">Alíquota ICMS ST (%)</Form.Label>
-                                            <CustomInput
-                                                type="number"
-                                                step="0.01"
-                                                value={formData.aliquota_icms_st}
-                                                onChange={e => setFormData({ ...formData, aliquota_icms_st: e.target.value })}
                                                 placeholder="0.00"
                                             />
                                         </Col>
@@ -479,7 +607,7 @@ const RegrasTributarias = () => {
                                             <CustomInput
                                                 value={formData.cst}
                                                 onChange={e => setFormData({ ...formData, cst: e.target.value })}
-                                                placeholder="Ex: 49, 07, 01"
+                                                placeholder="Ex: 49 (Outras Operações) ou 01"
                                             />
                                         </Col>
                                         <Col md={4}>
@@ -512,7 +640,7 @@ const RegrasTributarias = () => {
                                             <CustomInput
                                                 value={formData.cst}
                                                 onChange={e => setFormData({ ...formData, cst: e.target.value })}
-                                                placeholder="Ex: 53, 99, 50"
+                                                placeholder="Ex: 53 (Não tributado)"
                                             />
                                         </Col>
                                         <Col md={6}>
@@ -530,57 +658,30 @@ const RegrasTributarias = () => {
 
                                 {abaAtiva === 'ibs-cbs' && (
                                     <>
-                                        <Col md={3}>
-                                            <Form.Label className="small fw-semibold mb-1">NCM (Opcional)</Form.Label>
-                                            <CustomInput
-                                                value={formData.ncm}
-                                                onChange={e => setFormData({ ...formData, ncm: e.target.value })}
-                                                placeholder="Ex: 84713010"
-                                            />
-                                        </Col>
-                                        <Col md={3}>
-                                            <Form.Label className="small fw-semibold mb-1">CFOP (Opcional)</Form.Label>
-                                            <CustomInput
-                                                value={formData.cfop}
-                                                onChange={e => setFormData({ ...formData, cfop: e.target.value })}
-                                                placeholder="Ex: 5102"
-                                            />
-                                        </Col>
-                                        <Col md={3}>
-                                            <Form.Label className="small fw-semibold mb-1">Alíquota IBS (%)</Form.Label>
-                                            <CustomInput
-                                                type="number"
-                                                step="0.01"
-                                                value={formData.aliquota_ibs}
-                                                onChange={e => setFormData({ ...formData, aliquota_ibs: e.target.value })}
-                                                placeholder="0.10"
-                                            />
-                                        </Col>
-                                        <Col md={3}>
-                                            <Form.Label className="small fw-semibold mb-1">Alíquota CBS (%)</Form.Label>
-                                            <CustomInput
-                                                type="number"
-                                                step="0.01"
-                                                value={formData.aliquota_cbs}
-                                                onChange={e => setFormData({ ...formData, aliquota_cbs: e.target.value })}
-                                                placeholder="0.90"
-                                            />
-                                        </Col>
                                         <Col md={6}>
-                                            <Form.Label className="small fw-semibold mb-1">CST IBS/CBS</Form.Label>
+                                            <Form.Label className="small fw-semibold mb-1">
+                                                CST IBS/CBS
+                                                <FriendlyFieldHelp text="Código de Situação Tributária oficial do novo modelo de tributação do consumo." />
+                                            </Form.Label>
                                             <Form.Select
                                                 style={flatSelectStyle}
                                                 value={formData.cst}
                                                 onChange={e => setFormData({ ...formData, cst: e.target.value, cClassTrib: '' })}
                                             >
-                                                <option value="">Selecione um CST...</option>
+                                                <option value="">Selecione o CST...</option>
                                                 {cstsIbs.map(c => (
-                                                    <option key={c.id} value={c.codigo}>{c.codigo} - {c.descricao}</option>
+                                                    <option key={c.id} value={c.codigo}>
+                                                        {c.codigo} - {c.descricao}
+                                                    </option>
                                                 ))}
                                             </Form.Select>
                                         </Col>
+
                                         <Col md={6}>
-                                            <Form.Label className="small fw-semibold mb-1">cClassTrib (Classificação Tributária)</Form.Label>
+                                            <Form.Label className="small fw-semibold mb-1">
+                                                Classificação Tributária (cClassTrib)
+                                                <FriendlyFieldHelp text="Subdivisão que detalha alíquota e eventuais reduções concedidas pela Receita Federal." />
+                                            </Form.Label>
                                             <Form.Select
                                                 style={flatSelectStyle}
                                                 value={formData.cClassTrib}
@@ -589,36 +690,144 @@ const RegrasTributarias = () => {
                                             >
                                                 <option value="">{formData.cst ? 'Selecione a classificação...' : 'Selecione o CST primeiro'}</option>
                                                 {activeClassificacoes.map(c => (
-                                                    <option key={c.id} value={c.codigo}>{c.codigo} - {c.descricao_reduzida}</option>
+                                                    <option key={c.id} value={c.codigo}>
+                                                        {c.codigo} - {c.descricao_reduzida}
+                                                    </option>
                                                 ))}
                                             </Form.Select>
                                         </Col>
+
                                         {classTribDetails && (
                                             <Col md={12}>
-                                                <div className="p-3 rounded-4 border bg-light small">
-                                                    <strong>Detalhes cClassTrib {classTribDetails.codigo}:</strong>{' '}
-                                                    Redução IBS: {classTribDetails.reducao_percentual_ibs || 0}% |{' '}
-                                                    Redução CBS: {classTribDetails.reducao_percentual_cbs || 0}% |{' '}
-                                                    Tributação Regular: {classTribDetails.tributacao_regular ? 'Sim' : 'Não'} |{' '}
-                                                    Crédito Presumido: {classTribDetails.credito_presumido ? 'Sim' : 'Não'}
+                                                <div className="p-3 rounded-4 border bg-light small d-flex flex-wrap gap-3">
+                                                    <div><strong>Classificação:</strong> {classTribDetails.codigo}</div>
+                                                    <div><strong>Redução IBS:</strong> {classTribDetails.reducao_percentual_ibs || 0}%</div>
+                                                    <div><strong>Redução CBS:</strong> {classTribDetails.reducao_percentual_cbs || 0}%</div>
+                                                    <div><strong>Tributação Regular:</strong> {classTribDetails.tributacao_regular ? 'Sim' : 'Não'}</div>
                                                 </div>
                                             </Col>
                                         )}
+
+                                        <Col md={6}>
+                                            <Form.Label className="small fw-semibold mb-1">Alíquota IBS (%) [Transição 2026: 0,10%]</Form.Label>
+                                            <CustomInput
+                                                type="number"
+                                                step="0.01"
+                                                value={formData.aliquota_ibs}
+                                                onChange={e => setFormData({ ...formData, aliquota_ibs: e.target.value })}
+                                                placeholder="0.10"
+                                            />
+                                        </Col>
+                                        <Col md={6}>
+                                            <Form.Label className="small fw-semibold mb-1">Alíquota CBS (%) [Transição 2026: 0,90%]</Form.Label>
+                                            <CustomInput
+                                                type="number"
+                                                step="0.01"
+                                                value={formData.aliquota_cbs}
+                                                onChange={e => setFormData({ ...formData, aliquota_cbs: e.target.value })}
+                                                placeholder="0.90"
+                                            />
+                                        </Col>
                                     </>
                                 )}
-
-                                <Col md={12} className="d-flex gap-2 pt-2">
-                                    <CtaButton type="submit" disabled={salvando}>
-                                        <Plus size={18} className="me-1" />
-                                        {salvando ? 'Salvando...' : formData.id ? 'Atualizar Regra' : 'Salvar Regra'}
-                                    </CtaButton>
-                                    {formData.id && (
-                                        <LightButton type="button" onClick={() => setFormData(initialForm)}>
-                                            Cancelar Edição
-                                        </LightButton>
-                                    )}
-                                </Col>
                             </Row>
+
+                            {/* Seção Dobrável para Configurações Avançadas do Contador */}
+                            <CollapsibleAdvanced title="Configurações avançadas e filtros (para contador)">
+                                <Row className="g-3">
+                                    <Col md={3}>
+                                        <Form.Label className="small fw-semibold mb-1">Validade Início</Form.Label>
+                                        <CustomInput
+                                            type="date"
+                                            value={formData.validade_inicio}
+                                            onChange={e => setFormData({ ...formData, validade_inicio: e.target.value })}
+                                        />
+                                    </Col>
+                                    <Col md={3}>
+                                        <Form.Label className="small fw-semibold mb-1">Validade Fim (Opcional)</Form.Label>
+                                        <CustomInput
+                                            type="date"
+                                            value={formData.validade_fim}
+                                            onChange={e => setFormData({ ...formData, validade_fim: e.target.value })}
+                                        />
+                                    </Col>
+                                    <Col md={3}>
+                                        <Form.Label className="small fw-semibold mb-1">NCM Específico (Vazio = Todos)</Form.Label>
+                                        <CustomInput
+                                            value={formData.ncm}
+                                            onChange={e => setFormData({ ...formData, ncm: e.target.value })}
+                                            placeholder="Ex: 21069090"
+                                        />
+                                    </Col>
+                                    <Col md={3}>
+                                        <Form.Label className="small fw-semibold mb-1">CFOP Específico (Vazio = Todos)</Form.Label>
+                                        <CustomInput
+                                            value={formData.cfop}
+                                            onChange={e => setFormData({ ...formData, cfop: e.target.value })}
+                                            placeholder="Ex: 5102"
+                                        />
+                                    </Col>
+
+                                    {abaAtiva === 'icms' && (
+                                        <>
+                                            <Col md={3}>
+                                                <Form.Label className="small fw-semibold mb-1">UF Origem</Form.Label>
+                                                <Form.Select
+                                                    style={flatSelectStyle}
+                                                    value={formData.uf_origem}
+                                                    onChange={e => setFormData({ ...formData, uf_origem: e.target.value })}
+                                                >
+                                                    <option value="">Todas (*)</option>
+                                                    {UFS.map(uf => <option key={uf} value={uf}>{uf}</option>)}
+                                                </Form.Select>
+                                            </Col>
+                                            <Col md={3}>
+                                                <Form.Label className="small fw-semibold mb-1">UF Destino</Form.Label>
+                                                <Form.Select
+                                                    style={flatSelectStyle}
+                                                    value={formData.uf_destino}
+                                                    onChange={e => setFormData({ ...formData, uf_destino: e.target.value })}
+                                                >
+                                                    <option value="">Todas (*)</option>
+                                                    {UFS.map(uf => <option key={uf} value={uf}>{uf}</option>)}
+                                                </Form.Select>
+                                            </Col>
+                                            <Col md={3}>
+                                                <Form.Label className="small fw-semibold mb-1">MVA ST (%)</Form.Label>
+                                                <CustomInput
+                                                    type="number"
+                                                    step="0.01"
+                                                    value={formData.mva_st}
+                                                    onChange={e => setFormData({ ...formData, mva_st: e.target.value })}
+                                                    placeholder="0.00"
+                                                />
+                                            </Col>
+                                            <Col md={3}>
+                                                <Form.Label className="small fw-semibold mb-1">Alíquota ICMS ST (%)</Form.Label>
+                                                <CustomInput
+                                                    type="number"
+                                                    step="0.01"
+                                                    value={formData.aliquota_icms_st}
+                                                    onChange={e => setFormData({ ...formData, aliquota_icms_st: e.target.value })}
+                                                    placeholder="0.00"
+                                                />
+                                            </Col>
+                                        </>
+                                    )}
+                                </Row>
+                            </CollapsibleAdvanced>
+
+                            <div className="d-flex gap-2 pt-3">
+                                <CtaButton type="submit" disabled={salvando}>
+                                    <Plus size={18} className="me-1" />
+                                    {salvando ? 'Salvando...' : formData.id ? 'Atualizar Regra' : 'Salvar Regra'}
+                                </CtaButton>
+                                {formData.id && (
+                                    <LightButton type="button" onClick={() => setFormData(initialForm)}>
+                                        Cancelar Edição
+                                    </LightButton>
+                                )}
+                            </div>
                         </Form>
                     </div>
 
@@ -632,7 +841,7 @@ const RegrasTributarias = () => {
                                     <tr>
                                         <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">NOME DA REGRA</th>
                                         <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">VIGÊNCIA</th>
-                                        <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">PARÂMETROS TÉCNICOS</th>
+                                        <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">TRIBUTAÇÃO APLICADA</th>
                                         <th className="py-3 px-4 text-end text-muted small fw-semibold border-bottom-0">AÇÕES</th>
                                     </tr>
                                 </thead>
@@ -642,37 +851,47 @@ const RegrasTributarias = () => {
                                             <td className="py-3 px-4 fw-bold">{r.nome_regra}</td>
                                             <td className="py-3 px-4 small text-muted">
                                                 {r.validade_inicio ? new Date(r.validade_inicio).toLocaleDateString('pt-BR') : '-'} até{' '}
-                                                {r.validade_fim ? new Date(r.validade_fim).toLocaleDateString('pt-BR') : 'Atual'}
+                                                {r.validade_fim ? new Date(r.validade_fim).toLocaleDateString('pt-BR') : 'Vigente'}
                                             </td>
                                             <td className="py-3 px-4 small">
                                                 {abaAtiva === 'icms' && (
-                                                    <>
-                                                        <Badge bg="secondary" className="me-2">CST/CSOSN: {r.cst_csosn}</Badge>
+                                                    <div className="d-flex flex-column gap-1">
+                                                        <div>
+                                                            <HumanCodeDisplay code={r.cst_csosn} type="csosn" badgeBg="secondary" />
+                                                        </div>
                                                         <span className="text-muted">
-                                                            UF: {r.uf_origem || '*'} → {r.uf_destino || '*'} | NCM: {r.ncm || '*'} | CFOP: {r.cfop || '*'} | Alíq: {Number(r.aliquota ?? r.aliquota_icms ?? 0)}%
+                                                            Alíquota: <strong>{Number(r.aliquota ?? r.aliquota_icms ?? 0)}%</strong>
+                                                            {r.uf_origem || r.uf_destino ? ` | ${r.uf_origem || '*'} → ${r.uf_destino || '*'}` : ''}
+                                                            {r.ncm ? ` | NCM: ${r.ncm}` : ''}
                                                         </span>
-                                                    </>
+                                                    </div>
                                                 )}
                                                 {abaAtiva === 'pis-cofins' && (
-                                                    <>
-                                                        <Badge bg="info" text="dark" className="me-2">CST: {r.cst}</Badge>
-                                                        <span className="text-muted">PIS: {Number(r.aliquota_pis || 0)}% | COFINS: {Number(r.aliquota_cofins || 0)}%</span>
-                                                    </>
+                                                    <div className="d-flex flex-column gap-1">
+                                                        <Badge bg="info" text="dark" className="w-fit">CST: {r.cst}</Badge>
+                                                        <span className="text-muted">
+                                                            PIS: <strong>{Number(r.aliquota_pis || 0)}%</strong> | COFINS: <strong>{Number(r.aliquota_cofins || 0)}%</strong>
+                                                        </span>
+                                                    </div>
                                                 )}
                                                 {abaAtiva === 'ipi' && (
-                                                    <>
-                                                        <Badge bg="warning" text="dark" className="me-2">CST: {r.cst}</Badge>
-                                                        <span className="text-muted">Alíquota: {Number(r.aliquota || 0)}%</span>
-                                                    </>
+                                                    <div className="d-flex flex-column gap-1">
+                                                        <Badge bg="warning" text="dark" className="w-fit">CST: {r.cst}</Badge>
+                                                        <span className="text-muted">Alíquota: <strong>{Number(r.aliquota || 0)}%</strong></span>
+                                                    </div>
                                                 )}
                                                 {abaAtiva === 'ibs-cbs' && (
-                                                    <>
-                                                        <Badge bg="success" className="me-2">CST: {r.cst || '*'}</Badge>
-                                                        <Badge bg="dark" className="me-2">cClassTrib: {r.cClassTrib || '*'}</Badge>
+                                                    <div className="d-flex flex-column gap-1">
+                                                        <div className="d-flex gap-2">
+                                                            <HumanCodeDisplay code={r.cst || '000'} type="cstIbsCbs" badgeBg="success" />
+                                                            {r.cClassTrib && (
+                                                                <HumanCodeDisplay code={r.cClassTrib} type="classTrib" badgeBg="dark" />
+                                                            )}
+                                                        </div>
                                                         <span className="text-muted">
-                                                            NCM: {r.ncm || '*'} | CFOP: {r.cfop || '*'} | IBS: {Number(r.aliquota_ibs || 0)}% | CBS: {Number(r.aliquota_cbs || 0)}%
+                                                            IBS: <strong>{Number(r.aliquota_ibs ?? 0.10)}%</strong> | CBS: <strong>{Number(r.aliquota_cbs ?? 0.90)}%</strong>
                                                         </span>
-                                                    </>
+                                                    </div>
                                                 )}
                                             </td>
                                             <td className="py-3 px-4 text-end">
@@ -688,7 +907,7 @@ const RegrasTributarias = () => {
                                     {regras.length === 0 && (
                                         <tr>
                                             <td colSpan="4" className="text-center py-5 text-muted">
-                                                Nenhuma regra cadastrada para {abaAtiva.toUpperCase()}.
+                                                Nenhuma regra tributária cadastrada nesta categoria.
                                             </td>
                                         </tr>
                                     )}

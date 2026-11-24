@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Row, Col, Form, Modal, Spinner, Badge } from 'react-bootstrap'; // 🟢 CORRIGIDO: Badge adicionado aqui!
+import { Row, Col, Form, Modal, Spinner, Badge } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import api from '../../../services/api';
 import { CustomInput } from '../../ui/SearchInput/SearchInput';
@@ -9,19 +9,23 @@ import { Plus } from 'lucide-react';
 // ============================================================================
 // 🔍 COMPONENTE DE BUSCA E SELEÇÃO (AUTOCOMPLETE)
 // ============================================================================
-const SearchableFiscalInput = ({ label, name, value, options, onChange, onAddNew, placeholder, children }) => {
+const SearchableFiscalInput = ({ label, name, value, options, onChange, onAddNew, placeholder, children, onBlur, statusBadge }) => {
     const [searchTerm, setSearchTerm] = useState('');
     const [isOpen, setIsOpen] = useState(false);
     const wrapperRef = useRef(null);
 
-    const selectedItem = options.find(opt => opt.codigo === value);
-    const displayValue = selectedItem ? `${selectedItem.codigo} - ${selectedItem.descricao || selectedItem.descricao_reduzida}` : searchTerm;
+    const safeOptions = Array.isArray(options) ? options : [];
+    const selectedItem = safeOptions.find(opt => String(opt.codigo || opt.value) === String(value));
+    const displayValue = selectedItem 
+        ? `${selectedItem.codigo || selectedItem.value} - ${selectedItem.descricao || selectedItem.descricao_reduzida || selectedItem.label || ''}` 
+        : searchTerm;
 
-    const filteredOptions = options.filter(opt => 
-        opt.codigo.includes(searchTerm) || 
-        (opt.descricao && opt.descricao.toLowerCase().includes(searchTerm.toLowerCase())) ||
-        (opt.descricao_reduzida && opt.descricao_reduzida.toLowerCase().includes(searchTerm.toLowerCase()))
-    );
+    const filteredOptions = safeOptions.filter(opt => {
+        const cod = String(opt.codigo || opt.value || '');
+        const desc = String(opt.descricao || opt.descricao_reduzida || opt.label || '').toLowerCase();
+        const search = searchTerm.toLowerCase();
+        return cod.includes(searchTerm) || desc.includes(search);
+    });
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -40,7 +44,11 @@ const SearchableFiscalInput = ({ label, name, value, options, onChange, onAddNew
     return (
         <Form.Group ref={wrapperRef} className="position-relative">
             <Form.Label className="fw-semibold small text-dark mb-1 d-flex justify-content-between align-items-center w-100">
-                {label} {children}
+                <span className="d-flex align-items-center">
+                    {label}
+                    {statusBadge}
+                </span>
+                {children}
             </Form.Label>
             <div className="d-flex align-items-center" style={{ 
                 border: '1px solid rgba(100, 116, 139, 0.2)', borderRadius: '14px', backgroundColor: 'var(--bg-sidebar, #F4F6FA)' 
@@ -52,6 +60,9 @@ const SearchableFiscalInput = ({ label, name, value, options, onChange, onAddNew
                     value={isOpen ? searchTerm : (selectedItem ? displayValue : '')}
                     onChange={(e) => { setSearchTerm(e.target.value); setIsOpen(true); }}
                     onFocus={() => setIsOpen(true)}
+                    onBlur={() => {
+                        if (onBlur) onBlur();
+                    }}
                     style={{ height: '48px', fontSize: '14px' }}
                 />
                 {value && (
@@ -65,10 +76,10 @@ const SearchableFiscalInput = ({ label, name, value, options, onChange, onAddNew
                 <div className="position-absolute w-100 bg-white shadow-lg rounded-4 mt-1 border z-3" style={{ maxHeight: '250px', overflowY: 'auto' }}>
                     {filteredOptions.length > 0 ? (
                         filteredOptions.map((opt) => (
-                            <div key={opt.id || opt.codigo} className="px-3 py-2 border-bottom" style={{ cursor: 'pointer', fontSize: '13px' }}
-                                onClick={() => handleSelect(opt.codigo)} onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f8f9fa'} onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#ffffff'}
+                            <div key={opt.id || opt.codigo || opt.value} className="px-3 py-2 border-bottom" style={{ cursor: 'pointer', fontSize: '13px' }}
+                                onClick={() => handleSelect(opt.codigo || opt.value)} onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f8f9fa'} onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#ffffff'}
                             >
-                                <span className="fw-bold text-primary">{opt.codigo}</span> - <span className="text-muted">{opt.descricao || opt.descricao_reduzida}</span>
+                                <span className="fw-bold text-primary">{opt.codigo || opt.value}</span> - <span className="text-muted">{opt.descricao || opt.descricao_reduzida || opt.label}</span>
                             </div>
                         ))
                     ) : (
@@ -98,17 +109,24 @@ const ProductFiscal = ({ formData, handleChange, setFormData }) => {
     const [regras, setRegras] = useState({ icms: [], ipi: [], pis: [], ibs: [] });
     const [loadingTabelas, setLoadingTabelas] = useState(true);
 
+    // 🏛️ ESTADOS: Dados Abertos da Calculadora RTC (Receita Federal / Serpro)
+    const [cstIbsList, setCstIbsList] = useState([]);
+    const [classTribOptions, setClassTribOptions] = useState([]);
+    const [classTribInfo, setClassTribInfo] = useState(null);
+    const [nbsOptions, setNbsOptions] = useState([]);
+    const [ncmValidation, setNcmValidation] = useState({ status: null, message: '' }); // 'validating' | 'valid' | 'invalid' | 'offline'
+
     const [modalInfo, setModalInfo] = useState({ isOpen: false, tipo: '', codigoInicial: '' });
     const [novoRegistro, setNovoRegistro] = useState({ codigo: '', descricao: '', tipo_operacao: 'SAIDA', aplicacao: 'INTERNA' });
     const [salvandoRegistro, setSalvandoRegistro] = useState(false);
 
-    // Carrega TUDO quando a tela abre
+    // Carrega tabelas do sistema e dados abertos da RTC
     const fetchDadosFiscais = async () => {
         try {
             setLoadingTabelas(true);
             const [
                 cfopRes, ncmRes, cestRes, cstRes, csosnRes, classTribRes,
-                rIcms, rIpi, rPis, rIbs
+                rIcms, rIpi, rPis, rIbs, rtcCstRes
             ] = await Promise.allSettled([
                 api.get('/tabelas-fiscais/cfop'),
                 api.get('/tabelas-fiscais/ncm'),
@@ -120,8 +138,13 @@ const ProductFiscal = ({ formData, handleChange, setFormData }) => {
                 api.get('/tabelas-fiscais/regras/icms'),
                 api.get('/tabelas-fiscais/regras/ipi'),
                 api.get('/tabelas-fiscais/regras/pis-cofins'),
-                api.get('/tabelas-fiscais/regras/ibs-cbs')
+                api.get('/tabelas-fiscais/regras/ibs-cbs'),
+
+                // 🏛️ Dados abertos da RTC: CSTs de IBS/CBS
+                api.get('/tabelas-fiscais/rtc/cst-ibs')
             ]);
+
+            const loadedClassTrib = classTribRes.status === 'fulfilled' ? classTribRes.value.data : [];
 
             setTabelas({
                 cfop: cfopRes.status === 'fulfilled' ? cfopRes.value.data : [],
@@ -129,8 +152,10 @@ const ProductFiscal = ({ formData, handleChange, setFormData }) => {
                 cest: cestRes.status === 'fulfilled' ? cestRes.value.data : [],
                 cst: cstRes.status === 'fulfilled' ? cstRes.value.data : [],
                 csosn: csosnRes.status === 'fulfilled' ? csosnRes.value.data : [],
-                classTrib: classTribRes.status === 'fulfilled' ? classTribRes.value.data : []
+                classTrib: loadedClassTrib
             });
+
+            setClassTribOptions(loadedClassTrib);
 
             setRegras({
                 icms: rIcms.status === 'fulfilled' ? rIcms.value.data : [],
@@ -138,6 +163,10 @@ const ProductFiscal = ({ formData, handleChange, setFormData }) => {
                 pis: rPis.status === 'fulfilled' ? rPis.value.data : [],
                 ibs: rIbs.status === 'fulfilled' ? rIbs.value.data : []
             });
+
+            if (rtcCstRes.status === 'fulfilled' && rtcCstRes.value.data?.ok && Array.isArray(rtcCstRes.value.data.items)) {
+                setCstIbsList(rtcCstRes.value.data.items);
+            }
 
         } catch (error) {
             console.error("Erro ao carregar dados fiscais:", error);
@@ -149,6 +178,137 @@ const ProductFiscal = ({ formData, handleChange, setFormData }) => {
     useEffect(() => {
         fetchDadosFiscais();
     }, []);
+
+    // 🏛️ Cascata: Ao selecionar CST (IBS/CBS), filtra cClassTrib via RTC
+    useEffect(() => {
+        let isCancelled = false;
+        const loadCascadingClassTrib = async () => {
+            if (!formData.cst_ibs_cbs) {
+                // Sem CST selecionado: exibe a lista ampla como fallback
+                setClassTribOptions(tabelas.classTrib || []);
+                return;
+            }
+            try {
+                const res = await api.get(`/tabelas-fiscais/rtc/classtrib?cst=${encodeURIComponent(formData.cst_ibs_cbs)}`);
+                if (!isCancelled) {
+                    if (res.data?.ok && Array.isArray(res.data.items) && res.data.items.length > 0) {
+                        setClassTribOptions(res.data.items);
+                    } else {
+                        // Fallback para lista padrão local
+                        setClassTribOptions(tabelas.classTrib || []);
+                    }
+                }
+            } catch (err) {
+                if (!isCancelled) {
+                    console.warn("RTC cClassTrib indisponível, usando fallback:", err);
+                    setClassTribOptions(tabelas.classTrib || []);
+                }
+            }
+        };
+
+        loadCascadingClassTrib();
+        return () => { isCancelled = true; };
+    }, [formData.cst_ibs_cbs, tabelas.classTrib]);
+
+    // 🏛️ Detalhes e fundamentação legal da cClassTrib selecionada
+    useEffect(() => {
+        let isCancelled = false;
+        const loadClassTribDetails = async () => {
+            if (!formData.cClassTrib) {
+                setClassTribInfo(null);
+                return;
+            }
+            try {
+                const res = await api.get(`/tabelas-fiscais/rtc/classtrib/${encodeURIComponent(formData.cClassTrib)}`);
+                if (!isCancelled && res.data?.ok && res.data.data) {
+                    setClassTribInfo(res.data.data);
+                }
+            } catch (err) {
+                if (!isCancelled) {
+                    console.warn("RTC detalhes cClassTrib indisponível:", err);
+                }
+            }
+        };
+
+        loadClassTribDetails();
+        return () => { isCancelled = true; };
+    }, [formData.cClassTrib]);
+
+    // 🏛️ Se for serviço, carrega as NBS aplicáveis à cClassTrib selecionada
+    useEffect(() => {
+        let isCancelled = false;
+        const loadNbs = async () => {
+            if (!isServico || !formData.cClassTrib) {
+                setNbsOptions([]);
+                return;
+            }
+            try {
+                const res = await api.get(`/tabelas-fiscais/rtc/nbs?cClassTrib=${encodeURIComponent(formData.cClassTrib)}`);
+                if (!isCancelled && res.data?.ok && Array.isArray(res.data.items)) {
+                    setNbsOptions(res.data.items);
+                }
+            } catch (err) {
+                if (!isCancelled) {
+                    console.warn("RTC NBS indisponível:", err);
+                }
+            }
+        };
+
+        loadNbs();
+        return () => { isCancelled = true; };
+    }, [isServico, formData.cClassTrib]);
+
+    // 🏛️ Validação rápida de NCM no blur (sem travar o cadastro)
+    const handleNcmBlur = async () => {
+        const rawNcm = String(formData.ncm || '').replace(/\D/g, '');
+        if (!rawNcm || rawNcm.length < 8) {
+            setNcmValidation({ status: null, message: '' });
+            return;
+        }
+
+        setNcmValidation({ status: 'validating', message: '' });
+        try {
+            const res = await api.get(`/tabelas-fiscais/rtc/ncm/validar?ncm=${rawNcm}`);
+            if (res.data?.ok) {
+                if (res.data.valido) {
+                    setNcmValidation({ status: 'valid', message: 'NCM válido na base da Receita Federal (RTC)' });
+                } else {
+                    setNcmValidation({ status: 'invalid', message: res.data.mensagem || 'NCM não localizado na RTC para a vigência atual' });
+                }
+            } else {
+                setNcmValidation({ status: 'offline', message: 'Calculadora RTC indisponível' });
+            }
+        } catch {
+            setNcmValidation({ status: null, message: '' });
+        }
+    };
+
+    // Renderiza selo visual da validação do NCM
+    const renderNcmBadge = () => {
+        if (ncmValidation.status === 'valid') {
+            return (
+                <span className="badge bg-success-subtle text-success border border-success-subtle ms-2 py-1 px-2" style={{ fontSize: '11px' }} title={ncmValidation.message}>
+                    <i className="bi bi-check-circle-fill me-1"></i>✓ NCM válido na RTC
+                </span>
+            );
+        }
+        if (ncmValidation.status === 'invalid') {
+            return (
+                <span className="badge bg-warning-subtle text-warning border border-warning-subtle ms-2 py-1 px-2" style={{ fontSize: '11px' }} title={ncmValidation.message}>
+                    <i className="bi bi-exclamation-triangle-fill me-1"></i>⚠ NCM não localizado na RTC
+                </span>
+            );
+        }
+        if (ncmValidation.status === 'validating') {
+            return (
+                <span className="badge bg-light text-muted ms-2 py-1 px-2" style={{ fontSize: '11px' }}>
+                    <Spinner animation="border" size="sm" className="me-1" style={{ width: '10px', height: '10px' }} />
+                    Validando RTC...
+                </span>
+            );
+        }
+        return null;
+    };
 
     // 🟢 FUNÇÕES DE PREENCHIMENTO AUTOMÁTICO (MÁGICA)
     const handleApplyRegraIcms = (e) => {
@@ -236,9 +396,11 @@ const ProductFiscal = ({ formData, handleChange, setFormData }) => {
     const limparTudo = () => {
         if (!setFormData) return;
         setFormData(prev => ({
-            ...prev, origem: '', cfop_padrao: '', cst_csosn_padrao: '', cClassTrib: '',
+            ...prev, origem: '', cfop_padrao: '', cst_csosn_padrao: '', cClassTrib: '', cst_ibs_cbs: '', nbs: '',
             aliquota_icms: '', aliquota_pis: '', aliquota_cofins: '', aliq_iss: '', aliquota_ibs: '', aliquota_cbs: '', aliquota_ipi: ''
         }));
+        setClassTribInfo(null);
+        setNcmValidation({ status: null, message: '' });
         toast.info("Campos fiscais limpos.");
     };
 
@@ -249,13 +411,13 @@ const ProductFiscal = ({ formData, handleChange, setFormData }) => {
         <div className="mb-4 mt-2 position-relative">
             {loadingTabelas && (
                 <div className="position-absolute w-100 h-100 z-1 d-flex align-items-center justify-content-center bg-white bg-opacity-75" style={{ top: 0, left: 0 }}>
-                    <Spinner animation="border" variant="primary" /> <span className="ms-2 fw-bold text-primary">Sincronizando Tabelas da SEFAZ...</span>
+                    <Spinner animation="border" variant="primary" /> <span className="ms-2 fw-bold text-primary">Sincronizando Tabelas da SEFAZ e RTC...</span>
                 </div>
             )}
 
             <div className="d-flex justify-content-between align-items-center mb-3">
                 <h6 className="text-uppercase fw-bold ls-1 m-0" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-                    <i className="bi bi-bank me-2"></i>Identificação Tributária (SEFAZ)
+                    <i className="bi bi-bank me-2"></i>Identificação Tributária (SEFAZ & Reforma Tributária)
                 </h6>
                 <RedButton className="btn-sm px-3" onClick={limparTudo}><i className="bi bi-eraser me-1"></i> Limpar Dados</RedButton>
             </div>
@@ -279,7 +441,17 @@ const ProductFiscal = ({ formData, handleChange, setFormData }) => {
                         </Col>
                         
                         <Col md={4}>
-                            <SearchableFiscalInput label="NCM" name="ncm" placeholder="Buscar NCM..." value={formData.ncm} options={tabelas.ncm} onChange={handleChange} onAddNew={(txt) => openAddModal('ncm', txt)}>
+                            <SearchableFiscalInput 
+                                label="NCM" 
+                                name="ncm" 
+                                placeholder="Buscar NCM..." 
+                                value={formData.ncm} 
+                                options={tabelas.ncm} 
+                                onChange={handleChange} 
+                                onBlur={handleNcmBlur}
+                                statusBadge={renderNcmBadge()}
+                                onAddNew={(txt) => openAddModal('ncm', txt)}
+                            >
                                 {/* Botão de Sugestão pelo NCM */}
                                 <Badge bg="warning" text="dark" style={{ cursor: 'pointer' }} onClick={fetchSugestaoTributaria} title="Preencher impostos automaticamente com base no NCM">
                                     <i className="bi bi-lightning-fill"></i> Autocompletar
@@ -343,14 +515,102 @@ const ProductFiscal = ({ formData, handleChange, setFormData }) => {
             
             <Row className="g-3">
                 {isServico ? (
-                    <Col md={6}><Form.Group><Form.Label className="fw-semibold small text-dark mb-1">Alíquota ISS (%)</Form.Label><CustomInput type="number" step="0.01" name="aliq_iss" value={formData.aliq_iss || ''} onChange={handleChange} placeholder="Ex: 2.5" /></Form.Group></Col>
+                    <>
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold small text-dark mb-1">Alíquota ISS (%)</Form.Label>
+                                <CustomInput type="number" step="0.01" name="aliq_iss" value={formData.aliq_iss || ''} onChange={handleChange} placeholder="Ex: 2.5" />
+                            </Form.Group>
+                        </Col>
+                        <Col md={6}>
+                            <SearchableFiscalInput 
+                                label="NBS (Nomenclatura Brasileira de Serviços)" 
+                                name="nbs" 
+                                placeholder="Buscar código NBS..." 
+                                value={formData.nbs} 
+                                options={nbsOptions} 
+                                onChange={handleChange} 
+                            />
+                        </Col>
+                        <Col md={6}>
+                            <SearchableFiscalInput 
+                                label="CST (IBS/CBS) - Reforma Tributária" 
+                                name="cst_ibs_cbs" 
+                                placeholder="Buscar CST IBS/CBS (Ex: 000, 200)..." 
+                                value={formData.cst_ibs_cbs} 
+                                options={cstIbsList} 
+                                onChange={handleChange} 
+                            />
+                        </Col>
+                        <Col md={6}>
+                            <SearchableFiscalInput 
+                                label="cClassTrib (Classificação Tributária IBS/CBS)" 
+                                name="cClassTrib" 
+                                placeholder="Buscar Classificação Tributária..." 
+                                value={formData.cClassTrib} 
+                                options={classTribOptions} 
+                                onChange={handleChange} 
+                            />
+                        </Col>
+                    </>
                 ) : (
                     <>
                         <Col md={6}>
                             <SearchableFiscalInput label="CST / CSOSN Padrão (ICMS)" name="cst_csosn_padrao" placeholder="Buscar Código (Ex: 102)..." value={formData.cst_csosn_padrao} options={cstCsosnOptions} onChange={handleChange} onAddNew={(txt) => openAddModal('csosn', txt)} />
                         </Col>
                         <Col md={6}>
-                            <SearchableFiscalInput label="cClassTrib (IBS/CBS)" name="cClassTrib" placeholder="Buscar Classificação Tributária..." value={formData.cClassTrib} options={tabelas.classTrib} onChange={handleChange} />
+                            <SearchableFiscalInput 
+                                label="CST (IBS/CBS) - Reforma Tributária" 
+                                name="cst_ibs_cbs" 
+                                placeholder="Buscar CST IBS/CBS (Ex: 000, 200)..." 
+                                value={formData.cst_ibs_cbs} 
+                                options={cstIbsList} 
+                                onChange={handleChange} 
+                            />
+                        </Col>
+                        <Col md={12}>
+                            <SearchableFiscalInput 
+                                label="cClassTrib (Classificação Tributária IBS/CBS)" 
+                                name="cClassTrib" 
+                                placeholder="Buscar Classificação Tributária..." 
+                                value={formData.cClassTrib} 
+                                options={classTribOptions} 
+                                onChange={handleChange} 
+                            />
+                            {/* Card discreto com fundamentação legal e indicação de preenchimento do grupo IBS/CBS */}
+                            {classTribInfo && (
+                                <div className="mt-2 p-3 rounded-3" style={{ backgroundColor: '#F0F9FF', border: '1px solid #BAE6FD', fontSize: '12px' }}>
+                                    <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                        <div>
+                                            <span className="fw-semibold text-primary">
+                                                <i className="bi bi-book me-1"></i>
+                                                {classTribInfo.fundamentacao?.textoCurto 
+                                                    ? `Fundamentação: ${classTribInfo.fundamentacao.textoCurto} (LC 214/2025)` 
+                                                    : 'Regulamentação: LC 214/2025'}
+                                            </span>
+                                            {classTribInfo.descricaoTratamentoTributario && (
+                                                <span className="ms-2 text-secondary">• Tratamento: <strong>{classTribInfo.descricaoTratamentoTributario}</strong></span>
+                                            )}
+                                        </div>
+                                        <div>
+                                            {classTribInfo.exigeGrupoIbsCbs ? (
+                                                <span className="badge bg-info-subtle text-info border border-info-subtle">
+                                                    <i className="bi bi-check2-circle me-1"></i>Exige Grupo IBS/CBS na NF-e/NFC-e
+                                                </span>
+                                            ) : (
+                                                <span className="badge bg-secondary-subtle text-secondary border border-secondary-subtle">
+                                                    <i className="bi bi-dash-circle me-1"></i>Dispensa Grupo IBS/CBS na nota
+                                                </span>
+                                            )}
+                                        </div>
+                                    </div>
+                                    {classTribInfo.fundamentacao?.texto && (
+                                        <div className="text-muted mt-2 pt-1 border-top" style={{ fontSize: '11px', maxHeight: '70px', overflowY: 'auto' }}>
+                                            {classTribInfo.fundamentacao.texto}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
                         </Col>
                         <Col md={3}><Form.Group><Form.Label className="fw-semibold small text-dark mb-1">Alíq. ICMS (%)</Form.Label><CustomInput type="number" step="0.01" name="aliquota_icms" value={formData.aliquota_icms || ''} onChange={handleChange} placeholder="0.00" /></Form.Group></Col>
                         <Col md={3}><Form.Group><Form.Label className="fw-semibold small text-dark mb-1">Alíq. PIS (%)</Form.Label><CustomInput type="number" step="0.01" name="aliquota_pis" value={formData.aliquota_pis || ''} onChange={handleChange} placeholder="0.00" /></Form.Group></Col>

@@ -22,6 +22,7 @@ const MENU_GROUPS_CONFIG = [
         items: [
             { to: "/admin/pdv", icon: "bi bi-pc-display", text: "Frente de Caixa (PDV)", permission: "PDV_ACCESS" },
             { to: "/admin/caixas", icon: "bi bi-cash-stack", text: "Gerenciar Caixas PDV", permission: "PDV_ACCESS" },
+            { to: "/admin/relatorios/flash-caixa", icon: "bi bi-lightning-charge", text: "Flash de Caixa", permission: "FINANCEIRO_VIEW" },
             { to: "/admin/comandas", icon: "bi bi-phone-vibrate", text: "Comandas / Mesas", permission: "PDV_ACCESS" },
             { to: "/admin/mesas", icon: "bi bi-layout-wtf", text: "Gerenciar Mesas", permission: "CONFIG_UNIDADES" },
         ]
@@ -73,6 +74,8 @@ const MENU_GROUPS_CONFIG = [
             { to: "/admin/minha-fatura", icon: "bi bi-receipt", text: "Minha Assinatura", permission: "FINANCEIRO_VIEW" },
             { to: "/admin/gestao-financeira", icon: "bi bi-cash-coin", text: "Contas Pagar/Receber", permission: "CONTAS_MANAGE" },
             { to: "/admin/financeiro", icon: "bi bi-file-earmark-ruled", text: "Auditoria Financeira", permission: "FINANCEIRO_VIEW" },
+            { to: "/reports", icon: "bi bi-graph-up", text: "Relatórios de Vendas", permission: "FINANCEIRO_VIEW" },
+            { to: "/admin/relatorios/flash-caixa", icon: "bi bi-lightning-charge", text: "Flash de Caixa", permission: "FINANCEIRO_VIEW" },
             { to: "/admin/users", icon: "bi bi-people", text: "Usuários", permission: "EQUIPE_VIEW" },
             { to: "/admin/permissoes", icon: "bi bi-shield-lock", text: "Permissões", permission: "EQUIPE_VIEW" },
             { to: "/admin/impressoras", icon: "bi bi-printer", text: "Impressoras", permission: "CONFIG_UNIDADES" },
@@ -87,10 +90,10 @@ const MENU_GROUPS_CONFIG = [
             { to: "/admin/nfe/emitir", icon: "bi bi-file-earmark-plus", text: "Emitir NF-e", permission: "FINANCEIRO_VIEW" },
             { to: "/admin/notas-fiscais", icon: "bi bi-receipt-cutoff", text: "Notas de Saída", permission: "FINANCEIRO_VIEW" },
             { to: "/admin/notas-entrada", icon: "bi bi-box-arrow-in-down", text: "Notas de Entrada", permission: "ESTOQUE_MANAGE" },
-            { to: "/admin/cenarios-fiscais", icon: "bi bi-diagram-3", text: "Cenários Fiscais", permission: "CONFIG_INTEGRATIONS" },
-            { to: "/admin/regras-tributarias", icon: "bi bi-calculator", text: "Regras Tributárias", permission: "CONFIG_INTEGRATIONS" },
-            { to: "/admin/tabelas-fiscais", icon: "bi bi-table", text: "Tabelas Fiscais", permission: "CONFIG_INTEGRATIONS" },
-            { to: "/admin/cadastros-fiscais", icon: "bi bi-collection", text: "Séries & Cadastros", permission: "CONFIG_INTEGRATIONS" },
+            { to: "/admin/cenarios-fiscais", icon: "bi bi-diagram-3", text: "Tipos de Venda", permission: "CONFIG_INTEGRATIONS" },
+            { to: "/admin/regras-tributarias", icon: "bi bi-calculator", text: "Impostos dos Produtos", permission: "CONFIG_INTEGRATIONS" },
+            { to: "/admin/tabelas-fiscais", icon: "bi bi-search", text: "Consulta de Códigos", permission: "CONFIG_INTEGRATIONS" },
+            { to: "/admin/cadastros-fiscais", icon: "bi bi-collection", text: "Notas e Caixas", permission: "CONFIG_INTEGRATIONS" },
             { to: "/admin/config-fiscal", icon: "bi bi-building-gear", text: "Configuração Fiscal", permission: "CONFIG_INTEGRATIONS" },
         ]
     },
