@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { 
-    Card, Table, Spinner, Row, Col, Form, Button, Badge, Alert, ProgressBar 
+    Card, Table, Spinner, Row, Col, Form, Button, Badge, Alert, ProgressBar, Modal, Tabs, Tab 
 } from 'react-bootstrap';
 import { 
     FaCashRegister, FaPrint, FaFileExcel, FaFilter, FaClock, 
-    FaUser, FaMoneyBillWave, FaArrowDown, FaArrowUp, FaCalendarAlt, FaReceipt
+    FaUser, FaMoneyBillWave, FaArrowDown, FaArrowUp, FaCalendarAlt, FaReceipt,
+    FaEye, FaCheckCircle, FaExclamationTriangle, FaInfoCircle
 } from 'react-icons/fa';
 import api from '../../services/api';
 import { toast } from 'react-toastify';
@@ -28,6 +29,109 @@ export const FlashCaixaReport = () => {
     const [errorMsg, setErrorMsg] = useState('');
     const [data, setData] = useState(null);
     const [opcoesFiltro, setOpcoesFiltro] = useState({ caixas: [], operadores: [] });
+
+    // Estado do Modal de Detalhes da Sessão/Fechamento do Caixa
+    const [modalSessaoOpen, setModalSessaoOpen] = useState(false);
+    const [loadingDetalhes, setLoadingDetalhes] = useState(false);
+    const [sessaoDetalhes, setSessaoDetalhes] = useState(null);
+
+    const handleOpenDetalhesSessao = async (idCaixa) => {
+        setLoadingDetalhes(true);
+        setModalSessaoOpen(true);
+        setSessaoDetalhes(null);
+        try {
+            let res;
+            try {
+                res = await api.get(`/admin/financial/caixa-detalhes/${idCaixa}`);
+            } catch (e1) {
+                res = await api.get(`/pdv/relatorio/${idCaixa}`);
+            }
+            setSessaoDetalhes(res.data);
+        } catch (err) {
+            console.error("Erro ao carregar detalhes do fechamento:", err);
+            toast.error("Não foi possível carregar os detalhes desta sessão de caixa.");
+            setModalSessaoOpen(false);
+        } finally {
+            setLoadingDetalhes(false);
+        }
+    };
+
+    const handlePrintFechamentoModal = (detalhes) => {
+        if (!detalhes) return toast.warning("Sem dados para imprimir o comprovante.");
+        const info = detalhes.info || {};
+        const fin = detalhes.financeiro || {};
+        const formas = detalhes.formasPagamento || detalhes.detalhamento_pagamentos || [];
+        const movs = detalhes.movimentacoes || [];
+
+        const printWin = window.open('about:blank', 'PrintFechamento', 'width=380,height=700');
+        const formasHtml = formas.map(f => `
+            <div class="row-flex"><span>${f.metodo || f.forma}:</span><span>${formatCurrency(f.total)}</span></div>
+        `).join('');
+
+        const movsHtml = movs.map(m => `
+            <div class="row-flex"><span>[${m.tipo}] ${m.motivo || ''}</span><span>${formatCurrency(m.valor)}</span></div>
+        `).join('');
+
+        const html = `
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>Fechamento de Caixa #${info.id_caixa || info.id}</title>
+                <style>
+                    body { font-family: 'Courier New', Courier, monospace; font-size: 11px; line-height: 1.3; color: #000; margin: 0; padding: 10px; }
+                    .text-center { text-align: center; }
+                    .divider { border-bottom: 1px dashed #000; margin: 8px 0; }
+                    .row-flex { display: flex; justify-content: space-between; margin-bottom: 3px; }
+                    .bold { font-weight: bold; }
+                    .title { font-size: 13px; font-weight: bold; margin-bottom: 4px; }
+                </style>
+            </head>
+            <body>
+                <div class="text-center">
+                    <div class="title">EXTRATO DE FECHAMENTO DE CAIXA</div>
+                    <div>${info.nome_caixa || ('Caixa #' + (info.numero_caixa || info.id_caixa || info.id))}</div>
+                    <div>Operador: ${info.operador || 'Operador'}</div>
+                    <div>Status: ${info.status || 'FECHADO'}</div>
+                </div>
+                <div class="divider"></div>
+                <div>Abertura: ${formatDateHora(info.data_abertura || info.abertura)}</div>
+                <div>Fechamento: ${info.data_fechamento || info.fechamento ? formatDateHora(info.data_fechamento || info.fechamento) : 'EM ABERTO'}</div>
+                <div class="divider"></div>
+                <div class="row-flex"><span>Fundo de Troco (Inicial):</span><span>${formatCurrency(fin.saldo_inicial)}</span></div>
+                <div class="row-flex bold"><span>(+) Total de Vendas:</span><span>${formatCurrency(fin.total_vendas)} (${fin.qtd_vendas || 0} vds)</span></div>
+                <div class="row-flex"><span>(+) Suprimentos:</span><span>${formatCurrency(fin.total_suprimentos)}</span></div>
+                <div class="row-flex"><span>(-) Sangrias:</span><span>${formatCurrency(fin.total_sangrias)}</span></div>
+                <div class="divider"></div>
+                <div class="row-flex bold"><span>Saldo Final Sistema:</span><span>${formatCurrency(fin.saldo_sistema || fin.saldo_sistema_calculado)}</span></div>
+                <div class="row-flex bold"><span>Saldo Informado:</span><span>${fin.saldo_final !== null && fin.saldo_final !== undefined ? formatCurrency(fin.saldo_final || fin.saldo_informado_fechamento) : 'NÃO INFORMADO'}</span></div>
+                ${fin.diferenca !== null && fin.diferenca !== undefined ? `
+                    <div class="row-flex bold" style="color: ${fin.diferenca < 0 ? 'red' : 'green'};">
+                        <span>${fin.diferenca < 0 ? 'QUEBRA (FALTA):' : 'SOBRA DE CAIXA:'}</span>
+                        <span>${formatCurrency(Math.abs(fin.diferenca))}</span>
+                    </div>
+                ` : ''}
+                ${formas.length > 0 ? `
+                    <div class="divider"></div>
+                    <div class="bold text-center mb-1">VENDAS POR FORMA DE PAGAMENTO</div>
+                    ${formasHtml}
+                ` : ''}
+                ${movs.length > 0 ? `
+                    <div class="divider"></div>
+                    <div class="bold text-center mb-1">MOVIMENTAÇÕES (SANGRIA / SUPRIMENTO)</div>
+                    ${movsHtml}
+                ` : ''}
+                <div class="divider"></div>
+                <div class="text-center" style="font-size: 9px;">
+                    Emitido em: ${new Date().toLocaleString('pt-BR')}<br/>
+                    Sistema de Gestão Azun PDV
+                </div>
+                <script>window.onload = function() { window.print(); window.close(); }</script>
+            </body>
+            </html>
+        `;
+        printWin.document.write(html);
+        printWin.document.close();
+    };
 
     const todayStr = getLocalDateString(new Date());
 
@@ -376,8 +480,8 @@ export const FlashCaixaReport = () => {
                                 >
                                     <option value="TODOS">Todos os Caixas</option>
                                     {(opcoesFiltro.caixas.length > 0 ? opcoesFiltro.caixas : data?.opcoes?.caixas || [])?.map(c => (
-                                        <option key={c.id_caixa || c.id} value={c.id_caixa || c.id}>
-                                            Caixa #{c.id_caixa || c.id} {c.nome ? `- ${c.nome}` : ''}
+                                        <option key={c.numero_caixa || c.id_caixa || c.id} value={c.numero_caixa || c.id_caixa || c.id}>
+                                            {c.nome || `Caixa ${c.numero_caixa || c.id_caixa || c.id}`}
                                         </option>
                                     ))}
                                 </Form.Select>
@@ -560,48 +664,90 @@ export const FlashCaixaReport = () => {
                         </Col>
                     </Row>
 
-                    {/* --- SESSÕES DE CAIXA ENVOLVIDAS --- */}
+                    {/* --- SESSÕES DE CAIXA ENVOLVIDAS (ABERTURAS E FECHAMENTOS) --- */}
                     {data.caixasSessoes && data.caixasSessoes.length > 0 && (
                         <Card className="border-0 shadow-sm rounded-4 mb-4 bg-white">
-                            <Card.Header className="bg-transparent border-bottom pt-3 pb-2">
+                            <Card.Header className="bg-transparent border-bottom pt-3 pb-2 d-flex justify-content-between align-items-center">
                                 <h6 className="fw-bold mb-0 text-dark d-flex align-items-center gap-2">
-                                    <FaCashRegister className="text-info"/> Sessões de Caixa Envolvidas no Período
+                                    <FaCashRegister className="text-info"/> Aberturas e Fechamentos de Caixa ({data.caixasSessoes.length} Turnos)
                                 </h6>
+                                <span className="small text-muted">Clique em qualquer turno para ver as vendas e movimentações detalhadas</span>
                             </Card.Header>
                             <Card.Body className="p-0">
                                 <div className="table-responsive">
                                     <Table hover className="align-middle mb-0 small">
                                         <thead className="bg-light text-muted">
                                             <tr>
-                                                <th className="ps-3">ID Caixa</th>
+                                                <th className="ps-3">Caixa</th>
+                                                <th>Turno</th>
                                                 <th>Operador</th>
                                                 <th>Abertura</th>
                                                 <th>Fechamento</th>
-                                                <th className="text-end">Saldo Inicial</th>
+                                                <th className="text-end">Fundo Inicial</th>
                                                 <th className="text-end">Vendas Dinheiro</th>
+                                                <th className="text-end">Vendas Outros</th>
                                                 <th className="text-end">Sangrias</th>
                                                 <th className="text-end">Suprimentos</th>
-                                                <th className="text-end">Saldo Final Esperado</th>
-                                                <th className="text-center pe-3">Status</th>
+                                                <th className="text-end">Saldo Sistema</th>
+                                                <th className="text-end">Saldo Fechado</th>
+                                                <th className="text-end">Diferença</th>
+                                                <th className="text-center">Status</th>
+                                                <th className="text-center pe-3">Ações</th>
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {data.caixasSessoes.map(s => (
-                                                <tr key={s.id_caixa}>
-                                                    <td className="ps-3 fw-bold">Caixa #{s.id_caixa}</td>
-                                                    <td>{s.operador}</td>
-                                                    <td>{formatDateHora(s.data_abertura)}</td>
-                                                    <td>{s.data_fechamento ? formatDateHora(s.data_fechamento) : <Badge bg="warning" text="dark">EM ABERTO</Badge>}</td>
-                                                    <td className="text-end">{formatCurrency(s.saldo_inicial)}</td>
-                                                    <td className="text-end text-success">{formatCurrency(s.total_entradas)}</td>
-                                                    <td className="text-end text-danger">{s.total_saidas > 0 ? `-${formatCurrency(s.total_saidas)}` : '-'}</td>
-                                                    <td className="text-end text-info">{s.total_suprimentos > 0 ? `+${formatCurrency(s.total_suprimentos)}` : '-'}</td>
-                                                    <td className="text-end fw-bold text-dark">{formatCurrency(s.saldo_final)}</td>
-                                                    <td className="text-center pe-3">
-                                                        <Badge bg={s.status === 'ABERTO' ? 'success' : 'secondary'}>{s.status}</Badge>
-                                                    </td>
-                                                </tr>
-                                            ))}
+                                            {data.caixasSessoes.map(s => {
+                                                const diff = s.diferenca;
+                                                return (
+                                                    <tr 
+                                                        key={s.id_caixa} 
+                                                        onClick={() => handleOpenDetalhesSessao(s.id_caixa)}
+                                                        style={{ cursor: 'pointer' }}
+                                                        title="Clique para ver o extrato completo deste turno"
+                                                    >
+                                                        <td className="ps-3">
+                                                            <Badge bg="primary" className="fw-bold px-2 py-1">
+                                                                {s.nome_caixa || `Caixa ${s.numero_caixa || 1}`}
+                                                            </Badge>
+                                                        </td>
+                                                        <td className="fw-bold text-dark">#{s.id_caixa}</td>
+                                                        <td className="fw-semibold text-secondary">{s.operador}</td>
+                                                        <td>{formatDateHora(s.data_abertura)}</td>
+                                                        <td>{s.data_fechamento ? formatDateHora(s.data_fechamento) : <Badge bg="warning" text="dark">EM ABERTO</Badge>}</td>
+                                                        <td className="text-end">{formatCurrency(s.saldo_inicial)}</td>
+                                                        <td className="text-end text-success">{formatCurrency(s.vendas_dinheiro || s.total_entradas)}</td>
+                                                        <td className="text-end text-primary">{formatCurrency(s.vendas_outros || 0)}</td>
+                                                        <td className="text-end text-danger">{s.total_sangrias > 0 ? `-${formatCurrency(s.total_sangrias)}` : '-'}</td>
+                                                        <td className="text-end text-info">{s.total_suprimentos > 0 ? `+${formatCurrency(s.total_suprimentos)}` : '-'}</td>
+                                                        <td className="text-end fw-bold text-dark">{formatCurrency(s.saldo_sistema)}</td>
+                                                        <td className="text-end fw-bold text-secondary">
+                                                            {s.saldo_final !== null && s.saldo_final !== undefined ? formatCurrency(s.saldo_final) : '-'}
+                                                        </td>
+                                                        <td className="text-end">
+                                                            {diff !== null && diff !== undefined ? (
+                                                                <span className={`fw-bold small ${diff < 0 ? 'text-danger' : diff > 0 ? 'text-success' : 'text-muted'}`}>
+                                                                    {diff > 0 ? `+${formatCurrency(diff)}` : diff < 0 ? `-${formatCurrency(Math.abs(diff))}` : 'R$ 0,00'}
+                                                                </span>
+                                                            ) : '-'}
+                                                        </td>
+                                                        <td className="text-center">
+                                                            <Badge bg={s.status === 'ABERTO' ? 'warning' : 'success'} text={s.status === 'ABERTO' ? 'dark' : 'white'}>
+                                                                {s.status}
+                                                            </Badge>
+                                                        </td>
+                                                        <td className="text-center pe-3" onClick={e => e.stopPropagation()}>
+                                                            <Button 
+                                                                variant="outline-primary" 
+                                                                size="sm" 
+                                                                className="rounded-pill px-2 py-0 fw-bold d-inline-flex align-items-center gap-1"
+                                                                onClick={() => handleOpenDetalhesSessao(s.id_caixa)}
+                                                            >
+                                                                <FaEye /> Extrato
+                                                            </Button>
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })}
                                         </tbody>
                                     </Table>
                                 </div>
@@ -664,6 +810,270 @@ export const FlashCaixaReport = () => {
                             </div>
                         </Card.Body>
                     </Card>
+
+                    {/* --- MODAL DE DETALHAMENTO COMPLETO DO TURNO / FECHAMENTO --- */}
+                    <Modal 
+                        show={modalSessaoOpen} 
+                        onHide={() => setModalSessaoOpen(false)} 
+                        size="xl" 
+                        centered
+                        backdrop="static"
+                    >
+                        <Modal.Header closeButton className="bg-light border-bottom">
+                            <Modal.Title className="fw-bold d-flex align-items-center gap-2 fs-5">
+                                <FaCashRegister className="text-primary" />
+                                {sessaoDetalhes ? (
+                                    <>
+                                        Extrato do {sessaoDetalhes.info?.nome_caixa || `Caixa #${sessaoDetalhes.info?.numero_caixa || sessaoDetalhes.info?.id_caixa}`} 
+                                        <Badge bg={sessaoDetalhes.info?.status === 'ABERTO' ? 'warning' : 'success'} text={sessaoDetalhes.info?.status === 'ABERTO' ? 'dark' : 'white'} className="ms-2">
+                                            {sessaoDetalhes.info?.status}
+                                        </Badge>
+                                    </>
+                                ) : "Carregando Extrato do Turno..."}
+                            </Modal.Title>
+                        </Modal.Header>
+                        <Modal.Body className="p-4" style={{ backgroundColor: '#f8fafc' }}>
+                            {loadingDetalhes ? (
+                                <div className="text-center py-5">
+                                    <Spinner animation="border" variant="primary" />
+                                    <p className="mt-2 text-muted fw-bold">Carregando detalhes completos do fechamento do caixa...</p>
+                                </div>
+                            ) : sessaoDetalhes ? (
+                                <>
+                                    {/* CABEÇALHO DO TURNO */}
+                                    <Card className="border-0 shadow-sm rounded-4 mb-4 bg-white">
+                                        <Card.Body className="p-3">
+                                            <Row className="g-3 align-items-center">
+                                                <Col md={3}>
+                                                    <small className="text-muted d-block fw-bold text-uppercase">Operador</small>
+                                                    <span className="fw-bold text-dark fs-6 d-flex align-items-center gap-1">
+                                                        <FaUser className="text-primary"/> {sessaoDetalhes.info?.operador || 'Operador'}
+                                                    </span>
+                                                </Col>
+                                                <Col md={3}>
+                                                    <small className="text-muted d-block fw-bold text-uppercase">Abertura</small>
+                                                    <span className="fw-semibold text-dark small">
+                                                        {formatDateHora(sessaoDetalhes.info?.data_abertura || sessaoDetalhes.info?.abertura)}
+                                                    </span>
+                                                </Col>
+                                                <Col md={3}>
+                                                    <small className="text-muted d-block fw-bold text-uppercase">Fechamento</small>
+                                                    <span className="fw-semibold text-dark small">
+                                                        {sessaoDetalhes.info?.data_fechamento || sessaoDetalhes.info?.fechamento ? formatDateHora(sessaoDetalhes.info?.data_fechamento || sessaoDetalhes.info?.fechamento) : <Badge bg="warning" text="dark">EM ABERTO</Badge>}
+                                                    </span>
+                                                </Col>
+                                                <Col md={3}>
+                                                    <small className="text-muted d-block fw-bold text-uppercase">Identificação</small>
+                                                    <span className="badge bg-light text-dark border">
+                                                        Turno #{sessaoDetalhes.info?.id_caixa || sessaoDetalhes.info?.id}
+                                                    </span>
+                                                </Col>
+                                            </Row>
+                                        </Card.Body>
+                                    </Card>
+
+                                    {/* CARDS RESUMO DO FECHAMENTO */}
+                                    <Row className="g-3 mb-4">
+                                        <Col md={2} sm={6}>
+                                            <Card className="border-0 shadow-sm rounded-3 h-100 bg-white border-start border-4 border-info">
+                                                <Card.Body className="p-3">
+                                                    <small className="text-muted fw-bold d-block text-uppercase" style={{ fontSize: '10px' }}>Fundo Inicial</small>
+                                                    <h6 className="fw-bold text-dark mb-0">{formatCurrency(sessaoDetalhes.financeiro?.saldo_inicial)}</h6>
+                                                </Card.Body>
+                                            </Card>
+                                        </Col>
+                                        <Col md={2} sm={6}>
+                                            <Card className="border-0 shadow-sm rounded-3 h-100 bg-white border-start border-4 border-success">
+                                                <Card.Body className="p-3">
+                                                    <small className="text-muted fw-bold d-block text-uppercase" style={{ fontSize: '10px' }}>(+) Total Vendas</small>
+                                                    <h6 className="fw-bold text-success mb-0">{formatCurrency(sessaoDetalhes.financeiro?.total_vendas)}</h6>
+                                                    <small className="text-muted" style={{ fontSize: '10px' }}>{sessaoDetalhes.financeiro?.qtd_vendas || 0} vendas</small>
+                                                </Card.Body>
+                                            </Card>
+                                        </Col>
+                                        <Col md={2} sm={6}>
+                                            <Card className="border-0 shadow-sm rounded-3 h-100 bg-white border-start border-4 border-danger">
+                                                <Card.Body className="p-3">
+                                                    <small className="text-muted fw-bold d-block text-uppercase" style={{ fontSize: '10px' }}>(-) Sangrias</small>
+                                                    <h6 className="fw-bold text-danger mb-0">-{formatCurrency(sessaoDetalhes.financeiro?.total_sangrias)}</h6>
+                                                </Card.Body>
+                                            </Card>
+                                        </Col>
+                                        <Col md={2} sm={6}>
+                                            <Card className="border-0 shadow-sm rounded-3 h-100 bg-white border-start border-4 border-primary">
+                                                <Card.Body className="p-3">
+                                                    <small className="text-muted fw-bold d-block text-uppercase" style={{ fontSize: '10px' }}>(+) Suprimentos</small>
+                                                    <h6 className="fw-bold text-primary mb-0">+{formatCurrency(sessaoDetalhes.financeiro?.total_suprimentos)}</h6>
+                                                </Card.Body>
+                                            </Card>
+                                        </Col>
+                                        <Col md={2} sm={6}>
+                                            <Card className="border-0 shadow-sm rounded-3 h-100 bg-white border-start border-4 border-dark">
+                                                <Card.Body className="p-3">
+                                                    <small className="text-muted fw-bold d-block text-uppercase" style={{ fontSize: '10px' }}>Saldo Sistema</small>
+                                                    <h6 className="fw-bold text-dark mb-0">{formatCurrency(sessaoDetalhes.financeiro?.saldo_sistema || sessaoDetalhes.financeiro?.saldo_sistema_calculado)}</h6>
+                                                </Card.Body>
+                                            </Card>
+                                        </Col>
+                                        <Col md={2} sm={6}>
+                                            <Card className="border-0 shadow-sm rounded-3 h-100 bg-white border-start border-4 border-warning">
+                                                <Card.Body className="p-3">
+                                                    <small className="text-muted fw-bold d-block text-uppercase" style={{ fontSize: '10px' }}>Saldo Informado</small>
+                                                    <h6 className="fw-bold text-dark mb-0">
+                                                        {sessaoDetalhes.financeiro?.saldo_final !== null && sessaoDetalhes.financeiro?.saldo_final !== undefined
+                                                            ? formatCurrency(sessaoDetalhes.financeiro?.saldo_final || sessaoDetalhes.financeiro?.saldo_informado_fechamento)
+                                                            : 'Em aberto'}
+                                                    </h6>
+                                                    {sessaoDetalhes.financeiro?.diferenca !== null && sessaoDetalhes.financeiro?.diferenca !== undefined && (
+                                                        <small className={`fw-bold d-block ${sessaoDetalhes.financeiro.diferenca < 0 ? 'text-danger' : 'text-success'}`} style={{ fontSize: '10px' }}>
+                                                            {sessaoDetalhes.financeiro.diferenca < 0 
+                                                                ? `Falta ${formatCurrency(Math.abs(sessaoDetalhes.financeiro.diferenca))}` 
+                                                                : `Sobra ${formatCurrency(sessaoDetalhes.financeiro.diferenca)}`}
+                                                        </small>
+                                                    )}
+                                                </Card.Body>
+                                            </Card>
+                                        </Col>
+                                    </Row>
+
+                                    {/* ABAS COM DETALHAMENTO */}
+                                    <Tabs defaultActiveKey="vendas" id="turno-detalhes-tabs" className="mb-3 border-bottom">
+                                        {/* ABA VENDAS */}
+                                        <Tab eventKey="vendas" title={`Vendas do Turno (${sessaoDetalhes.vendas?.length || 0})`}>
+                                            <Card className="border-0 shadow-sm rounded-4 bg-white">
+                                                <Card.Body className="p-0">
+                                                    <div className="table-responsive" style={{ maxHeight: '350px', overflowY: 'auto' }}>
+                                                        <Table hover className="align-middle mb-0 small">
+                                                            <thead className="bg-light text-muted sticky-top">
+                                                                <tr>
+                                                                    <th className="ps-3">Hora</th>
+                                                                    <th>Pedido</th>
+                                                                    <th>Cliente</th>
+                                                                    <th>Forma de Pagto</th>
+                                                                    <th>Itens</th>
+                                                                    <th className="text-end pe-3">Valor Líquido</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                {(!sessaoDetalhes.vendas || sessaoDetalhes.vendas.length === 0) ? (
+                                                                    <tr><td colSpan="6" className="text-center py-4 text-muted">Nenhuma venda registrada neste turno.</td></tr>
+                                                                ) : (
+                                                                    sessaoDetalhes.vendas.map((v, i) => (
+                                                                        <tr key={i}>
+                                                                            <td className="ps-3 text-muted">{v.hora || formatDateHora(v.data_pedido)}</td>
+                                                                            <td className="fw-bold text-dark">#{v.id_pedido}</td>
+                                                                            <td>{v.cliente || v.usuarios?.nome_completo || 'Consumidor Final'}</td>
+                                                                            <td>
+                                                                                <Badge bg="light" text="dark" className="border shadow-sm">
+                                                                                    {v.metodo_pagamento || 'PDV'}
+                                                                                </Badge>
+                                                                            </td>
+                                                                            <td className="text-muted text-truncate" style={{ maxWidth: '240px' }} title={v.itens_resumo}>
+                                                                                {v.itens_resumo || 'Venda PDV'}
+                                                                            </td>
+                                                                            <td className="text-end fw-bold text-success pe-3">
+                                                                                {formatCurrency(v.valor_total || v.preco_total)}
+                                                                            </td>
+                                                                        </tr>
+                                                                    ))
+                                                                )}
+                                                            </tbody>
+                                                        </Table>
+                                                    </div>
+                                                </Card.Body>
+                                            </Card>
+                                        </Tab>
+
+                                        {/* ABA FORMAS DE PAGAMENTO */}
+                                        <Tab eventKey="formas" title="Formas de Pagamento">
+                                            <Card className="border-0 shadow-sm rounded-4 bg-white">
+                                                <Card.Body className="p-0">
+                                                    <div className="table-responsive">
+                                                        <Table hover className="align-middle mb-0">
+                                                            <thead className="bg-light small text-muted">
+                                                                <tr>
+                                                                    <th className="ps-3">Forma de Pagamento</th>
+                                                                    <th className="text-center">Quantidade</th>
+                                                                    <th className="text-end pe-3">Total Arrecadado</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                {(!sessaoDetalhes.formasPagamento || sessaoDetalhes.formasPagamento.length === 0) ? (
+                                                                    <tr><td colSpan="3" className="text-center py-4 text-muted">Nenhum pagamento registrado.</td></tr>
+                                                                ) : (
+                                                                    sessaoDetalhes.formasPagamento.map((f, i) => (
+                                                                        <tr key={i}>
+                                                                            <td className="ps-3 fw-bold text-dark">{f.metodo || f.forma}</td>
+                                                                            <td className="text-center">{f.count || f.quantidade || 1}</td>
+                                                                            <td className="text-end fw-bold text-success pe-3">{formatCurrency(f.total)}</td>
+                                                                        </tr>
+                                                                    ))
+                                                                )}
+                                                            </tbody>
+                                                        </Table>
+                                                    </div>
+                                                </Card.Body>
+                                            </Card>
+                                        </Tab>
+
+                                        {/* ABA MOVIMENTAÇÕES (SANGRIA / SUPRIMENTO) */}
+                                        <Tab eventKey="movimentacoes" title={`Movimentações (${sessaoDetalhes.movimentacoes?.length || 0})`}>
+                                            <Card className="border-0 shadow-sm rounded-4 bg-white">
+                                                <Card.Body className="p-0">
+                                                    <div className="table-responsive" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                                        <Table hover className="align-middle mb-0 small">
+                                                            <thead className="bg-light text-muted sticky-top">
+                                                                <tr>
+                                                                    <th className="ps-3">Horário</th>
+                                                                    <th>Tipo</th>
+                                                                    <th>Motivo / Descrição</th>
+                                                                    <th className="text-end pe-3">Valor</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                {(!sessaoDetalhes.movimentacoes || sessaoDetalhes.movimentacoes.length === 0) ? (
+                                                                    <tr><td colSpan="4" className="text-center py-4 text-muted">Nenhuma movimentação de sangria ou suprimento registrada.</td></tr>
+                                                                ) : (
+                                                                    sessaoDetalhes.movimentacoes.map((m, i) => (
+                                                                        <tr key={i}>
+                                                                            <td className="ps-3 text-muted">{formatDateHora(m.data_hora)}</td>
+                                                                            <td>
+                                                                                <Badge bg={m.tipo === 'ENTRADA' ? 'info' : 'danger'}>
+                                                                                    {m.tipo === 'ENTRADA' ? 'SUPRIMENTO' : 'SANGRIA'}
+                                                                                </Badge>
+                                                                            </td>
+                                                                            <td>{m.motivo || '-'}</td>
+                                                                            <td className={`text-end fw-bold pe-3 ${m.tipo === 'ENTRADA' ? 'text-info' : 'text-danger'}`}>
+                                                                                {m.tipo === 'ENTRADA' ? '+' : '-'}{formatCurrency(m.valor)}
+                                                                            </td>
+                                                                        </tr>
+                                                                    ))
+                                                                )}
+                                                            </tbody>
+                                                        </Table>
+                                                    </div>
+                                                </Card.Body>
+                                            </Card>
+                                        </Tab>
+                                    </Tabs>
+                                </>
+                            ) : null}
+                        </Modal.Body>
+                        <Modal.Footer className="bg-light border-top d-flex justify-content-between">
+                            <Button 
+                                variant="outline-dark" 
+                                size="sm" 
+                                className="rounded-pill shadow-sm d-flex align-items-center gap-1"
+                                onClick={() => handlePrintFechamentoModal(sessaoDetalhes)}
+                                disabled={!sessaoDetalhes}
+                            >
+                                <FaPrint /> Imprimir Fechamento (Cupom)
+                            </Button>
+                            <Button variant="secondary" size="sm" className="rounded-pill px-4" onClick={() => setModalSessaoOpen(false)}>
+                                Fechar
+                            </Button>
+                        </Modal.Footer>
+                    </Modal>
                 </>
             )}
         </div>
