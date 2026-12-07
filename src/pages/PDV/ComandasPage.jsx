@@ -3,7 +3,7 @@ import { Lock } from 'lucide-react';
 import { Spinner } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import api from '../../services/api';
-import qz from 'qz-tray'; // 🟢 IMPORTANDO O QZ TRAY
+import { printRawEscPos, sanitizeThermalText } from '../../services/printerService';
 import ComandaHeader from '../../components/comanda/ComandaHeader';
 import ComandaBottomNav from '../../components/comanda/ComandaBottomNav';
 import ComandaList from '../../components/comanda/ComandaList';
@@ -33,62 +33,50 @@ export default function ComandasPage() {
   }, []);
 
   // ==========================================================
-  // 🖨️ MOTOR DE IMPRESSÃO (RECEBE OS JOBS DO BACKEND)
+  // 🖨️ MOTOR DE IMPRESSÃO (AZUNSERVICE OU QZ TRAY CORRIGIDO)
   // ==========================================================
   const executarImpressaoQZ = async (printJobs) => {
     if (!printJobs || printJobs.length === 0) return;
 
     try {
-      if (!qz.websocket.isActive()) {
-        // NOTA: Se o garçom estiver num celular, o QZ Tray precisa estar configurado para 
-        // aceitar conexões da rede Wi-Fi, e você passaria o IP do servidor aqui: connect({ host: '192.168.x.x' })
-        await qz.websocket.connect();
-      }
-
       for (const job of printJobs) {
         const imp = job.impressora;
         if (!imp) continue;
 
-        let printerTarget = imp.endereco_ip;
-        if (imp.tipo_conexao === 'REDE') {
-          printerTarget = `raw://${imp.endereco_ip}:9100`;
-        }
-
-        const config = qz.configs.create(printerTarget);
-        let data = [
-          '\x1B\x40',          // Inicializa
-          '\x1B\x61\x01',      // Centraliza
-          '\x1B\x45\x01',      // Negrito
+        const cols = Number(imp.largura_papel) === 58 ? 32 : 48;
+        const sep = '-'.repeat(cols) + '\n';
+        const lines = [
+          '\x1B\x40',
+          '\x1B\x61\x01',
+          '\x1B\x45\x01',
           `\n=== ${job.tipo === 'CONTA' ? 'CONTA DA MESA' : 'PEDIDO P/ PRODUCAO'} ===\n`,
-          `MESA: ${job.mesa}\n`,
-          '\x1B\x45\x00',      // Tira o negrito
-          '--------------------------------\n',
-          '\x1B\x61\x00',      // Alinha a esquerda
+          `MESA: ${sanitizeThermalText(job.mesa)}\n`,
+          '\x1B\x45\x00',
+          sep,
+          '\x1B\x61\x00',
         ];
 
-        // Adiciona os Itens
-        job.itens.forEach(item => {
-          data.push(`${item.quantidade}x ${item.nome}\n`);
+        (job.itens || []).forEach(item => {
+          lines.push(`${item.quantidade}x ${sanitizeThermalText(item.nome)}\n`);
           if (job.tipo === 'CONTA') {
-            data.push(`   R$ ${Number(item.preco).toFixed(2)}\n`);
+            lines.push(`   R$ ${Number(item.preco).toFixed(2)}\n`);
           }
         });
 
-        // Adiciona o Total se for conta
         if (job.tipo === 'CONTA') {
-          data.push('--------------------------------\n');
-          data.push('\x1B\x61\x02'); // Alinha a direita
-          data.push('\x1B\x45\x01'); // Negrito
-          data.push(`TOTAL: R$ ${Number(job.total).toFixed(2)}\n`);
-          data.push('\x1B\x45\x00'); // Tira negrito
+          lines.push(sep);
+          lines.push('\x1B\x61\x02');
+          lines.push('\x1B\x45\x01');
+          lines.push(`TOTAL: R$ ${Number(job.total).toFixed(2)}\n`);
+          lines.push('\x1B\x45\x00');
         }
 
-        data.push('\n\n\n\n\n', '\x1D\x56\x41\x10'); // Avança o papel e corta
-        await qz.print(config, data);
+        lines.push('\n\n\n\n', '\x1D\x56\x41\x03');
+        await printRawEscPos(imp, lines.join(''));
       }
     } catch (err) {
       console.error("Erro na impressão:", err);
-      toast.warning("Aviso: Falha ao enviar para a impressora. Verifique a conexão com o QZ Tray.");
+      toast.warning(err?.message || "Falha ao enviar para a impressora. Verifique o AzunService ou QZ Tray.");
     }
   };
 
