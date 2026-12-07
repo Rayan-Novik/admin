@@ -1,13 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { Trash2, RefreshCw } from 'lucide-react';
+import { Trash2, RefreshCw, Printer } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { Spinner, Badge } from 'react-bootstrap';
 import api from '../../services/api';
+import { executePrintJobs } from '../../services/printerService';
 
 export default function ComandaDetalhe({ comandaOriginal, atualizarComandaBase, mesaContexto }) {
   const [comanda, setComanda] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [reimprimindo, setReimprimindo] = useState(false);
 
   const carregarItens = async (silencioso = false) => {
     try {
@@ -60,6 +62,36 @@ export default function ComandaDetalhe({ comandaOriginal, atualizarComandaBase, 
     }
   };
 
+  const handleReimprimirCozinha = async () => {
+    if (!comanda?.id_pedido) return;
+    setReimprimindo(true);
+    try {
+      const { data } = await api.post(`/comandas/${comanda.id_pedido}/imprimir-cozinha`, { reimpressao: true });
+      const result = await executePrintJobs(data?.jobs || [], {
+        dedupeKey: data?.jobId || data?.jobs?.[0]?.jobId,
+        allowBrowserFallback: false
+      });
+
+      if (!result.skipped) {
+        if (result.errors.length > 0) {
+          const msg = result.errors.map(e => `${e.printerName}: ${e.message}`).join(' | ');
+          toast.warning(msg);
+        } else if (result.printed.length > 0) {
+          const nomes = result.printed.map(p => p.printerName).join(', ');
+          toast.success(`🖨️ Reimpresso em: ${nomes}`);
+        } else {
+          toast.success(data?.message || "Reimpressão enviada para a cozinha!");
+        }
+      } else {
+        toast.success("Reimpressão enviada para a cozinha!");
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Erro ao reimprimir para a cozinha.");
+    } finally {
+      setReimprimindo(false);
+    }
+  };
+
   if (loading && !comanda) return <div className="text-center mt-5"><Spinner animation="border" variant="primary" /></div>;
 
   const itens = comanda?.pedido_items || [];
@@ -69,18 +101,31 @@ export default function ComandaDetalhe({ comandaOriginal, atualizarComandaBase, 
     <div className="d-flex flex-column h-100 bg-light">
       <div className="flex-grow-1 p-3 overflow-auto pb-4">
         
-        <div className="d-flex justify-content-between align-items-center mb-3">
+        <div className="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
           <h3 className="fw-bold text-secondary mb-0 text-uppercase" style={{ fontSize: '11px', letterSpacing: '1px' }}>
             Itens Consumidos ({itens.length})
           </h3>
           
-          <button 
-            onClick={() => carregarItens(false)} 
-            className="btn btn-sm btn-light border border-secondary-subtle d-flex align-items-center gap-2 text-secondary fw-medium rounded-pill px-3 shadow-sm"
-          >
-            <RefreshCw size={14} className={isRefreshing ? "spin-animation" : ""} />
-            Atualizar
-          </button>
+          <div className="d-flex align-items-center gap-2">
+            {itens.length > 0 && (
+              <button
+                onClick={handleReimprimirCozinha}
+                disabled={reimprimindo}
+                className="btn btn-sm btn-outline-primary d-flex align-items-center gap-2 fw-semibold rounded-pill px-3 shadow-sm"
+                title="Reenviar todos os itens desta mesa para a impressora da cozinha"
+              >
+                {reimprimindo ? <Spinner size="sm" animation="border" /> : <Printer size={14} />}
+                Reimprimir Cozinha
+              </button>
+            )}
+            <button 
+              onClick={() => carregarItens(false)} 
+              className="btn btn-sm btn-light border border-secondary-subtle d-flex align-items-center gap-2 text-secondary fw-medium rounded-pill px-3 shadow-sm"
+            >
+              <RefreshCw size={14} className={isRefreshing ? "spin-animation" : ""} />
+              Atualizar
+            </button>
+          </div>
         </div>
         
         <div className="d-flex flex-column gap-2">

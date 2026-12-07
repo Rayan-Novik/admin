@@ -332,3 +332,195 @@ export async function printRawEscPos(imp, escPosString, options = {}) {
             : 'Serviço AzunImpressora não encontrado. Baixe e instale o AzunImpressora.exe (services.msc) para imprimir silenciosamente na USB.'
     );
 }
+
+// ==========================================================
+// 🧾 FORMATADOR E EXECUTOR DE JOBS (COZINHA / CONTA / DELIVERY)
+// ==========================================================
+const recentPrintJobsMemory = new Map();
+const PRINT_DEDUPE_TTL_MS = 20000;
+
+function claimPrintJobDedupe(dedupeKey) {
+    if (!dedupeKey) return true;
+    const now = Date.now();
+
+    // Limpa chaves antigas da memória
+    for (const [k, ts] of recentPrintJobsMemory.entries()) {
+        if (now - ts > PRINT_DEDUPE_TTL_MS) recentPrintJobsMemory.delete(k);
+    }
+    if (recentPrintJobsMemory.has(dedupeKey)) {
+        return false;
+    }
+
+    // Deduplicação entre abas abertas do mesmo navegador no mesmo PC
+    const storageKey = `azun_print_lock_${dedupeKey}`;
+    try {
+        const existing = Number(localStorage.getItem(storageKey) || 0);
+        if (existing && now - existing < PRINT_DEDUPE_TTL_MS) {
+            recentPrintJobsMemory.set(dedupeKey, existing);
+            return false;
+        }
+        localStorage.setItem(storageKey, String(now));
+        setTimeout(() => {
+            try {
+                if (Number(localStorage.getItem(storageKey) || 0) === now) {
+                    localStorage.removeItem(storageKey);
+                }
+            } catch (_) {}
+        }, PRINT_DEDUPE_TTL_MS + 2000);
+    } catch (_) {}
+
+    recentPrintJobsMemory.set(dedupeKey, now);
+    return true;
+}
+
+export function formatPrintJobToEscPos(job) {
+    const imp = job?.impressora || {};
+    const cols = Number(imp.largura_papel) === 58 ? 32 : 48;
+    const sepEq = '='.repeat(cols) + '\n';
+    const sepDash = '-'.repeat(cols) + '\n';
+    const nowStr = new Date().toLocaleString('pt-BR');
+    const tipo = String(job?.tipo || 'COZINHA').toUpperCase();
+    const isCozinha = tipo === 'COZINHA';
+    const setor = sanitizeThermalText(imp.nome || (isCozinha ? 'COZINHA' : 'CAIXA')).toUpperCase();
+    const mesa = sanitizeThermalText(job?.mesa || '-');
+    const itens = Array.isArray(job?.itens) ? job.itens : [];
+
+    const lines = [
+        '\x1B\x40', // Reset ESC/POS
+        '\x1B\x61\x01', // Centralizar
+        '\x1B\x45\x01', // Negrito ON
+    ];
+
+    if (isCozinha) {
+        if (job?.reimpressao) {
+            lines.push('\x1B\x21\x10', '*** REIMPRESSAO ***\n', '\x1B\x21\x00');
+        }
+        lines.push('\x1B\x21\x10', `${setor}\n`, '\x1B\x21\x00');
+        lines.push(`MESA / COMANDA: ${mesa}\n`);
+        lines.push('\x1B\x45\x00');
+        if (job?.id_pedido) lines.push(`Pedido #${job.id_pedido}  |  ${nowStr}\n`);
+        else lines.push(`${nowStr}\n`);
+        if (job?.nome_cliente) lines.push(`Cliente: ${sanitizeThermalText(job.nome_cliente)}\n`);
+        lines.push(sepEq);
+        lines.push('\x1B\x61\x00'); // Esquerda
+
+        itens.forEach((item) => {
+            const qtd = Number(item.quantidade || 1);
+            const nome = sanitizeThermalText(item.nome || 'Item');
+            lines.push('\x1B\x45\x01', '\x1B\x21\x10', `${qtd}x ${nome}\n`, '\x1B\x21\x00', '\x1B\x45\x00');
+
+            let comps = item.complementos || [];
+            if (typeof comps === 'string') {
+                try { comps = JSON.parse(comps); } catch (_) { comps = []; }
+            }
+            if (Array.isArray(comps) && comps.length > 0) {
+                comps.forEach((c) => {
+                    const cNome = sanitizeThermalText(c?.nome || c?.produto_add?.nome || '');
+                    if (cNome) {
+                        const cQtd = Number(c?.quantidade || 1);
+                        lines.push(`   + ${cQtd}x ${cNome}\n`);
+                    }
+                });
+            }
+
+            if (item.observacao && String(item.observacao).trim()) {
+                lines.push('\x1B\x45\x01', `   OBS: ${sanitizeThermalText(item.observacao)}\n`, '\x1B\x45\x00');
+            }
+            if (item.nome_atendente) {
+                lines.push(`   Atendente: ${sanitizeThermalText(item.nome_atendente)}\n`);
+            }
+            lines.push(sepDash);
+        });
+    } else {
+        lines.push('\x1B\x21\x10', 'CONTA / COMPROVANTE\n', '\x1B\x21\x00');
+        lines.push(`${mesa}\n`);
+        lines.push('\x1B\x45\x00');
+        lines.push(`${nowStr}\n`);
+        lines.push(sepEq);
+        lines.push('\x1B\x61\x00'); // Esquerda
+
+        itens.forEach((item) => {
+            const qtd = Number(item.quantidade || 1);
+            const preco = Number(item.preco || 0);
+            const sub = (qtd * preco).toFixed(2);
+            const nome = sanitizeThermalText(item.nome || 'Item');
+            lines.push(`${qtd}x ${nome}\n`);
+            if (preco > 0) {
+                lines.push(`   R$ ${preco.toFixed(2)} un  ->  R$ ${sub}\n`);
+            }
+
+            let comps = item.complementos || [];
+            if (typeof comps === 'string') {
+                try { comps = JSON.parse(comps); } catch (_) { comps = []; }
+            }
+            if (Array.isArray(comps) && comps.length > 0) {
+                comps.forEach((c) => {
+                    const cNome = sanitizeThermalText(c?.nome || c?.produto_add?.nome || '');
+                    if (cNome) lines.push(`   + ${Number(c?.quantidade || 1)}x ${cNome}\n`);
+                });
+            }
+            if (item.cor || item.tamanho) {
+                lines.push(`   Var: ${sanitizeThermalText([item.cor, item.tamanho].filter(Boolean).join(' / '))}\n`);
+            }
+            if (item.observacao && String(item.observacao).trim()) {
+                lines.push(`   OBS: ${sanitizeThermalText(item.observacao)}\n`);
+            }
+        });
+
+        if (Array.isArray(job?.pagamentos) && job.pagamentos.length > 0) {
+            lines.push(sepDash);
+            job.pagamentos.forEach((p) => {
+                lines.push(`${sanitizeThermalText(p.label || 'Pgto')} (${sanitizeThermalText(p.metodo || '')}): R$ ${Number(p.valor || 0).toFixed(2)}\n`);
+            });
+        }
+
+        lines.push(sepEq);
+        lines.push('\x1B\x61\x02', '\x1B\x45\x01', '\x1B\x21\x10');
+        lines.push(`TOTAL: R$ ${Number(job?.total || 0).toFixed(2)}\n`);
+        lines.push('\x1B\x21\x00', '\x1B\x45\x00', '\x1B\x61\x00');
+    }
+
+    lines.push('\n\n\n\n', '\x1D\x56\x41\x03'); // Avanço + corte parcial ESC/POS
+    return lines.join('');
+}
+
+/**
+ * Executa uma lista de jobs de impressão (COZINHA / CONTA / DELIVERY) roteando
+ * cada pacote exatamente para sua impressora configurada (USB ou Rede IP:9100),
+ * com deduplicação automática contra disparos duplicados (Socket.IO + HTTP / múltiplas abas).
+ */
+export async function executePrintJobs(jobs, options = {}) {
+    const { dedupeKey = null, allowBrowserFallback = false } = options;
+    if (!Array.isArray(jobs) || jobs.length === 0) {
+        return { printed: [], skipped: false, errors: [] };
+    }
+
+    if (dedupeKey && !claimPrintJobDedupe(dedupeKey)) {
+        return { printed: [], skipped: true, errors: [] };
+    }
+
+    const printed = [];
+    const errors = [];
+
+    for (const job of jobs) {
+        const imp = job?.impressora;
+        if (!imp) continue;
+        try {
+            const escpos = formatPrintJobToEscPos(job);
+            const res = await printRawEscPos(imp, escpos, { allowBrowserFallback });
+            printed.push({
+                printerName: imp.nome || res.target,
+                target: res.target,
+                engine: res.engine,
+                tipo: job.tipo || 'COZINHA'
+            });
+        } catch (err) {
+            errors.push({
+                printerName: imp.nome || imp.endereco_ip || 'Impressora',
+                message: err?.message || 'Erro ao enviar para a impressora.'
+            });
+        }
+    }
+
+    return { printed, skipped: false, errors };
+}

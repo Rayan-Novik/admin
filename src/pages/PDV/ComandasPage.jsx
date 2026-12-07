@@ -3,7 +3,7 @@ import { Lock } from 'lucide-react';
 import { Spinner } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import api from '../../services/api';
-import { printRawEscPos, sanitizeThermalText } from '../../services/printerService';
+import { executePrintJobs } from '../../services/printerService';
 import ComandaHeader from '../../components/comanda/ComandaHeader';
 import ComandaBottomNav from '../../components/comanda/ComandaBottomNav';
 import ComandaList from '../../components/comanda/ComandaList';
@@ -35,48 +35,23 @@ export default function ComandasPage() {
   // ==========================================================
   // 🖨️ MOTOR DE IMPRESSÃO (AZUNIMPRESSORA — SEM QZ TRAY)
   // ==========================================================
-  const executarImpressaoQZ = async (printJobs) => {
-    if (!printJobs || printJobs.length === 0) return;
+  const processarJobsImpressao = async (data, fallbackMsg) => {
+    const jobs = data?.jobs || [];
+    if (jobs.length === 0) return;
 
-    try {
-      for (const job of printJobs) {
-        const imp = job.impressora;
-        if (!imp) continue;
+    const result = await executePrintJobs(jobs, {
+      dedupeKey: data?.jobId || jobs[0]?.jobId,
+      allowBrowserFallback: false
+    });
 
-        const cols = Number(imp.largura_papel) === 58 ? 32 : 48;
-        const sep = '-'.repeat(cols) + '\n';
-        const lines = [
-          '\x1B\x40',
-          '\x1B\x61\x01',
-          '\x1B\x45\x01',
-          `\n=== ${job.tipo === 'CONTA' ? 'CONTA DA MESA' : 'PEDIDO P/ PRODUCAO'} ===\n`,
-          `MESA: ${sanitizeThermalText(job.mesa)}\n`,
-          '\x1B\x45\x00',
-          sep,
-          '\x1B\x61\x00',
-        ];
+    if (result.skipped) return;
 
-        (job.itens || []).forEach(item => {
-          lines.push(`${item.quantidade}x ${sanitizeThermalText(item.nome)}\n`);
-          if (job.tipo === 'CONTA') {
-            lines.push(`   R$ ${Number(item.preco).toFixed(2)}\n`);
-          }
-        });
-
-        if (job.tipo === 'CONTA') {
-          lines.push(sep);
-          lines.push('\x1B\x61\x02');
-          lines.push('\x1B\x45\x01');
-          lines.push(`TOTAL: R$ ${Number(job.total).toFixed(2)}\n`);
-          lines.push('\x1B\x45\x00');
-        }
-
-        lines.push('\n\n\n\n', '\x1D\x56\x41\x03');
-        await printRawEscPos(imp, lines.join(''));
-      }
-    } catch (err) {
-      console.error("Erro na impressão:", err);
-      toast.warning(err?.message || "Falha ao enviar para a impressora. Verifique se o serviço AzunImpressora está ativo.");
+    if (result.errors.length > 0) {
+      const msg = result.errors.map(e => `${e.printerName}: ${e.message}`).join(' | ');
+      toast.warning(msg || fallbackMsg);
+    } else if (result.printed.length > 0) {
+      const nomes = result.printed.map(p => p.printerName).join(', ');
+      toast.info(`🖨️ Impresso em: ${nomes}`, { autoClose: 3500 });
     }
   };
 
@@ -132,8 +107,9 @@ export default function ComandasPage() {
             });
         }
 
-        await api.post(`/comandas/${idPedidoAlvo}/imprimir-cozinha`);
-        
+        const { data: printData } = await api.post(`/comandas/${idPedidoAlvo}/imprimir-cozinha`);
+        await processarJobsImpressao(printData, "Pedido salvo, mas não foi possível imprimir na cozinha. Verifique se o AzunImpressora está ativo.");
+
         toast.success("Enviado para a cozinha!");
         if (window.navigator && window.navigator.vibrate) window.navigator.vibrate([50, 50, 50]);
 
@@ -153,8 +129,8 @@ export default function ComandasPage() {
     if (!window.confirm("Deseja imprimir a conta e fechar a mesa no caixa?")) return;
     setLoadingAcao(true);
     try {
-        // 📱 O Celular só avisa o backend.
-        await api.post(`/comandas/${comandaAberta.id_pedido}/solicitar-fechamento`);
+        const { data: contaData } = await api.post(`/comandas/${comandaAberta.id_pedido}/solicitar-fechamento`);
+        await processarJobsImpressao(contaData, "Conta solicitada, mas não foi possível imprimir no caixa. Verifique se o AzunImpressora está ativo.");
         toast.success("Conta solicitada no caixa!");
         setTelaAtiva('lista');
     } catch (error) {

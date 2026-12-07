@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Row, Col, Table, Spinner, Alert, Badge, Button, Container, Dropdown } from 'react-bootstrap';
 import api from '../../services/api';
+import { executePrintJobs } from '../../services/printerService';
 import { toast } from 'react-toastify';
 import EmissorNotaPedido from '../../components/EmissorNotaPedido';
 
@@ -206,8 +207,19 @@ const OrderDetailPage = () => {
     const handlePrintTermica = async () => {
         try {
             setLoadingPrint(true);
-            await api.post(`/pedidos/${orderId}/imprimir-termica`);
-            toast.success("Cupom enviado com sucesso para a impressora do caixa!");
+            const { data } = await api.post(`/pedidos/${orderId}/imprimir-termica`);
+            const result = await executePrintJobs(data?.jobs || [], {
+                dedupeKey: data?.jobId || data?.jobs?.[0]?.jobId,
+                allowBrowserFallback: false
+            });
+            if (!result.skipped && result.errors.length > 0) {
+                const msg = result.errors.map(e => `${e.printerName}: ${e.message}`).join(' | ');
+                toast.warning(msg);
+            } else if (!result.skipped && result.printed.length > 0) {
+                toast.success(`🖨️ Cupom impresso em: ${result.printed.map(p => p.printerName).join(', ')}`);
+            } else {
+                toast.success("Cupom enviado com sucesso para a impressora do caixa!");
+            }
         } catch (error) {
             toast.error(error.response?.data?.message || "Falha ao enviar impressão térmica.");
         } finally {

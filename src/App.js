@@ -3,6 +3,7 @@ import { BrowserRouter as Router, useLocation } from 'react-router-dom';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import io from 'socket.io-client';
+import { executePrintJobs } from './services/printerService';
 
 // 🚀 AQUI ESTÁ A MÁGICA: Importando as rotas do novo arquivo
 import AppRoutes from './routes'; 
@@ -10,7 +11,8 @@ import AppRoutes from './routes';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 
-const SOCKET_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+// Remove sufixo /api para o Socket.IO conectar no namespace raiz "/" (evita Invalid namespace)
+const SOCKET_URL = (process.env.REACT_APP_API_URL || 'http://localhost:5000').replace(/\/api\/?$/i, '');
 
 const MobileFixStyles = () => (
     <style type="text/css">{`
@@ -65,6 +67,10 @@ function App() {
         socket.on('connect', () => console.log('🟢 Socket conectado:', socket.id));
 
         socket.on('novo_pedido', (pedido) => {
+            const myTenantId = adminInfo?.id_tenant || localStorage.getItem('tenantId');
+            if (pedido?.id_tenant && myTenantId && Number(pedido.id_tenant) !== Number(myTenantId)) {
+                return;
+            }
             setNotifications(prev => [pedido, ...prev]);
             const audio = new Audio('/sounds/notification.mp3');
             audio.play().catch(e => console.log("Som bloqueado"));
@@ -77,6 +83,37 @@ function App() {
                 </div>,
                 { position: "top-right", autoClose: 8000 }
             );
+        });
+
+        // 🖨️ CENTRAL DE IMPRESSÃO EM TEMPO REAL (Cozinha, Bar, Caixa, Delivery via AzunImpressora)
+        socket.on('NOVA_IMPRESSAO', async (payload) => {
+            if (!payload || !Array.isArray(payload.jobs) || payload.jobs.length === 0) return;
+
+            const myTenantId = adminInfo?.id_tenant || localStorage.getItem('tenantId');
+            if (payload.id_tenant && myTenantId && Number(payload.id_tenant) !== Number(myTenantId)) {
+                return;
+            }
+
+            try {
+                const dedupeKey = payload.jobId || payload.jobs[0]?.jobId || `sock-${Date.now()}`;
+                const result = await executePrintJobs(payload.jobs, {
+                    dedupeKey,
+                    allowBrowserFallback: false
+                });
+
+                if (result.skipped) return;
+
+                if (result.printed.length > 0) {
+                    const nomes = result.printed.map(p => p.printerName).join(', ');
+                    toast.info(`🖨️ Impresso em: ${nomes}`, { position: "bottom-right", autoClose: 3500 });
+                }
+                if (result.errors.length > 0) {
+                    const msg = result.errors.map(e => `${e.printerName}: ${e.message}`).join(' | ');
+                    toast.warning(`Falha na impressão: ${msg}`, { position: "top-right", autoClose: 7000 });
+                }
+            } catch (err) {
+                console.error('Erro ao processar NOVA_IMPRESSAO:', err);
+            }
         });
 
         return () => socket.disconnect();
