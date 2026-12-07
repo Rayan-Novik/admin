@@ -176,7 +176,7 @@ const GatewayConfig = () => {
                 onOpenModal={openConfigModal}
             />
 
-            {/* SEÇÃO 4: Smart POS & Maquininhas Mercado Pago Point (via AzunService) */}
+            {/* SEÇÃO 4: SmartTEF & Maquininhas Mercado Pago Point (via SmartTefService) */}
             <SmartPosPointSection isMercadoPagoConfigured={keyStatus.MERCADOPAGO} />
 
             {/* Modais de Configuração */}

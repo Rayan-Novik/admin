@@ -4,13 +4,11 @@
  *
  * Ordem automática:
  * 1. AzunImpressora (http://127.0.0.1:18457) — Serviço Windows dedicado (services.msc) para USB RAW/GDI + Rede TCP 9100.
- * 2. AzunService legado (http://127.0.0.1:18456) — Fallback se o cliente tiver o serviço antigo do PDV rodando.
- * 3. Web Serial API (Chrome/Edge) — USB COM direto pelo navegador sem instalar nada.
- * 4. Impressão Térmica Direta do Navegador (@page 80mm/58mm) — Fallback universal via driver Windows.
+ * 2. Web Serial API (Chrome/Edge) — USB COM direto pelo navegador sem instalar nada.
+ * 3. Impressão Térmica Direta do Navegador (@page 80mm/58mm) — Fallback universal via driver Windows.
  */
 
 export const AZUN_IMPRESSORA_URL = 'http://127.0.0.1:18457';
-export const AZUN_SERVICE_FALLBACK_URL = 'http://127.0.0.1:18456';
 export const AZUN_IMPRESSORA_DOWNLOAD_URL = 'https://backcore.azun.com.br/downloads/AzunImpressora.exe';
 
 let activeSerialPort = null;
@@ -95,7 +93,7 @@ async function probeBridge(baseUrl) {
 }
 
 /**
- * Encontra o serviço local ativo: prioriza AzunImpressora (18457) e faz fallback para AzunService (18456).
+ * Verifica o serviço local dedicado AzunImpressora (http://127.0.0.1:18457).
  */
 export async function resolveActivePrintService() {
     const primary = await probeBridge(AZUN_IMPRESSORA_URL);
@@ -114,24 +112,6 @@ export async function resolveActivePrintService() {
             cloudLastPoll: primary.data?.cloud_last_poll || '',
             cloudLastError: primary.data?.cloud_last_error || '',
             cloudPrintedCount: primary.data?.cloud_printed_count || 0
-        };
-    }
-    const fallback = await probeBridge(AZUN_SERVICE_FALLBACK_URL);
-    if (fallback.online) {
-        return {
-            online: true,
-            serviceName: 'AzunService',
-            mode: 'windows-service',
-            version: fallback.data?.version || '1.0.0',
-            baseUrl: AZUN_SERVICE_FALLBACK_URL,
-            printersCount: null,
-            cloudConfigured: false,
-            cloudConnected: false,
-            cloudTenantId: 0,
-            cloudStoreName: '',
-            cloudLastPoll: '',
-            cloudLastError: '',
-            cloudPrintedCount: 0
         };
     }
     return {
