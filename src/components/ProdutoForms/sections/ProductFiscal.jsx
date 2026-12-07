@@ -4,7 +4,7 @@ import { toast } from 'react-toastify';
 import api from '../../../services/api';
 import { CustomInput } from '../../ui/SearchInput/SearchInput';
 import { CtaButton, RedButton, LightButton } from '../../ui/buttons/CtaButton';
-import { Plus } from 'lucide-react';
+import { Plus, Sparkles } from 'lucide-react';
 
 // ============================================================================
 // 🔍 COMPONENTE DE BUSCA E SELEÇÃO (AUTOCOMPLETE)
@@ -57,7 +57,7 @@ const SearchableFiscalInput = ({ label, name, value, options, onChange, onAddNew
                 <input
                     type="text" className="form-control border-0 bg-transparent shadow-none"
                     placeholder={selectedItem ? displayValue : placeholder}
-                    value={isOpen ? searchTerm : (selectedItem ? displayValue : '')}
+                    value={isOpen ? searchTerm : (selectedItem ? displayValue : (value || ''))}
                     onChange={(e) => { setSearchTerm(e.target.value); setIsOpen(true); }}
                     onFocus={() => setIsOpen(true)}
                     onBlur={() => {
@@ -110,7 +110,14 @@ const ProductFiscal = ({ formData, handleChange, setFormData }) => {
     const [loadingTabelas, setLoadingTabelas] = useState(true);
 
     // 🏛️ ESTADOS: Dados Abertos da Calculadora RTC (Receita Federal / Serpro)
-    const [cstIbsList, setCstIbsList] = useState([]);
+    const CST_IBS_FALLBACK = [
+        { codigo: '000', descricao: 'Tributação integral (Regra padrão LC 214/2025)' },
+        { codigo: '200', descricao: 'Alíquota zero / Redução de alíquota (LC 214/2025)' },
+        { codigo: '410', descricao: 'Imunidade e não incidência' },
+        { codigo: '510', descricao: 'Diferimento' },
+        { codigo: '620', descricao: 'Tributação monofásica' }
+    ];
+    const [cstIbsList, setCstIbsList] = useState(CST_IBS_FALLBACK);
     const [classTribOptions, setClassTribOptions] = useState([]);
     const [classTribInfo, setClassTribInfo] = useState(null);
     const [nbsOptions, setNbsOptions] = useState([]);
@@ -119,6 +126,10 @@ const ProductFiscal = ({ formData, handleChange, setFormData }) => {
     const [modalInfo, setModalInfo] = useState({ isOpen: false, tipo: '', codigoInicial: '' });
     const [novoRegistro, setNovoRegistro] = useState({ codigo: '', descricao: '', tipo_operacao: 'SAIDA', aplicacao: 'INTERNA' });
     const [salvandoRegistro, setSalvandoRegistro] = useState(false);
+
+    // ✨ ESTADOS: Preenchimento Inteligente por I.A (Skill fiscal-produto + RTC)
+    const [preenchendoIA, setPreenchendoIA] = useState(false);
+    const [iaResultado, setIaResultado] = useState(null);
 
     // Carrega tabelas do sistema e dados abertos da RTC
     const fetchDadosFiscais = async () => {
@@ -400,8 +411,78 @@ const ProductFiscal = ({ formData, handleChange, setFormData }) => {
             aliquota_icms: '', aliquota_pis: '', aliquota_cofins: '', aliq_iss: '', aliquota_ibs: '', aliquota_cbs: '', aliquota_ipi: ''
         }));
         setClassTribInfo(null);
+        setIaResultado(null);
         setNcmValidation({ status: null, message: '' });
         toast.info("Campos fiscais limpos.");
+    };
+
+    // ✨ PREENCHER I.A — Classifica e preenche toda a seção Identificação Tributária (SEFAZ & Reforma Tributária)
+    const handlePreencherIA = async () => {
+        if (!setFormData) return;
+        if (!formData.nome && !formData.ncm) {
+            toast.warning("Preencha primeiro o Nome do Produto (ou NCM) na aba Geral para a I.A classificar.");
+            return;
+        }
+        setPreenchendoIA(true);
+        try {
+            const { data } = await api.post('/tabelas-fiscais/ia/preencher', {
+                id_produto: formData.id_produto || undefined,
+                nome: formData.nome || '',
+                descricao: formData.descricao || '',
+                id_categoria: formData.id_categoria || undefined,
+                tipo_produto: formData.tipo_produto || 'FINAL',
+                preco: formData.preco || 0,
+                origem: formData.origem,
+                ncm: formData.ncm || '',
+                cest: formData.cest || '',
+                cfop_padrao: formData.cfop_padrao || '',
+                cst_csosn_padrao: formData.cst_csosn_padrao || '',
+                cClassTrib: formData.cClassTrib || '',
+                aliq_iss: formData.aliq_iss || 0,
+                nbs: formData.nbs || ''
+            });
+
+            if (!data?.ok || !data?.form_payload) {
+                toast.error(data?.message || "Não foi possível classificar o produto com I.A.");
+                return;
+            }
+
+            const p = data.form_payload;
+            // Atualiza listas locais para o autocomplete exibir imediatamente NCM/CEST/CFOP recém-inseridos
+            await fetchDadosFiscais();
+
+            setFormData(prev => ({
+                ...prev,
+                origem: p.origem !== undefined ? String(p.origem) : prev.origem,
+                ncm: p.ncm !== undefined ? p.ncm : prev.ncm,
+                cest: p.cest !== undefined ? p.cest : prev.cest,
+                cfop_padrao: p.cfop_padrao !== undefined ? p.cfop_padrao : prev.cfop_padrao,
+                cst_csosn_padrao: p.cst_csosn_padrao !== undefined ? p.cst_csosn_padrao : prev.cst_csosn_padrao,
+                cst_ibs_cbs: p.cst_ibs_cbs !== undefined ? p.cst_ibs_cbs : prev.cst_ibs_cbs,
+                cClassTrib: p.cClassTrib !== undefined ? p.cClassTrib : prev.cClassTrib,
+                aliquota_icms: p.aliquota_icms !== undefined ? p.aliquota_icms : prev.aliquota_icms,
+                aliquota_pis: p.aliquota_pis !== undefined ? p.aliquota_pis : prev.aliquota_pis,
+                aliquota_cofins: p.aliquota_cofins !== undefined ? p.aliquota_cofins : prev.aliquota_cofins,
+                aliquota_ipi: p.aliquota_ipi !== undefined ? p.aliquota_ipi : prev.aliquota_ipi,
+                aliquota_ibs: p.aliquota_ibs !== undefined ? p.aliquota_ibs : prev.aliquota_ibs,
+                aliquota_cbs: p.aliquota_cbs !== undefined ? p.aliquota_cbs : prev.aliquota_cbs,
+                aliq_iss: p.aliq_iss !== undefined ? p.aliq_iss : prev.aliq_iss,
+                nbs: p.nbs !== undefined ? p.nbs : prev.nbs
+            }));
+
+            if (data.rtc?.ncmValido === true) {
+                setNcmValidation({ status: 'valid', message: 'NCM válido na base da Receita Federal (RTC)' });
+            } else if (data.rtc?.ncmValido === false) {
+                setNcmValidation({ status: 'invalid', message: 'NCM não localizado na RTC para a vigência atual' });
+            }
+
+            setIaResultado(data);
+            toast.success("Identificação Tributária preenchida automaticamente pela I.A!");
+        } catch (err) {
+            toast.error(err.response?.data?.message || "Erro ao consultar I.A tributária.");
+        } finally {
+            setPreenchendoIA(false);
+        }
     };
 
     const flatSelectStyle = { height: '50px', border: '1px solid rgba(100, 116, 139, 0.2)', borderRadius: '14px', backgroundColor: 'var(--bg-sidebar, #F4F6FA)', color: 'var(--text-secondary, #64748B)', fontSize: '14px', boxShadow: 'none' };
@@ -415,12 +496,75 @@ const ProductFiscal = ({ formData, handleChange, setFormData }) => {
                 </div>
             )}
 
-            <div className="d-flex justify-content-between align-items-center mb-3">
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <h6 className="text-uppercase fw-bold ls-1 m-0" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
                     <i className="bi bi-bank me-2"></i>Identificação Tributária (SEFAZ & Reforma Tributária)
                 </h6>
-                <RedButton className="btn-sm px-3" onClick={limparTudo}><i className="bi bi-eraser me-1"></i> Limpar Dados</RedButton>
+                <div className="d-flex align-items-center gap-2">
+                    <CtaButton
+                        type="button"
+                        className="btn-sm px-3 d-flex align-items-center gap-1"
+                        onClick={handlePreencherIA}
+                        disabled={preenchendoIA}
+                        title="Analisa o produto, o regime da empresa e a Reforma Tributária (LC 214/2025) para preencher automaticamente todos os campos fiscais"
+                    >
+                        {preenchendoIA ? (
+                            <>
+                                <Spinner animation="border" size="sm" style={{ width: '13px', height: '13px' }} />
+                                <span>Analisando I.A...</span>
+                            </>
+                        ) : (
+                            <>
+                                <Sparkles size={14} />
+                                <span>Preencher I.A</span>
+                            </>
+                        )}
+                    </CtaButton>
+                    <RedButton type="button" className="btn-sm px-3" onClick={limparTudo}>
+                        <i className="bi bi-eraser me-1"></i> Limpar Dados
+                    </RedButton>
+                </div>
             </div>
+
+            {iaResultado && (
+                <div className="mb-4 p-3 rounded-4" style={{ backgroundColor: 'rgba(16, 185, 129, 0.06)', border: '1px solid rgba(16, 185, 129, 0.28)', fontSize: '12.5px' }}>
+                    <div className="d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                <span className="fw-bold text-success d-flex align-items-center gap-1">
+                                    <Sparkles size={14} /> Classificação I.A aplicada
+                                </span>
+                                <span className={`badge ${iaResultado.confianca === 'ALTA' ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-warning-subtle text-warning border border-warning-subtle'}`}>
+                                    Confiança: {iaResultado.confianca}
+                                </span>
+                                {iaResultado.empresa?.crt && (
+                                    <span className="badge bg-light text-dark border">
+                                        {iaResultado.empresa.crt} • {iaResultado.empresa.uf}
+                                    </span>
+                                )}
+                                {iaResultado.rtc?.simulacaoOk && (
+                                    <span className="badge bg-info-subtle text-info border border-info-subtle">
+                                        ✓ Validado na RTC (Receita Federal)
+                                    </span>
+                                )}
+                            </div>
+                            {iaResultado.diagnostico_atual?.problemas?.length > 0 && (
+                                <div className="text-danger mb-1" style={{ fontSize: '11.5px' }}>
+                                    <strong>Corrigido automaticamente:</strong> {iaResultado.diagnostico_atual.problemas.join(' | ')}
+                                </div>
+                            )}
+                            {iaResultado.justificativas?.length > 0 && (
+                                <ul className="mb-0 ps-3 text-secondary" style={{ fontSize: '11.5px' }}>
+                                    {iaResultado.justificativas.map((j, idx) => <li key={idx}>{j}</li>)}
+                                </ul>
+                            )}
+                        </div>
+                        <button type="button" className="btn btn-sm border-0 text-muted p-0" onClick={() => setIaResultado(null)} title="Fechar resumo">
+                            <i className="bi bi-x-lg"></i>
+                        </button>
+                    </div>
+                </div>
+            )}
 
             <Row className="g-3 mb-4">
                 {!isServico && (
