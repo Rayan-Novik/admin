@@ -69,10 +69,14 @@ export default function ComandaDetalhe({ comandaOriginal, atualizarComandaBase, 
       const { data } = await api.post(`/comandas/${comanda.id_pedido}/imprimir-cozinha`, { reimpressao: true });
       const result = await executePrintJobs(data?.jobs || [], {
         dedupeKey: data?.jobId || data?.jobs?.[0]?.jobId,
-        allowBrowserFallback: false
+        allowBrowserFallback: false,
+        cloudAgentOnline: Boolean(data?.cloudAgentOnline)
       });
 
-      if (!result.skipped) {
+      if (result.handledByCloudService) {
+        const nomes = (data?.jobs || []).map(j => j?.impressora?.nome).filter(Boolean).join(', ');
+        toast.success(`🖨️ Reimpressão enviada ao serviço AzunImpressora${nomes ? ` (${nomes})` : ''}!`);
+      } else if (!result.skipped) {
         if (result.errors.length > 0) {
           const msg = result.errors.map(e => `${e.printerName}: ${e.message}`).join(' | ');
           toast.warning(msg);

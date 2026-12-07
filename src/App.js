@@ -3,7 +3,8 @@ import { BrowserRouter as Router, useLocation } from 'react-router-dom';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import io from 'socket.io-client';
-import { executePrintJobs } from './services/printerService';
+import api from './services/api';
+import { executePrintJobs, pairLocalPrintServiceWithCloud } from './services/printerService';
 
 // 🚀 AQUI ESTÁ A MÁGICA: Importando as rotas do novo arquivo
 import AppRoutes from './routes'; 
@@ -63,6 +64,9 @@ function App() {
     useEffect(() => {
         if (!adminInfo) return;
 
+        // Pareamento automático e silencioso do serviço Windows AzunImpressora (funciona com o navegador fechado!)
+        pairLocalPrintServiceWithCloud(api).catch(() => {});
+
         const socket = io(SOCKET_URL);
         socket.on('connect', () => console.log('🟢 Socket conectado:', socket.id));
 
@@ -98,7 +102,9 @@ function App() {
                 const dedupeKey = payload.jobId || payload.jobs[0]?.jobId || `sock-${Date.now()}`;
                 const result = await executePrintJobs(payload.jobs, {
                     dedupeKey,
-                    allowBrowserFallback: false
+                    allowBrowserFallback: false,
+                    cloudAgentOnline: Boolean(payload.cloudAgentOnline),
+                    tenantId: myTenantId
                 });
 
                 if (result.skipped) return;

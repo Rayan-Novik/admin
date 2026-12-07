@@ -14,7 +14,9 @@ import {
     Globe,
     Download,
     Play,
-    Plug
+    Plug,
+    Cloud,
+    CloudOff
 } from 'lucide-react';
 import { Spinner, Table, Form, Badge, Button, Modal, Card, Row, Col, Alert } from 'react-bootstrap';
 import { toast } from 'react-toastify';
@@ -22,6 +24,7 @@ import api from '../../services/api';
 import {
     AZUN_IMPRESSORA_DOWNLOAD_URL,
     checkLocalPrintBridges,
+    pairLocalPrintServiceWithCloud,
     listLocalPrinters,
     buildTestEscPosTicket,
     printRawEscPos,
@@ -37,17 +40,27 @@ export default function ImpressorasPanel() {
     const [categorias, setCategorias] = useState([]);
     const [loading, setLoading] = useState(true);
 
-    // Status do serviço dedicado AzunImpressora (services.msc) + Web Serial + Navegador
+    // Status do serviço dedicado AzunImpressora (services.msc) + Nuvem (site fechado) + Web Serial
     const [bridgeStatus, setBridgeStatus] = useState({
         azunImpressora: false,
         serviceName: 'AzunImpressora',
         serviceMode: null,
         serviceVersion: null,
         printersCount: null,
+        cloudConfigured: false,
+        cloudConnected: false,
+        cloudTenantId: 0,
+        cloudStoreName: '',
+        cloudLastError: '',
+        cloudPrintedCount: 0,
+        remoteAgentOnline: false,
+        remoteAgentHost: null,
+        needsUpgrade: false,
         webSerialSupported: false,
         webSerialConnected: false,
         checking: true
     });
+    const [pareandoNuvem, setPareandoNuvem] = useState(false);
 
     // Modal de criação/edição
     const [modalOpen, setModalOpen] = useState(false);
@@ -73,11 +86,57 @@ export default function ImpressorasPanel() {
     });
     const [loadingConfig, setLoadingConfig] = useState(false);
 
-    const verificarConectores = useCallback(async () => {
+    const verificarConectores = useCallback(async ({ forcePair = false } = {}) => {
         setBridgeStatus(prev => ({ ...prev, checking: true }));
+        let remoteStatus = null;
+        let needsUpgrade = false;
+
+        try {
+            // Tenta parear automaticamente o serviço AzunImpressora local com esta loja
+            const pairRes = await pairLocalPrintServiceWithCloud(api, { force: forcePair });
+            if (pairRes?.reason === 'upgrade_required') {
+                needsUpgrade = true;
+            }
+            if (pairRes?.creds) {
+                remoteStatus = pairRes.creds;
+            }
+        } catch (_) {}
+
+        if (!remoteStatus) {
+            try {
+                const { data } = await api.get('/impressoras/agente/credenciais');
+                remoteStatus = data;
+            } catch (_) {}
+        }
+
         const st = await checkLocalPrintBridges();
-        setBridgeStatus({ ...st, checking: false });
+        setBridgeStatus({
+            ...st,
+            remoteAgentOnline: Boolean(remoteStatus?.agent_online),
+            remoteAgentHost: remoteStatus?.agent_host || null,
+            needsUpgrade,
+            checking: false
+        });
     }, []);
+
+    const handleParearNuvem = async () => {
+        try {
+            setPareandoNuvem(true);
+            const res = await pairLocalPrintServiceWithCloud(api, { force: true });
+            if (res.ok) {
+                toast.success('AzunImpressora conectado à nuvem! Agora imprime mesmo com o navegador fechado.');
+            } else if (res.reason === 'upgrade_required') {
+                toast.warning('Baixe e execute o AzunImpressora.exe v2.0 para ativar a impressão com o site fechado.');
+            } else if (res.reason === 'service_offline') {
+                toast.warning('Instale e inicie o AzunImpressora.exe neste computador primeiro.');
+            } else {
+                toast.error(res.error || 'Não foi possível parear o serviço com a loja.');
+            }
+            await verificarConectores();
+        } finally {
+            setPareandoNuvem(false);
+        }
+    };
 
     const carregarDados = async () => {
         try {
@@ -337,12 +396,32 @@ export default function ImpressorasPanel() {
                                     )}
                                     <div>
                                         <span className="fw-bold small d-block lh-1">
-                                            Serviço Windows: {bridgeStatus.serviceName || 'AzunImpressora'} (services.msc)
+                                            Serviço Windows: {bridgeStatus.serviceName || 'AzunImpressora'} {bridgeStatus.serviceVersion ? `v${bridgeStatus.serviceVersion}` : ''} (services.msc)
                                         </span>
-                                        <small className={bridgeStatus.azunImpressora ? 'text-success fw-semibold' : 'text-muted'} style={{ fontSize: '11px' }}>
+                                        <small className={bridgeStatus.azunImpressora ? 'text-success fw-semibold d-block mt-1' : 'text-muted d-block mt-1'} style={{ fontSize: '11px' }}>
                                             {bridgeStatus.azunImpressora
                                                 ? `Ativo em 127.0.0.1:18457${bridgeStatus.printersCount !== null ? ` • ${bridgeStatus.printersCount} impressora(s) no Windows` : ''} — USB RAW + Rede TCP 9100`
                                                 : 'Não instalado/iniciado neste PC — baixe o AzunImpressora.exe e dê 2 cliques para registrar no services.msc'}
+                                        </small>
+                                        <small className="d-flex align-items-center gap-1 mt-1" style={{ fontSize: '11px' }}>
+                                            {bridgeStatus.cloudConnected ? (
+                                                <span className="text-success fw-bold d-inline-flex align-items-center gap-1">
+                                                    <Cloud size={13} /> Nuvem conectada ({bridgeStatus.cloudStoreName || `Loja #${bridgeStatus.cloudTenantId}`}) — imprime do app Comanda MESMO com o navegador fechado!
+                                                    {bridgeStatus.cloudPrintedCount > 0 ? ` (${bridgeStatus.cloudPrintedCount} impresso(s))` : ''}
+                                                </span>
+                                            ) : bridgeStatus.remoteAgentOnline ? (
+                                                <span className="text-success fw-semibold d-inline-flex align-items-center gap-1">
+                                                    <Cloud size={13} /> Serviço em nuvem ativo no PC "{bridgeStatus.remoteAgentHost || 'Caixa'}" — pronto para imprimir do app Comanda com o site fechado!
+                                                </span>
+                                            ) : bridgeStatus.needsUpgrade ? (
+                                                <span className="text-warning fw-bold d-inline-flex align-items-center gap-1">
+                                                    <CloudOff size={13} /> Versão antiga instalada — clique em "Atualizar AzunImpressora.exe" para imprimir com o site fechado.
+                                                </span>
+                                            ) : (
+                                                <span className="text-secondary d-inline-flex align-items-center gap-1">
+                                                    <CloudOff size={13} /> {bridgeStatus.cloudLastError ? `Nuvem: ${bridgeStatus.cloudLastError}` : 'Modo segundo plano (site fechado) aguardando pareamento com o PC da loja.'}
+                                                </span>
+                                            )}
                                         </small>
                                     </div>
                                 </div>
@@ -352,11 +431,24 @@ export default function ImpressorasPanel() {
                                 <a
                                     href={AZUN_IMPRESSORA_DOWNLOAD_URL}
                                     download="AzunImpressora.exe"
-                                    className={`btn btn-sm ${bridgeStatus.azunImpressora ? 'btn-outline-secondary' : 'btn-primary'} d-flex align-items-center gap-1 fw-bold`}
-                                    title="Baixe e execute 1 vez para instalar automaticamente o serviço AzunImpressora no services.msc"
+                                    className={`btn btn-sm ${(!bridgeStatus.azunImpressora || bridgeStatus.needsUpgrade) ? 'btn-primary' : 'btn-outline-secondary'} d-flex align-items-center gap-1 fw-bold`}
+                                    title="Baixe e execute 1 vez para instalar/atualizar o serviço AzunImpressora v2.0 no services.msc"
                                 >
-                                    <Download size={14} /> {bridgeStatus.azunImpressora ? 'Reinstalar AzunImpressora.exe' : 'Baixar AzunImpressora.exe'}
+                                    <Download size={14} /> {bridgeStatus.needsUpgrade ? 'Atualizar AzunImpressora.exe' : bridgeStatus.azunImpressora ? 'Reinstalar AzunImpressora.exe' : 'Baixar AzunImpressora.exe'}
                                 </a>
+                                {bridgeStatus.azunImpressora && !bridgeStatus.needsUpgrade && !bridgeStatus.cloudConnected && (
+                                    <Button
+                                        size="sm"
+                                        variant="success"
+                                        onClick={handleParearNuvem}
+                                        disabled={pareandoNuvem}
+                                        className="d-flex align-items-center gap-1 fw-bold"
+                                        title="Vincula este computador à loja para imprimir mesmo com o navegador fechado"
+                                    >
+                                        {pareandoNuvem ? <Spinner size="sm" animation="border" /> : <Cloud size={14} />}
+                                        Conectar Nuvem
+                                    </Button>
+                                )}
                                 {bridgeStatus.webSerialSupported && (
                                     <Button
                                         size="sm"

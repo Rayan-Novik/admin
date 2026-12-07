@@ -210,9 +210,12 @@ const OrderDetailPage = () => {
             const { data } = await api.post(`/pedidos/${orderId}/imprimir-termica`);
             const result = await executePrintJobs(data?.jobs || [], {
                 dedupeKey: data?.jobId || data?.jobs?.[0]?.jobId,
-                allowBrowserFallback: false
+                allowBrowserFallback: false,
+                cloudAgentOnline: Boolean(data?.cloudAgentOnline)
             });
-            if (!result.skipped && result.errors.length > 0) {
+            if (result.handledByCloudService) {
+                toast.success("🖨️ Cupom enviado ao serviço AzunImpressora (segundo plano)!");
+            } else if (!result.skipped && result.errors.length > 0) {
                 const msg = result.errors.map(e => `${e.printerName}: ${e.message}`).join(' | ');
                 toast.warning(msg);
             } else if (!result.skipped && result.printed.length > 0) {

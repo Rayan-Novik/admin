@@ -41,8 +41,15 @@ export default function ComandasPage() {
 
     const result = await executePrintJobs(jobs, {
       dedupeKey: data?.jobId || jobs[0]?.jobId,
-      allowBrowserFallback: false
+      allowBrowserFallback: false,
+      cloudAgentOnline: Boolean(data?.cloudAgentOnline)
     });
+
+    if (result.handledByCloudService) {
+      const nomes = jobs.map(j => j?.impressora?.nome).filter(Boolean).join(', ');
+      toast.info(`🖨️ Enviado ao serviço AzunImpressora${nomes ? ` (${nomes})` : ''}`, { autoClose: 3500 });
+      return;
+    }
 
     if (result.skipped) return;
 

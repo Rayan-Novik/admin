@@ -106,7 +106,14 @@ export async function resolveActivePrintService() {
             mode: primary.data?.mode || 'windows-service',
             version: primary.data?.version || '1.0.0',
             baseUrl: AZUN_IMPRESSORA_URL,
-            printersCount: primary.data?.printers_count ?? null
+            printersCount: primary.data?.printers_count ?? null,
+            cloudConfigured: Boolean(primary.data?.cloud_configured),
+            cloudConnected: Boolean(primary.data?.cloud_connected),
+            cloudTenantId: primary.data?.cloud_tenant_id || 0,
+            cloudStoreName: primary.data?.cloud_store_name || '',
+            cloudLastPoll: primary.data?.cloud_last_poll || '',
+            cloudLastError: primary.data?.cloud_last_error || '',
+            cloudPrintedCount: primary.data?.cloud_printed_count || 0
         };
     }
     const fallback = await probeBridge(AZUN_SERVICE_FALLBACK_URL);
@@ -117,7 +124,14 @@ export async function resolveActivePrintService() {
             mode: 'windows-service',
             version: fallback.data?.version || '1.0.0',
             baseUrl: AZUN_SERVICE_FALLBACK_URL,
-            printersCount: null
+            printersCount: null,
+            cloudConfigured: false,
+            cloudConnected: false,
+            cloudTenantId: 0,
+            cloudStoreName: '',
+            cloudLastPoll: '',
+            cloudLastError: '',
+            cloudPrintedCount: 0
         };
     }
     return {
@@ -126,7 +140,14 @@ export async function resolveActivePrintService() {
         mode: null,
         version: null,
         baseUrl: AZUN_IMPRESSORA_URL,
-        printersCount: null
+        printersCount: null,
+        cloudConfigured: false,
+        cloudConnected: false,
+        cloudTenantId: 0,
+        cloudStoreName: '',
+        cloudLastPoll: '',
+        cloudLastError: '',
+        cloudPrintedCount: 0
     };
 }
 
@@ -139,9 +160,63 @@ export async function checkLocalPrintBridges() {
         serviceVersion: svc.version,
         serviceUrl: svc.baseUrl,
         printersCount: svc.printersCount,
+        cloudConfigured: svc.cloudConfigured,
+        cloudConnected: svc.cloudConnected,
+        cloudTenantId: svc.cloudTenantId,
+        cloudStoreName: svc.cloudStoreName,
+        cloudLastPoll: svc.cloudLastPoll,
+        cloudLastError: svc.cloudLastError,
+        cloudPrintedCount: svc.cloudPrintedCount,
         webSerialSupported: isWebSerialSupported(),
         webSerialConnected: hasConnectedWebSerial()
     };
+}
+
+/**
+ * Pareia automaticamente o serviço local AzunImpressora (services.msc) com a nuvem da loja logada,
+ * permitindo imprimir pedidos da comanda/cozinha/delivery MESMO COM O NAVEGADOR FECHADO.
+ */
+export async function pairLocalPrintServiceWithCloud(apiClient, { force = false } = {}) {
+    const svc = await resolveActivePrintService();
+    if (!svc.online || svc.baseUrl !== AZUN_IMPRESSORA_URL) {
+        return { ok: false, reason: 'service_offline', svc };
+    }
+
+    const { data: creds } = await apiClient.get('/impressoras/agente/credenciais');
+    if (!creds?.ok || !creds?.token || !creds?.id_tenant) {
+        return { ok: false, reason: 'credentials_unavailable', svc };
+    }
+
+    const alreadyPairedThisTenant =
+        svc.cloudConfigured &&
+        svc.cloudConnected &&
+        Number(svc.cloudTenantId) === Number(creds.id_tenant);
+
+    if (alreadyPairedThisTenant && !force) {
+        return { ok: true, alreadyPaired: true, creds, svc };
+    }
+
+    const res = await fetch(`${AZUN_IMPRESSORA_URL}/api/cloud/configure`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            api_url: creds.api_url,
+            id_tenant: creds.id_tenant,
+            token: creds.token,
+            store_name: creds.store_name
+        })
+    });
+
+    if (res.status === 404) {
+        return { ok: false, reason: 'upgrade_required', creds, svc };
+    }
+
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.ok) {
+        return { ok: false, reason: 'configure_failed', error: json.error || `HTTP ${res.status}`, creds, svc };
+    }
+
+    return { ok: true, pairedNow: true, creds, status: json };
 }
 
 /**
@@ -490,13 +565,31 @@ export function formatPrintJobToEscPos(job) {
  * com deduplicação automática contra disparos duplicados (Socket.IO + HTTP / múltiplas abas).
  */
 export async function executePrintJobs(jobs, options = {}) {
-    const { dedupeKey = null, allowBrowserFallback = false } = options;
+    const {
+        dedupeKey = null,
+        allowBrowserFallback = false,
+        cloudAgentOnline = false,
+        tenantId = null
+    } = options;
     if (!Array.isArray(jobs) || jobs.length === 0) {
-        return { printed: [], skipped: false, errors: [] };
+        return { printed: [], skipped: false, handledByCloudService: false, errors: [] };
+    }
+
+    // Se o serviço Windows AzunImpressora já está pareado e conectado à fila em nuvem desta loja,
+    // ele puxa e imprime automaticamente em segundo plano (evita impressão duplicada pelo navegador!)
+    if (cloudAgentOnline) {
+        if (dedupeKey) claimPrintJobDedupe(dedupeKey);
+        return { printed: [], skipped: true, handledByCloudService: true, errors: [] };
+    }
+
+    const svc = await resolveActivePrintService();
+    if (svc.online && svc.cloudConnected && (!tenantId || Number(svc.cloudTenantId) === Number(tenantId))) {
+        if (dedupeKey) claimPrintJobDedupe(dedupeKey);
+        return { printed: [], skipped: true, handledByCloudService: true, errors: [] };
     }
 
     if (dedupeKey && !claimPrintJobDedupe(dedupeKey)) {
-        return { printed: [], skipped: true, errors: [] };
+        return { printed: [], skipped: true, handledByCloudService: false, errors: [] };
     }
 
     const printed = [];
@@ -522,5 +615,5 @@ export async function executePrintJobs(jobs, options = {}) {
         }
     }
 
-    return { printed, skipped: false, errors };
+    return { printed, skipped: false, handledByCloudService: false, errors };
 }
