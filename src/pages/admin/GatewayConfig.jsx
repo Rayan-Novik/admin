@@ -6,6 +6,7 @@ import { toast } from 'react-toastify';
 // Importando os novos sub-componentes que criamos
 import GatewayCredentials from '../../components/modules/GatewayManager/GatewayCredentials';
 import PaymentRouting from '../../components/modules/GatewayManager/PaymentRouting';
+import SmartPosPointSection from '../../components/modules/GatewayManager/SmartPosPointSection';
 
 // Imports dos Modais de Pagamento
 import MercadoPagoModal from '../../components/modules/integrations/MercadoPagoModal';
@@ -174,6 +175,9 @@ const GatewayConfig = () => {
                 onApplyGlobal={handleApplyGlobal}
                 onOpenModal={openConfigModal}
             />
+
+            {/* SEÇÃO 4: Smart POS & Maquininhas Mercado Pago Point (via AzunService) */}
+            <SmartPosPointSection isMercadoPagoConfigured={keyStatus.MERCADOPAGO} />
 
             {/* Modais de Configuração */}
             <MercadoPagoModal show={showMP} onHide={() => setShowMP(false)} isConfigured={keyStatus.MERCADOPAGO} onUpdateSuccess={handleSuccess} />
