@@ -33,7 +33,7 @@ export default function ComandasPage() {
   }, []);
 
   // ==========================================================
-  // 🖨️ MOTOR DE IMPRESSÃO (AZUNSERVICE OU QZ TRAY CORRIGIDO)
+  // 🖨️ MOTOR DE IMPRESSÃO (AZUNIMPRESSORA — SEM QZ TRAY)
   // ==========================================================
   const executarImpressaoQZ = async (printJobs) => {
     if (!printJobs || printJobs.length === 0) return;
@@ -76,7 +76,7 @@ export default function ComandasPage() {
       }
     } catch (err) {
       console.error("Erro na impressão:", err);
-      toast.warning(err?.message || "Falha ao enviar para a impressora. Verifique o Agente Azun ou o driver da impressora.");
+      toast.warning(err?.message || "Falha ao enviar para a impressora. Verifique se o serviço AzunImpressora está ativo.");
     }
   };
 

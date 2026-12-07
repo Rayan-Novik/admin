@@ -20,7 +20,7 @@ import { Spinner, Table, Form, Badge, Button, Modal, Card, Row, Col, Alert } fro
 import { toast } from 'react-toastify';
 import api from '../../services/api';
 import {
-    AZUN_SERVICE_DOWNLOAD_URL,
+    AZUN_IMPRESSORA_DOWNLOAD_URL,
     checkLocalPrintBridges,
     listLocalPrinters,
     buildTestEscPosTicket,
@@ -37,9 +37,13 @@ export default function ImpressorasPanel() {
     const [categorias, setCategorias] = useState([]);
     const [loading, setLoading] = useState(true);
 
-    // Status dos motores SEM QZ Tray (AzunService Local + Web Serial USB + Navegador)
+    // Status do serviço dedicado AzunImpressora (services.msc) + Web Serial + Navegador
     const [bridgeStatus, setBridgeStatus] = useState({
-        azunService: false,
+        azunImpressora: false,
+        serviceName: 'AzunImpressora',
+        serviceMode: null,
+        serviceVersion: null,
+        printersCount: null,
         webSerialSupported: false,
         webSerialConnected: false,
         checking: true
@@ -320,63 +324,48 @@ export default function ImpressorasPanel() {
             <div className="p-4">
                 {abaAtiva === 'maquinas' && (
                     <>
-                        {/* Painel de Motores de Impressão — 100% SEM QZ TRAY */}
+                        {/* Painel do Serviço Dedicado AzunImpressora (services.msc) — 100% SEM QZ TRAY */}
                         <div className="p-3 rounded-4 border bg-light mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
                             <div className="d-flex flex-wrap align-items-center gap-3">
                                 <div className="d-flex align-items-center gap-2">
                                     {bridgeStatus.checking ? (
                                         <Spinner size="sm" animation="border" variant="primary" />
-                                    ) : bridgeStatus.azunService ? (
-                                        <CheckCircle2 size={18} className="text-success" />
+                                    ) : bridgeStatus.azunImpressora ? (
+                                        <CheckCircle2 size={20} className="text-success" />
                                     ) : (
-                                        <XCircle size={18} className="text-secondary" />
+                                        <XCircle size={20} className="text-danger" />
                                     )}
                                     <div>
-                                        <span className="fw-bold small d-block lh-1">Agente Azun (Silencioso USB + Rede)</span>
-                                        <small className={bridgeStatus.azunService ? 'text-success fw-semibold' : 'text-muted'} style={{ fontSize: '11px' }}>
-                                            {bridgeStatus.azunService
-                                                ? 'Conectado — impressão direta sem QZ Tray'
-                                                : 'Opcional (para imprimir silencioso em USB e IP 9100)'}
-                                        </small>
-                                    </div>
-                                </div>
-
-                                <div className="vr d-none d-md-block" />
-
-                                <div className="d-flex align-items-center gap-2">
-                                    <CheckCircle2 size={18} className={bridgeStatus.webSerialConnected ? 'text-success' : 'text-primary'} />
-                                    <div>
-                                        <span className="fw-bold small d-block lh-1">Impressão Direta no Navegador</span>
-                                        <small className="text-success fw-semibold" style={{ fontSize: '11px' }}>
-                                            {bridgeStatus.webSerialConnected
-                                                ? 'USB Web Serial conectado + Driver Windows ativo'
-                                                : 'Pronto (Driver Windows 80mm/58mm — 0 instalação)'}
+                                        <span className="fw-bold small d-block lh-1">
+                                            Serviço Windows: {bridgeStatus.serviceName || 'AzunImpressora'} (services.msc)
+                                        </span>
+                                        <small className={bridgeStatus.azunImpressora ? 'text-success fw-semibold' : 'text-muted'} style={{ fontSize: '11px' }}>
+                                            {bridgeStatus.azunImpressora
+                                                ? `Ativo em 127.0.0.1:18457${bridgeStatus.printersCount !== null ? ` • ${bridgeStatus.printersCount} impressora(s) no Windows` : ''} — USB RAW + Rede TCP 9100`
+                                                : 'Não instalado/iniciado neste PC — baixe o AzunImpressora.exe e dê 2 cliques para registrar no services.msc'}
                                         </small>
                                     </div>
                                 </div>
                             </div>
 
                             <div className="d-flex flex-wrap align-items-center gap-2">
-                                {!bridgeStatus.azunService && !bridgeStatus.checking && (
-                                    <a
-                                        href={AZUN_SERVICE_DOWNLOAD_URL}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="btn btn-sm btn-dark d-flex align-items-center gap-1 fw-semibold"
-                                        title="Baixe e execute o AzunService.exe para impressão silenciosa em USB e Rede (sem QZ Tray e sem Java)"
-                                    >
-                                        <Download size={14} /> Baixar Agente Azun
-                                    </a>
-                                )}
+                                <a
+                                    href={AZUN_IMPRESSORA_DOWNLOAD_URL}
+                                    download="AzunImpressora.exe"
+                                    className={`btn btn-sm ${bridgeStatus.azunImpressora ? 'btn-outline-secondary' : 'btn-primary'} d-flex align-items-center gap-1 fw-bold`}
+                                    title="Baixe e execute 1 vez para instalar automaticamente o serviço AzunImpressora no services.msc"
+                                >
+                                    <Download size={14} /> {bridgeStatus.azunImpressora ? 'Reinstalar AzunImpressora.exe' : 'Baixar AzunImpressora.exe'}
+                                </a>
                                 {bridgeStatus.webSerialSupported && (
                                     <Button
                                         size="sm"
                                         variant={bridgeStatus.webSerialConnected ? 'success' : 'outline-dark'}
                                         onClick={handleConectarWebSerial}
                                         className="d-flex align-items-center gap-1 fw-semibold"
-                                        title="Conecta direto em impressora térmica USB (porta COM) pelo Chrome/Edge sem instalar nenhum programa"
+                                        title="Conecta direto em impressora térmica USB (porta COM) pelo Chrome/Edge"
                                     >
-                                        <Plug size={14} /> {bridgeStatus.webSerialConnected ? 'USB Direto Ativo' : 'Conectar USB Direto'}
+                                        <Plug size={14} /> {bridgeStatus.webSerialConnected ? 'USB Direto Ativo' : 'USB Direto'}
                                     </Button>
                                 )}
                                 <Button
@@ -672,7 +661,7 @@ export default function ImpressorasPanel() {
                                         <option value="">
                                             {localPrinters.length > 0
                                                 ? 'Selecione uma impressora detectada...'
-                                                : 'Clique em Buscar (com Agente Azun ativo)'}
+                                                : 'Clique em Buscar (com serviço AzunImpressora ativo)'}
                                         </option>
                                         {localPrinters.map(p => <option key={p} value={p}>{p}</option>)}
                                     </Form.Select>
