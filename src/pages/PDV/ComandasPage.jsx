@@ -76,7 +76,7 @@ export default function ComandasPage() {
       }
     } catch (err) {
       console.error("Erro na impressão:", err);
-      toast.warning(err?.message || "Falha ao enviar para a impressora. Verifique o AzunService ou QZ Tray.");
+      toast.warning(err?.message || "Falha ao enviar para a impressora. Verifique o Agente Azun ou o driver da impressora.");
     }
   };
 

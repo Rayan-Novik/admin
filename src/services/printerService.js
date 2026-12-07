@@ -1,29 +1,17 @@
-import qz from 'qz-tray';
-
-const AZUN_SERVICE_URL = 'http://127.0.0.1:18456';
-let qzSecurityConfigured = false;
-
 /**
- * Configura promessas de segurança do QZ Tray 2.x (modo unsigned/interativo)
- * para evitar rejeição silenciosa ou travamento no connect()/print().
+ * Motor de Impressão Térmica 100% SEM QZ Tray (USB + Rede TCP/IP + Navegador)
+ *
+ * Ordem de prioridade automática:
+ * 1. AzunService Local (http://127.0.0.1:18456) — Nativo Windows (Spooler USB RAW + Rede TCP 9100), zero Java, zero QZ Tray.
+ * 2. Web Serial API (Chrome/Edge) — Conexão USB COM direta pelo navegador sem instalar nada.
+ * 3. Impressão Térmica Direta do Navegador (@page 80mm/58mm) — Funciona em 100% das impressoras USB/Rede instaladas no Windows sem instalar nada.
  */
-function ensureQzSecurity() {
-    if (qzSecurityConfigured) return;
-    try {
-        qz.security.setCertificatePromise((resolve) => {
-            resolve();
-        });
-        qz.security.setSignatureAlgorithm('SHA512');
-        qz.security.setSignaturePromise(() => (resolve) => {
-            resolve();
-        });
-        qzSecurityConfigured = true;
-    } catch (_) {}
-}
 
-/**
- * Remove acentos/caracteres não-ASCII para impressão ESC/POS 100% limpa em qualquer térmica.
- */
+export const AZUN_SERVICE_URL = 'http://127.0.0.1:18456';
+export const AZUN_SERVICE_DOWNLOAD_URL = 'https://backcore.azun.com.br/downloads/AzunService.exe';
+
+let activeSerialPort = null;
+
 export function sanitizeThermalText(str) {
     return String(str || '')
         .normalize('NFD')
@@ -31,9 +19,6 @@ export function sanitizeThermalText(str) {
         .replace(/[^\x09\x0A\x0D\x20-\x7E]/g, '');
 }
 
-/**
- * Separa host e porta de um endereço de rede ("192.168.1.110" ou "192.168.1.110:9100").
- */
 export function parseNetworkTarget(rawAddress) {
     const clean = String(rawAddress || '').trim().replace(/^raw:\/\//i, '');
     if (!clean) return { host: '', port: 9100 };
@@ -46,8 +31,56 @@ export function parseNetworkTarget(rawAddress) {
     };
 }
 
+export function isWebSerialSupported() {
+    return typeof navigator !== 'undefined' && 'serial' in navigator;
+}
+
+export function hasConnectedWebSerial() {
+    return Boolean(activeSerialPort);
+}
+
 /**
- * Verifica se o AzunService local (http://127.0.0.1:18456) está ativo nesta máquina.
+ * Conecta em uma impressora térmica USB via porta COM virtual (Web Serial API — Chrome/Edge, 0 instalação).
+ */
+export async function connectWebSerialPrinter(baudRate = 9600) {
+    if (!isWebSerialSupported()) {
+        throw new Error('Seu navegador não suporta Web Serial. Use Google Chrome ou Microsoft Edge no computador.');
+    }
+    const port = await navigator.serial.requestPort();
+    if (!port.readable && !port.writable) {
+        await port.open({ baudRate });
+    }
+    activeSerialPort = port;
+    return port;
+}
+
+export async function disconnectWebSerialPrinter() {
+    if (activeSerialPort) {
+        try {
+            await activeSerialPort.close();
+        } catch (_) {}
+        activeSerialPort = null;
+    }
+}
+
+async function writeToWebSerial(escPosString) {
+    if (!activeSerialPort || !activeSerialPort.writable) {
+        throw new Error('Nenhuma impressora USB Web Serial conectada.');
+    }
+    const writer = activeSerialPort.writable.getWriter();
+    try {
+        const bytes = new Uint8Array(escPosString.length);
+        for (let i = 0; i < escPosString.length; i++) {
+            bytes[i] = escPosString.charCodeAt(i) & 0xff;
+        }
+        await writer.write(bytes);
+    } finally {
+        writer.releaseLock();
+    }
+}
+
+/**
+ * Verifica se o Agente Azun Local (AzunService.exe em http://127.0.0.1:18456) está ativo.
  */
 export async function checkAzunServiceStatus() {
     const ctrl = new AbortController();
@@ -65,69 +98,41 @@ export async function checkAzunServiceStatus() {
 }
 
 /**
- * Conecta no QZ Tray local com timeout seguro e mensagens de erro legíveis.
- */
-export async function connectQzTray() {
-    ensureQzSecurity();
-    if (qz.websocket.isActive()) return true;
-    try {
-        await qz.websocket.connect({ retries: 1, delay: 0.5 });
-        return true;
-    } catch (err) {
-        const msg = err?.message || String(err || '');
-        if (/unable to establish|connection refused|closed|failed/i.test(msg)) {
-            throw new Error('QZ Tray não está aberto nesta máquina. Abra o QZ Tray (ícone na bandeja do Windows) ou instale o AzunService.');
-        }
-        throw new Error(msg || 'Falha ao conectar no QZ Tray.');
-    }
-}
-
-/**
- * Verifica status dos dois conectores locais (AzunService + QZ Tray).
+ * Retorna status dos motores nativos (sem QZ Tray).
  */
 export async function checkLocalPrintBridges() {
-    const [azunRes, qzOnline] = await Promise.all([
-        checkAzunServiceStatus(),
-        (async () => {
-            try {
-                await connectQzTray();
-                return true;
-            } catch (_) {
-                return false;
-            }
-        })()
-    ]);
+    const azunRes = await checkAzunServiceStatus();
     return {
         azunService: Boolean(azunRes.online),
-        qzTray: Boolean(qzOnline)
+        webSerialSupported: isWebSerialSupported(),
+        webSerialConnected: hasConnectedWebSerial()
     };
 }
 
 /**
- * Lista impressoras instaladas no Windows (tenta AzunService primeiro; fallback QZ Tray).
+ * Lista impressoras instaladas no Windows usando o Agente Azun Local (sem QZ Tray!).
  */
 export async function listLocalPrinters() {
-    // 1. Tenta via AzunService Local (nativo Windows Spooler, sem Java/QZ Tray)
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 2500);
     try {
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 2500);
         const res = await fetch(`${AZUN_SERVICE_URL}/api/printer/list`, { signal: ctrl.signal });
         clearTimeout(timer);
-        if (res.ok) {
-            const json = await res.json();
-            if (json?.ok && Array.isArray(json.printers)) {
-                return { engine: 'AzunService', printers: json.printers };
-            }
+        if (!res.ok) {
+            throw new Error(`AzunService respondeu HTTP ${res.status}. Atualize o AzunService.exe para a versão mais recente.`);
         }
-    } catch (_) {}
-
-    // 2. Fallback: QZ Tray 2.x
-    await connectQzTray();
-    const list = await qz.printers.find();
-    return {
-        engine: 'QZ Tray',
-        printers: Array.isArray(list) ? list : (list ? [list] : [])
-    };
+        const json = await res.json();
+        if (json?.ok && Array.isArray(json.printers)) {
+            return { engine: 'AzunService', printers: json.printers };
+        }
+        throw new Error('Resposta inesperada do AzunService.');
+    } catch (err) {
+        clearTimeout(timer);
+        throw new Error(
+            'Agente Azun Local (AzunService) não detectado nesta máquina. ' +
+            'Você pode baixar e abrir o AzunService.exe (botão no topo), conectar via USB Direto (Navegador) ou digitar o nome da impressora manualmente.'
+        );
+    }
 }
 
 function stringToBase64Bytes(str) {
@@ -139,114 +144,64 @@ function stringToBase64Bytes(str) {
 }
 
 /**
- * Monta um cupom de teste ESC/POS limpo (80mm = 48 cols, 58mm = 32 cols).
+ * Remove sequências binárias ESC/POS para exibir texto limpo na impressão térmica do navegador.
+ */
+function stripEscPosToPlain(str) {
+    return String(str || '')
+        .replace(/\x1B\x70[\s\S]{3}/g, '')
+        .replace(/\x1B\x40/g, '')
+        .replace(/\x1B[\x21-\x7E][\s\S]?/g, '')
+        .replace(/\x1D\x56[\s\S]{1,2}/g, '')
+        .replace(/\x1D[\x21-\x7E][\s\S]?/g, '')
+        .trim();
+}
+
+/**
+ * Monta cupom de teste ESC/POS (80mm = 48 col, 58mm = 32 col).
  */
 export function buildTestEscPosTicket(imp) {
-    const cols = Number(imp.largura_papel) === 58 ? 32 : 48;
+    const cols = Number(imp?.largura_papel) === 58 ? 32 : 48;
     const sep = '-'.repeat(cols) + '\n';
-    const destino = imp.tipo_conexao === 'REDE'
+    const isRede = String(imp?.tipo_conexao || '').toUpperCase() === 'REDE';
+    const destino = isRede
         ? (() => {
             const { host, port } = parseNetworkTarget(imp.endereco_ip);
             return `${host}:${port}`;
         })()
-        : String(imp.endereco_ip || '');
+        : String(imp?.endereco_ip || 'Impressora Local');
 
     return [
-        '\x1B\x40',                 // ESC @ Inicializa
-        '\x1B\x61\x01',             // Centralizar
-        '\x1B\x45\x01',             // Negrito
+        '\x1B\x40',
+        '\x1B\x61\x01',
+        '\x1B\x45\x01',
         'AZUN WEB - TESTE IMPRESSORA\n',
         '\x1B\x45\x00',
         sep,
-        '\x1B\x61\x00',             // Esquerda
-        `Nome...: ${sanitizeThermalText(imp.nome)}\n`,
-        `Conexao: ${sanitizeThermalText(imp.tipo_conexao)}\n`,
+        '\x1B\x61\x00',
+        `Nome...: ${sanitizeThermalText(imp?.nome || 'Termica')}\n`,
+        `Conexao: ${sanitizeThermalText(imp?.tipo_conexao || 'USB')}\n`,
         `Destino: ${sanitizeThermalText(destino)}\n`,
         `Papel..: ${cols === 32 ? '58mm (32 col)' : '80mm (48 col)'}\n`,
         `Data...: ${new Date().toLocaleString('pt-BR')}\n`,
         sep,
         '\x1B\x61\x01',
         '\x1B\x45\x01IMPRESSAO TERMICA OK!\x1B\x45\x00\n\n\n\n',
-        '\x1D\x56\x41\x03'          // Corte parcial guilhotina
+        '\x1D\x56\x41\x03'
     ].join('');
 }
 
 /**
- * Envia ESC/POS bruto para uma impressora USB ou REDE (TCP 9100).
- * Tenta AzunService local primeiro (se ativo); senão usa QZ Tray 2.x corrigido!
+ * Impressão térmica formatada direto pelo Navegador (80mm / 58mm — 0 instalação, funciona com qualquer driver Windows USB/Rede).
  */
-export async function printRawEscPos(imp, escPosString) {
-    if (!imp) throw new Error('Dados da impressora não informados.');
-    const tipo = String(imp.tipo_conexao || 'REDE').toUpperCase();
-    const rawAddr = String(imp.endereco_ip || '').trim();
-    if (!rawAddr) {
-        throw new Error(tipo === 'REDE' ? 'Informe o IP da impressora de rede.' : 'Selecione ou informe o nome da impressora USB.');
-    }
-
-    const { host, port } = parseNetworkTarget(rawAddr);
-
-    // 1. Tenta via AzunService Local (http://127.0.0.1:18456/api/printer/print)
-    const azun = await checkAzunServiceStatus();
-    if (azun.online) {
-        const res = await fetch(`${AZUN_SERVICE_URL}/api/printer/print`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                tipo_conexao: tipo,
-                destino: tipo === 'REDE' ? host : rawAddr,
-                porta: port,
-                raw_base64: stringToBase64Bytes(escPosString)
-            })
-        });
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok || !json.ok) {
-            throw new Error(json.error || `Falha ao imprimir via AzunService (HTTP ${res.status}).`);
-        }
-        return { engine: 'AzunService', target: tipo === 'REDE' ? `${host}:${port}` : rawAddr };
-    }
-
-    // 2. Envia via QZ Tray 2.x (CORRIGIDO: objeto { host, port } para REDE e nome do spooler para USB!)
-    await connectQzTray();
-    let config;
-    let targetLabel;
-
-    if (tipo === 'REDE') {
-        if (!host) throw new Error('Endereço IP inválido para impressora de rede.');
-        // ✅ API OFICIAL QZ Tray 2.x para TCP/IP Raw Socket (substitui o antigo raw://ip:9100 que falhava!)
-        config = qz.configs.create({ host, port });
-        targetLabel = `${host}:${port}`;
-    } else {
-        config = qz.configs.create(rawAddr, { encoding: 'CP850' });
-        targetLabel = rawAddr;
-    }
-
-    try {
-        await qz.print(config, [{ type: 'raw', format: 'plain', data: escPosString }]);
-        return { engine: 'QZ Tray', target: targetLabel };
-    } catch (err) {
-        const msg = err?.message || String(err || '');
-        if (/cannot find printer|not found/i.test(msg)) {
-            throw new Error(`Impressora "${targetLabel}" não encontrada no Windows. Clique em "Buscar" para selecionar o nome exato.`);
-        }
-        if (/timed out|refused|connect|host|unreachable/i.test(msg)) {
-            throw new Error(`Não foi possível conectar na impressora de rede ${targetLabel}. Verifique o IP, a porta ${port} e se o PC está na mesma rede.`);
-        }
-        if (/rejected|denied|canceled|trust/i.test(msg)) {
-            throw new Error('Permissão negada no QZ Tray. Clique em "Allow / Permitir" na janela do QZ Tray.');
-        }
-        throw new Error(`QZ Tray: ${msg || 'falha desconhecida ao imprimir.'}`);
-    }
-}
-
-/**
- * Fallback instantâneo via janela de impressão térmica do navegador (80mm / 58mm)
- * para testar ou imprimir mesmo sem QZ Tray nem AzunService instalados.
- */
-export function printThermalViaBrowser(imp, linesOrTitle) {
+export function printThermalViaBrowser(imp, rawOrLines) {
     const widthMm = Number(imp?.largura_papel) === 58 ? 58 : 80;
-    const contentText = Array.isArray(linesOrTitle)
-        ? linesOrTitle.join('\n')
-        : (linesOrTitle || [
+    let contentText = '';
+    if (Array.isArray(rawOrLines)) {
+        contentText = rawOrLines.join('\n');
+    } else if (typeof rawOrLines === 'string' && rawOrLines.trim()) {
+        contentText = stripEscPosToPlain(rawOrLines);
+    } else {
+        contentText = [
             'AZUN WEB - TESTE IMPRESSORA',
             '--------------------------------',
             `Nome: ${imp?.nome || 'Térmica'}`,
@@ -255,8 +210,9 @@ export function printThermalViaBrowser(imp, linesOrTitle) {
             `Papel: ${widthMm}mm`,
             `Data: ${new Date().toLocaleString('pt-BR')}`,
             '--------------------------------',
-            'IMPRESSAO VIA NAVEGADOR OK!'
-        ].join('\n'));
+            'IMPRESSAO TERMICA OK!'
+        ].join('\n');
+    }
 
     const win = window.open('', '_blank', 'width=380,height=560');
     if (!win) {
@@ -266,12 +222,13 @@ export function printThermalViaBrowser(imp, linesOrTitle) {
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>Impressão Térmica (${widthMm}mm)</title>
+  <title>Cupom Térmico (${widthMm}mm)</title>
   <style>
     @page { size: ${widthMm}mm auto; margin: 2mm; }
     body {
       font-family: 'Courier New', monospace;
       font-size: 12px;
+      line-height: 1.3;
       width: ${widthMm - 4}mm;
       margin: 0 auto;
       white-space: pre-wrap;
@@ -287,4 +244,58 @@ export function printThermalViaBrowser(imp, linesOrTitle) {
         win.print();
         win.close();
     }, 250);
+    return { engine: 'Navegador (Driver Windows)', target: imp?.endereco_ip || 'Impressora Padrão' };
+}
+
+/**
+ * Envia impressão ESC/POS 100% SEM QZ TRAY:
+ * 1) AzunService Local (silencioso USB RAW + Rede TCP 9100)
+ * 2) Web Serial USB Direto (se conectado no Chrome/Edge)
+ * 3) Fallback automático para Impressão Térmica do Navegador (se allowBrowserFallback !== false)
+ */
+export async function printRawEscPos(imp, escPosString, options = {}) {
+    const { allowBrowserFallback = true } = options;
+    const tipo = String(imp?.tipo_conexao || 'USB').toUpperCase();
+    const rawAddr = String(imp?.endereco_ip || '').trim();
+    const { host, port } = parseNetworkTarget(rawAddr);
+
+    // 1. Tenta via AzunService Local (silencioso, nativo Windows USB + TCP/IP 9100)
+    const azun = await checkAzunServiceStatus();
+    if (azun.online) {
+        if (!rawAddr) {
+            throw new Error(tipo === 'REDE' ? 'Informe o IP da impressora de rede.' : 'Informe ou busque o nome da impressora USB.');
+        }
+        const res = await fetch(`${AZUN_SERVICE_URL}/api/printer/print`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                tipo_conexao: tipo,
+                destino: tipo === 'REDE' ? host : rawAddr,
+                porta: port,
+                raw_base64: stringToBase64Bytes(escPosString)
+            })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) {
+            throw new Error(json.error || `Falha ao imprimir via AzunService (HTTP ${res.status}).`);
+        }
+        return { engine: 'AzunService (Silencioso)', target: tipo === 'REDE' ? `${host}:${port}` : rawAddr };
+    }
+
+    // 2. Se for USB e houver porta Web Serial conectada no navegador, imprime ESC/POS direto!
+    if (tipo !== 'REDE' && hasConnectedWebSerial()) {
+        await writeToWebSerial(escPosString);
+        return { engine: 'USB Direto (Web Serial)', target: rawAddr || 'Porta COM USB' };
+    }
+
+    // 3. Fallback direto pelo Navegador (Driver Windows 80mm/58mm — funciona sem instalar nada!)
+    if (allowBrowserFallback) {
+        return printThermalViaBrowser(imp, escPosString);
+    }
+
+    throw new Error(
+        tipo === 'REDE'
+            ? `Para imprimir direto no IP ${host}:${port} sem diálogo do navegador, abra o Agente Azun (AzunService.exe) neste computador.`
+            : 'Para imprimir silenciosamente na USB, abra o Agente Azun (AzunService.exe) ou clique em "Conectar USB Direto (Navegador)".'
+    );
 }

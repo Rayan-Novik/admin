@@ -13,18 +13,22 @@ import {
     Star,
     Globe,
     Download,
-    Play
+    Play,
+    Plug
 } from 'lucide-react';
 import { Spinner, Table, Form, Badge, Button, Modal, Card, Row, Col, Alert } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import api from '../../services/api';
 import {
+    AZUN_SERVICE_DOWNLOAD_URL,
     checkLocalPrintBridges,
     listLocalPrinters,
     buildTestEscPosTicket,
     printRawEscPos,
     printThermalViaBrowser,
-    parseNetworkTarget
+    parseNetworkTarget,
+    connectWebSerialPrinter,
+    disconnectWebSerialPrinter
 } from '../../services/printerService';
 
 export default function ImpressorasPanel() {
@@ -33,13 +37,18 @@ export default function ImpressorasPanel() {
     const [categorias, setCategorias] = useState([]);
     const [loading, setLoading] = useState(true);
 
-    // Status dos conectores locais (AzunService / QZ Tray)
-    const [bridgeStatus, setBridgeStatus] = useState({ azunService: false, qzTray: false, checking: true });
+    // Status dos motores SEM QZ Tray (AzunService Local + Web Serial USB + Navegador)
+    const [bridgeStatus, setBridgeStatus] = useState({
+        azunService: false,
+        webSerialSupported: false,
+        webSerialConnected: false,
+        checking: true
+    });
 
     // Modal de criação/edição
     const [modalOpen, setModalOpen] = useState(false);
     const [editandoId, setEditandoId] = useState(null);
-    const [tipoConexaoModal, setTipoConexaoModal] = useState('REDE');
+    const [tipoConexaoModal, setTipoConexaoModal] = useState('USB');
     const [novaImpressora, setNovaImpressora] = useState({
         nome: '',
         endereco_ip: '',
@@ -109,9 +118,26 @@ export default function ImpressorasPanel() {
         }
     };
 
+    const handleConectarWebSerial = async () => {
+        try {
+            if (bridgeStatus.webSerialConnected) {
+                await disconnectWebSerialPrinter();
+                toast.info('Impressora USB Web Serial desconectada.');
+            } else {
+                await connectWebSerialPrinter(9600);
+                toast.success('Impressora USB conectada direto no navegador (Web Serial)!');
+            }
+            verificarConectores();
+        } catch (err) {
+            if (err?.name !== 'NotFoundError') {
+                toast.error(err?.message || 'Não foi possível conectar na porta USB.');
+            }
+        }
+    };
+
     const abrirModalNova = () => {
         setEditandoId(null);
-        setTipoConexaoModal('REDE');
+        setTipoConexaoModal('USB');
         setNovaImpressora({
             nome: '',
             endereco_ip: '',
@@ -126,7 +152,7 @@ export default function ImpressorasPanel() {
     const abrirModalEditar = (imp) => {
         setEditandoId(imp.id_impressora);
         const tipo = String(imp.tipo_conexao || 'REDE').toUpperCase();
-        setTipoConexaoModal(tipo === 'USB' ? 'USB' : 'REDE');
+        setTipoConexaoModal(tipo === 'REDE' ? 'REDE' : 'USB');
         if (tipo === 'REDE') {
             const { host, port } = parseNetworkTarget(imp.endereco_ip);
             setNovaImpressora({
@@ -154,11 +180,10 @@ export default function ImpressorasPanel() {
 
         if (!nomeLimpo) return toast.warning('Digite um nome para identificar a impressora (ex: Caixa ou Cozinha).');
         if (!enderecoFinal) {
-            return toast.warning(
-                tipoConexaoModal === 'REDE'
-                    ? 'Informe o endereço IP da impressora de rede (ex: 192.168.1.110).'
-                    : 'Selecione ou digite o nome da impressora instalada no Windows.'
-            );
+            if (tipoConexaoModal === 'REDE') {
+                return toast.warning('Informe o endereço IP da impressora de rede (ex: 192.168.1.110).');
+            }
+            enderecoFinal = 'Impressora Padrão Windows';
         }
 
         if (tipoConexaoModal === 'REDE') {
@@ -235,7 +260,7 @@ export default function ImpressorasPanel() {
             toast.success(`${printers.length} impressora(s) encontrada(s) via ${engine}!`);
             verificarConectores();
         } catch (error) {
-            toast.error(error.message || 'Nenhum conector local (AzunService ou QZ Tray) detectado.');
+            toast.info(error.message, { autoClose: 6000 });
         } finally {
             setBuscandoPrinters(false);
         }
@@ -246,8 +271,8 @@ export default function ImpressorasPanel() {
         setUltimoErroTeste(null);
         try {
             const escpos = buildTestEscPosTicket(imp);
-            const result = await printRawEscPos(imp, escpos);
-            toast.success(`Teste impresso com sucesso via ${result.engine} (${result.target})!`);
+            const result = await printRawEscPos(imp, escpos, { allowBrowserFallback: true });
+            toast.success(`Teste enviado via ${result.engine}!`);
             verificarConectores();
         } catch (error) {
             const msg = error?.message || 'Erro ao enviar teste de impressão.';
@@ -295,7 +320,7 @@ export default function ImpressorasPanel() {
             <div className="p-4">
                 {abaAtiva === 'maquinas' && (
                     <>
-                        {/* Barra de Diagnóstico dos Conectores Locais (AzunService + QZ Tray) */}
+                        {/* Painel de Motores de Impressão — 100% SEM QZ TRAY */}
                         <div className="p-3 rounded-4 border bg-light mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
                             <div className="d-flex flex-wrap align-items-center gap-3">
                                 <div className="d-flex align-items-center gap-2">
@@ -307,9 +332,11 @@ export default function ImpressorasPanel() {
                                         <XCircle size={18} className="text-secondary" />
                                     )}
                                     <div>
-                                        <span className="fw-bold small d-block lh-1">AzunService Local</span>
+                                        <span className="fw-bold small d-block lh-1">Agente Azun (Silencioso USB + Rede)</span>
                                         <small className={bridgeStatus.azunService ? 'text-success fw-semibold' : 'text-muted'} style={{ fontSize: '11px' }}>
-                                            {bridgeStatus.azunService ? 'Conectado (USB + Rede nativo)' : 'Não detectado nesta máquina'}
+                                            {bridgeStatus.azunService
+                                                ? 'Conectado — impressão direta sem QZ Tray'
+                                                : 'Opcional (para imprimir silencioso em USB e IP 9100)'}
                                         </small>
                                     </div>
                                 </div>
@@ -317,32 +344,40 @@ export default function ImpressorasPanel() {
                                 <div className="vr d-none d-md-block" />
 
                                 <div className="d-flex align-items-center gap-2">
-                                    {bridgeStatus.checking ? (
-                                        <Spinner size="sm" animation="border" variant="primary" />
-                                    ) : bridgeStatus.qzTray ? (
-                                        <CheckCircle2 size={18} className="text-success" />
-                                    ) : (
-                                        <XCircle size={18} className="text-warning" />
-                                    )}
+                                    <CheckCircle2 size={18} className={bridgeStatus.webSerialConnected ? 'text-success' : 'text-primary'} />
                                     <div>
-                                        <span className="fw-bold small d-block lh-1">QZ Tray</span>
-                                        <small className={bridgeStatus.qzTray ? 'text-success fw-semibold' : 'text-muted'} style={{ fontSize: '11px' }}>
-                                            {bridgeStatus.qzTray ? 'Conectado (USB + TCP 9100)' : 'Desconectado ou fechado'}
+                                        <span className="fw-bold small d-block lh-1">Impressão Direta no Navegador</span>
+                                        <small className="text-success fw-semibold" style={{ fontSize: '11px' }}>
+                                            {bridgeStatus.webSerialConnected
+                                                ? 'USB Web Serial conectado + Driver Windows ativo'
+                                                : 'Pronto (Driver Windows 80mm/58mm — 0 instalação)'}
                                         </small>
                                     </div>
                                 </div>
                             </div>
 
-                            <div className="d-flex align-items-center gap-2">
-                                {!bridgeStatus.azunService && !bridgeStatus.qzTray && !bridgeStatus.checking && (
+                            <div className="d-flex flex-wrap align-items-center gap-2">
+                                {!bridgeStatus.azunService && !bridgeStatus.checking && (
                                     <a
-                                        href="https://qz.io/download/"
+                                        href={AZUN_SERVICE_DOWNLOAD_URL}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1 fw-semibold"
+                                        className="btn btn-sm btn-dark d-flex align-items-center gap-1 fw-semibold"
+                                        title="Baixe e execute o AzunService.exe para impressão silenciosa em USB e Rede (sem QZ Tray e sem Java)"
                                     >
-                                        <Download size={14} /> Baixar QZ Tray
+                                        <Download size={14} /> Baixar Agente Azun
                                     </a>
+                                )}
+                                {bridgeStatus.webSerialSupported && (
+                                    <Button
+                                        size="sm"
+                                        variant={bridgeStatus.webSerialConnected ? 'success' : 'outline-dark'}
+                                        onClick={handleConectarWebSerial}
+                                        className="d-flex align-items-center gap-1 fw-semibold"
+                                        title="Conecta direto em impressora térmica USB (porta COM) pelo Chrome/Edge sem instalar nenhum programa"
+                                    >
+                                        <Plug size={14} /> {bridgeStatus.webSerialConnected ? 'USB Direto Ativo' : 'Conectar USB Direto'}
+                                    </Button>
                                 )}
                                 <Button
                                     size="sm"
@@ -362,7 +397,7 @@ export default function ImpressorasPanel() {
                                 <div className="small mb-2">{ultimoErroTeste.message}</div>
                                 <div className="d-flex flex-wrap gap-2">
                                     <Button size="sm" variant="dark" onClick={() => testarPeloNavegador(ultimoErroTeste.imp)} className="d-flex align-items-center gap-1">
-                                        <Globe size={14} /> Testar pelo Navegador (Driver Windows)
+                                        <Globe size={14} /> Imprimir pelo Navegador
                                     </Button>
                                     <Button size="sm" variant="outline-dark" onClick={() => abrirModalEditar(ultimoErroTeste.imp)}>
                                         Corrigir IP / Nome
@@ -374,7 +409,7 @@ export default function ImpressorasPanel() {
                         <div className="d-flex justify-content-between align-items-center mb-4">
                             <div>
                                 <h5 className="fw-bold mb-0">Dispositivos Ativos</h5>
-                                <small className="text-secondary">Configure impressoras térmicas USB (Spooler Windows) ou Rede (TCP/IP porta 9100).</small>
+                                <small className="text-secondary">Configure impressoras térmicas USB ou Rede TCP/IP — sem precisar de QZ Tray.</small>
                             </div>
                             <Button variant="primary" className="fw-bold d-flex align-items-center gap-2" onClick={abrirModalNova}>
                                 <Plus size={18} /> Nova Impressora
@@ -393,7 +428,7 @@ export default function ImpressorasPanel() {
                                 {impressoras.map(imp => {
                                     const isRede = String(imp.tipo_conexao).toUpperCase() === 'REDE';
                                     const net = isRede ? parseNetworkTarget(imp.endereco_ip) : null;
-                                    const destinoLabel = isRede ? `${net.host}:${net.port}` : imp.endereco_ip;
+                                    const destinoLabel = isRede ? `${net.host}:${net.port}` : (imp.endereco_ip || 'Impressora Padrão Windows');
                                     const isTestando = testandoId === imp.id_impressora;
 
                                     return (
@@ -413,7 +448,7 @@ export default function ImpressorasPanel() {
                                                 </div>
 
                                                 <div className="bg-light rounded-3 px-2.5 py-2 my-2 small text-dark font-monospace text-truncate" title={destinoLabel}>
-                                                    {destinoLabel || '(não configurado)'}
+                                                    {destinoLabel}
                                                 </div>
 
                                                 <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 border-top pt-2 mt-auto">
@@ -564,18 +599,6 @@ export default function ImpressorasPanel() {
                 <Modal.Body>
                     <div className="d-flex gap-2 mb-4">
                         <Button
-                            variant={tipoConexaoModal === 'REDE' ? 'primary' : 'outline-secondary'}
-                            className="flex-grow-1 fw-bold d-flex align-items-center justify-content-center gap-2"
-                            onClick={() => {
-                                setTipoConexaoModal('REDE');
-                                if (tipoConexaoModal !== 'REDE') {
-                                    setNovaImpressora(prev => ({ ...prev, endereco_ip: '', porta: '9100' }));
-                                }
-                            }}
-                        >
-                            <Network size={16} /> Rede / Wi-Fi
-                        </Button>
-                        <Button
                             variant={tipoConexaoModal === 'USB' ? 'primary' : 'outline-secondary'}
                             className="flex-grow-1 fw-bold d-flex align-items-center justify-content-center gap-2"
                             onClick={() => {
@@ -586,6 +609,18 @@ export default function ImpressorasPanel() {
                             }}
                         >
                             <Usb size={16} /> USB / Local
+                        </Button>
+                        <Button
+                            variant={tipoConexaoModal === 'REDE' ? 'primary' : 'outline-secondary'}
+                            className="flex-grow-1 fw-bold d-flex align-items-center justify-content-center gap-2"
+                            onClick={() => {
+                                setTipoConexaoModal('REDE');
+                                if (tipoConexaoModal !== 'REDE') {
+                                    setNovaImpressora(prev => ({ ...prev, endereco_ip: '', porta: '9100' }));
+                                }
+                            }}
+                        >
+                            <Network size={16} /> Rede / Wi-Fi
                         </Button>
                     </div>
 
@@ -627,7 +662,7 @@ export default function ImpressorasPanel() {
                     ) : (
                         <div className="bg-light p-3 rounded-4 border mb-3">
                             <Form.Group className="mb-2">
-                                <Form.Label className="fw-bold small text-secondary">Impressora Instalada no Windows (Spooler)</Form.Label>
+                                <Form.Label className="fw-bold small text-secondary">Impressora Instalada no Windows</Form.Label>
                                 <div className="d-flex gap-2 mb-2">
                                     <Form.Select
                                         value={localPrinters.includes(novaImpressora.endereco_ip) ? novaImpressora.endereco_ip : ''}
@@ -637,7 +672,7 @@ export default function ImpressorasPanel() {
                                         <option value="">
                                             {localPrinters.length > 0
                                                 ? 'Selecione uma impressora detectada...'
-                                                : 'Clique em Buscar para listar impressoras'}
+                                                : 'Clique em Buscar (com Agente Azun ativo)'}
                                         </option>
                                         {localPrinters.map(p => <option key={p} value={p}>{p}</option>)}
                                     </Form.Select>
@@ -648,7 +683,7 @@ export default function ImpressorasPanel() {
                                 <Form.Control
                                     type="text"
                                     size="sm"
-                                    placeholder="Ou digite o nome exato do Spooler Windows (ex: POS-80, ELGIN i9)"
+                                    placeholder="Ou digite o nome (ex: POS-80, ELGIN i9) — ou deixe em branco para usar o Navegador"
                                     value={novaImpressora.endereco_ip}
                                     onChange={e => setNovaImpressora({ ...novaImpressora, endereco_ip: e.target.value })}
                                 />
