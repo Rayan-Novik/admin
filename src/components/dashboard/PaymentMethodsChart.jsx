@@ -116,8 +116,8 @@ const PaymentMethodsChart = ({ dateRange }) => {
         <>
             <div className="clean-card mb-4 p-4">
                 <div className="section-title mb-4 justify-content-between">
-                    <div style={{ fontSize: '12px', fontWeight: '800', color: '#000' }}>
-                        Métodos de pagamentos
+                    <div className="az-dash-titulo">
+                        Métodos de pagamento
                     </div>
                 </div>
 
@@ -128,7 +128,7 @@ const PaymentMethodsChart = ({ dateRange }) => {
                 ) : (
                     <>
                         {/* Barra de progresso com Tooltip no Hover */}
-                        <div className="d-flex w-100 rounded-pill overflow-hidden mb-4" style={{ height: '24px', backgroundColor: 'var(--border-color, #d1d1d1)' }}>
+                        <div className="d-flex w-100 rounded-pill overflow-hidden mb-4" style={{ height: '10px', backgroundColor: 'var(--az-border)' }}>
                             {groupedData.map((item, idx) => {
                                 const percent = total > 0 ? (item.value / total) * 100 : 0;
                                 const { color } = getIconInfo(item.name);
@@ -160,7 +160,7 @@ const PaymentMethodsChart = ({ dateRange }) => {
                                         onClick={() => handleOpenDetails(item.name)}
                                         title={`Ver pedidos pagos com ${item.name}`}
                                     >
-                                        <div className="d-flex align-items-center" style={{ fontSize: '11px', color: '#000', fontWeight: '800' }}>
+                                        <div className="d-flex align-items-center" style={{ fontSize: '14px', color: 'var(--az-text)', fontWeight: 500 }}>
                                             <img 
                                                 src={image} 
                                                 alt={item.name} 
@@ -169,7 +169,7 @@ const PaymentMethodsChart = ({ dateRange }) => {
                                             />
                                             {item.name}
                                         </div>
-                                        <div className="fw-bold" style={{ fontSize: '11px', color: '#000' }}>
+                                        <div className="fw-bold" style={{ fontSize: '14px', color: 'var(--az-text)' }}>
                                             {formatCurrency(item.value)}
                                         </div>
                                     </div>
@@ -179,12 +179,12 @@ const PaymentMethodsChart = ({ dateRange }) => {
                             )}
 
                             {/* Total Footer */}
-                            <div className="d-flex justify-content-between align-items-center py-3 mt-4 px-2">
-                                <div className="d-flex align-items-center" style={{ fontSize: '11px', color: '#000', fontWeight: '800' }}>
-                                    <span style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#34c759', marginRight: '6px' }}></span>
+                            <div className="d-flex justify-content-between align-items-center pt-3 mt-2 px-2" style={{ borderTop: '1px solid var(--az-border)' }}>
+                                <div className="d-flex align-items-center" style={{ fontSize: '14px', color: 'var(--az-text)', fontWeight: 500 }}>
+                                    <span style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', backgroundColor: 'var(--az-success)', marginRight: '6px' }}></span>
                                     Total
                                 </div>
-                                <div className="fw-bold" style={{ fontSize: '11px', color: '#000' }}>
+                                <div className="fw-bold" style={{ fontSize: '14px', color: 'var(--az-text)' }}>
                                     {formatCurrency(total)}
                                 </div>
                             </div>

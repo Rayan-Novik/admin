@@ -141,9 +141,10 @@ const OrderListPage = () => {
             let origemNormalizada = 'ecommerce';
             let nomeCliente = p.nome_completo || p.usuarios?.nome_completo || 'Cliente Não Informado';
             
-            if (p.tipo_pedido === 'IFOOD') {
+            const ehIfood = p.tipo_pedido === 'IFOOD' || p.canal_venda?.toLowerCase() === 'ifood';
+            if (ehIfood) {
                 origemNormalizada = 'ifood';
-                nomeCliente = p.nome_cliente || 'Cliente iFood';
+                nomeCliente = p.nome_cliente_comanda || p.nome_cliente || 'Cliente iFood';
             } 
             else if (['pdv', 'balcao', 'caixa'].includes(p.canal_venda?.toLowerCase())) {
                 origemNormalizada = 'pdv';
@@ -153,7 +154,7 @@ const OrderListPage = () => {
                 ...p,
                 nome_completo: nomeCliente,
                 origem: origemNormalizada,
-                status_pagamento: p.tipo_pedido === 'IFOOD' ? 'PAGO' : p.status_pagamento,
+                status_pagamento: p.tipo_pedido === 'IFOOD' ? 'PAGO' : p.status_pagamento, // iFood novo: PAGO ou PENDENTE (cobrar na entrega)
                 status_entrega: p.tipo_pedido === 'IFOOD' && p.status === 'PEN' ? 'A ENVIAR' : p.status_entrega,
                 link_detalhe: `/admin/order/${p.id_pedido}`
             };
@@ -425,22 +426,22 @@ const OrderListPage = () => {
                 {/* ========================================================= */}
                 <div className="border-bottom pb-3 mb-0 px-3 px-lg-0" style={{ borderColor: 'var(--border-color)' }}>
                     <Row className="g-3 align-items-center">
-                        <Col xs={12} lg={4}>
-                            <InputGroup className="rounded-4 overflow-hidden border bg-white shadow-sm" style={{ borderColor: 'var(--border-color)' }}>
+                        <Col xs={12} xl={4}>
+                            <InputGroup className="az-search overflow-hidden">
                                 <InputGroup.Text className="border-0 ps-3 bg-transparent text-secondary"><i className="bi bi-search"></i></InputGroup.Text>
                                 <Form.Control 
                                     placeholder="Buscar Pedido ou Cliente..." 
                                     className="border-0 shadow-none bg-transparent" 
-                                    style={{ color: 'var(--text-primary)', fontSize: '14px', padding: '12px 10px' }}
+                                    style={{ color: 'var(--text-primary)', fontSize: '14px', padding: '0 10px 0 0' }}
                                     value={searchTerm} 
                                     onChange={e => setSearchTerm(e.target.value)} 
                                 />
                             </InputGroup>
                         </Col>
                         
-                        <Col xs={12} lg={8}>
+                        <Col xs={12} xl={8}>
                             {/* O container de filtros desliza horizontalmente no mobile */}
-                            <div className="filters-wrapper d-flex gap-2 justify-content-lg-end">
+                            <div className="filters-wrapper d-flex gap-2 justify-content-xl-end">
                                 {Object.keys(filters).map((filter) => {
                                     const active = filters[filter];
                                     return (
@@ -572,9 +573,9 @@ const OrderListPage = () => {
                 .custom-pagination .page-item.active .page-link { background-color: var(--text-primary); border-color: var(--text-primary); color: var(--bg-sidebar); }
                 
                 /* TABS NO DESKTOP */
-                .custom-tabs .nav-link { border: none; color: var(--text-secondary, #64748b); padding: 1rem 1.5rem; border-bottom: 2px solid transparent; transition: all 0.2s; }
-                .custom-tabs .nav-link:hover { color: var(--text-primary, #0f172a); }
-                .custom-tabs .nav-link.active { color: var(--text-primary, #0f172a); border-bottom-color: var(--text-primary, #0f172a); background: transparent; }
+                .custom-tabs .nav-link { border: none; color: var(--text-secondary, var(--az-text-2)); padding: 1rem 1.5rem; border-bottom: 2px solid transparent; transition: all 0.2s; }
+                .custom-tabs .nav-link:hover { color: var(--text-primary, var(--az-text)); }
+                .custom-tabs .nav-link.active { color: var(--text-primary, var(--az-text)); border-bottom-color: var(--text-primary, var(--az-text)); background: transparent; }
                 .custom-tabs .nav-link.text-danger.active { border-bottom-color: #dc3545 !important; color: #dc3545 !important; }
 
                 /* ====== ESTILOS MOBILE EXCLUSIVOS ====== */

@@ -207,7 +207,7 @@ export const AdminAgendaSemanal = ({ onBack }) => {
                 <div className="position-relative">
                     {loading && (
                         <div className="position-absolute w-100 h-100 d-flex justify-content-center align-items-center rounded-4" style={{ zIndex: 10, backgroundColor: 'rgba(255,255,255,0.5)', backdropFilter: 'blur(2px)' }}>
-                            <Spinner animation="border" style={{ color: '#0A84FF' }} />
+                            <Spinner animation="border" style={{ color: 'var(--az-primary)' }} />
                         </div>
                     )}
 
@@ -227,7 +227,7 @@ export const AdminAgendaSemanal = ({ onBack }) => {
                                 <div 
                                     key={index} 
                                     className="d-flex flex-column rounded-4 p-3 flex-shrink-0" 
-                                    style={{ minWidth: '190px', backgroundColor: 'var(--bg-sidebar, #F4F6FA)', border: '1px solid rgba(100, 116, 139, 0.1)' }}
+                                    style={{ minWidth: '190px', backgroundColor: 'var(--bg-sidebar, var(--az-surface-2))', border: '1px solid rgba(100, 116, 139, 0.1)' }}
                                 >
                                     {/* HEADER DO DIA */}
                                     <div className="text-center mb-4 pt-2">
@@ -235,9 +235,9 @@ export const AdminAgendaSemanal = ({ onBack }) => {
                                             className="rounded-circle d-flex align-items-center justify-content-center mx-auto fw-bold fs-5 mb-2"
                                             style={{ 
                                                 width: '45px', height: '45px', transition: 'all 0.2s ease',
-                                                backgroundColor: isToday ? '#0A84FF' : 'transparent',
-                                                color: isToday ? '#FFFFFF' : 'var(--text-secondary, #64748B)',
-                                                boxShadow: isToday ? '0 8px 20px -6px rgba(10, 132, 255, 0.6)' : 'none'
+                                                backgroundColor: isToday ? 'var(--az-primary)' : 'transparent',
+                                                color: isToday ? '#FFFFFF' : 'var(--text-secondary, var(--az-text-2))',
+                                                boxShadow: isToday ? '0 8px 20px -6px rgba(var(--az-primary-rgb), 0.6)' : 'none'
                                             }}
                                         >
                                             {numeroDia}
@@ -293,7 +293,7 @@ export const AdminAgendaSemanal = ({ onBack }) => {
                             {/* LINHA 1: Status e Horário */}
                             <Row className="mb-4 g-3">
                                 <Col md={6}>
-                                    <div className="p-3 rounded-4" style={{ backgroundColor: 'var(--bg-sidebar, #F4F6FA)', border: '1px solid rgba(100, 116, 139, 0.1)' }}>
+                                    <div className="p-3 rounded-4" style={{ backgroundColor: 'var(--bg-sidebar, var(--az-surface-2))', border: '1px solid rgba(100, 116, 139, 0.1)' }}>
                                         <div className="text-muted small mb-2 fw-bold text-uppercase" style={{ letterSpacing: '0.5px' }}>Status da Agenda</div>
                                         <Badge bg={selectedSlot.isConfirmed ? 'success' : 'warning'} text={selectedSlot.isConfirmed ? 'white' : 'dark'} className="px-3 py-2 fs-6 rounded-pill border">
                                             {selectedSlot.rawData.status}
@@ -301,7 +301,7 @@ export const AdminAgendaSemanal = ({ onBack }) => {
                                     </div>
                                 </Col>
                                 <Col md={6}>
-                                    <div className="p-3 rounded-4" style={{ backgroundColor: 'var(--bg-sidebar, #F4F6FA)', border: '1px solid rgba(100, 116, 139, 0.1)' }}>
+                                    <div className="p-3 rounded-4" style={{ backgroundColor: 'var(--bg-sidebar, var(--az-surface-2))', border: '1px solid rgba(100, 116, 139, 0.1)' }}>
                                         <div className="text-muted small mb-2 fw-bold text-uppercase" style={{ letterSpacing: '0.5px' }}>Data e Horário</div>
                                         <div className="fw-bold fs-6 text-dark d-flex align-items-center gap-2">
                                             <Clock size={16} className="text-primary"/>
@@ -316,7 +316,7 @@ export const AdminAgendaSemanal = ({ onBack }) => {
                             {/* LINHA 2: Cliente e Local */}
                             <Row className="mb-4 g-3">
                                 <Col md={6}>
-                                    <div className="rounded-4 p-3 h-100 position-relative overflow-hidden" style={{ backgroundColor: 'var(--bg-main, #FFFFFF)', border: '1px solid rgba(100, 116, 139, 0.2)' }}>
+                                    <div className="rounded-4 p-3 h-100 position-relative overflow-hidden" style={{ backgroundColor: 'var(--bg-main, #FFFFFF)', border: '1px solid var(--az-border)' }}>
                                         <div className="position-absolute top-0 start-0 w-100 bg-primary opacity-25" style={{ height: '4px' }}></div>
                                         <h6 className="fw-bold text-dark d-flex align-items-center gap-2 mb-3 mt-1">
                                             <User size={18} className="text-primary"/> Dados do Cliente
@@ -336,7 +336,7 @@ export const AdminAgendaSemanal = ({ onBack }) => {
                                 </Col>
 
                                 <Col md={6}>
-                                    <div className="rounded-4 p-3 h-100 position-relative overflow-hidden" style={{ backgroundColor: 'var(--bg-main, #FFFFFF)', border: '1px solid rgba(100, 116, 139, 0.2)' }}>
+                                    <div className="rounded-4 p-3 h-100 position-relative overflow-hidden" style={{ backgroundColor: 'var(--bg-main, #FFFFFF)', border: '1px solid var(--az-border)' }}>
                                         <div className="position-absolute top-0 start-0 w-100 bg-info opacity-25" style={{ height: '4px' }}></div>
                                         <h6 className="fw-bold text-dark d-flex align-items-center gap-2 mb-3 mt-1">
                                             <MapPin size={18} className="text-info"/> Serviço & Local
@@ -349,7 +349,7 @@ export const AdminAgendaSemanal = ({ onBack }) => {
                                                 <i className="bi bi-shop"></i> <strong>Loja:</strong> {selectedSlot.rawData.loja}
                                             </div>
                                             {selectedSlot.rawData.observacoes && (
-                                                <div className="d-flex align-items-start gap-2 text-secondary mt-2 p-2 rounded-3" style={{ backgroundColor: 'var(--bg-sidebar, #F4F6FA)' }}>
+                                                <div className="d-flex align-items-start gap-2 text-secondary mt-2 p-2 rounded-3" style={{ backgroundColor: 'var(--bg-sidebar, var(--az-surface-2))' }}>
                                                     <FileText size={14} className="mt-1 flex-shrink-0"/> 
                                                     <span className="small fst-italic">"{selectedSlot.rawData.observacoes}"</span>
                                                 </div>
@@ -361,7 +361,7 @@ export const AdminAgendaSemanal = ({ onBack }) => {
 
                             {/* LINHA 3: Pagamento */}
                             {selectedSlot.rawData.pagamento !== "Não vinculado" ? (
-                                <div className="rounded-4 p-3 d-flex justify-content-between align-items-center" style={{ backgroundColor: 'var(--bg-sidebar, #F4F6FA)', border: '1px solid rgba(100, 116, 139, 0.1)' }}>
+                                <div className="rounded-4 p-3 d-flex justify-content-between align-items-center" style={{ backgroundColor: 'var(--bg-sidebar, var(--az-surface-2))', border: '1px solid rgba(100, 116, 139, 0.1)' }}>
                                     <div className="d-flex align-items-center gap-3">
                                         <div className="bg-white p-2 rounded-circle shadow-sm">
                                             <CreditCard size={24} className="text-success" />

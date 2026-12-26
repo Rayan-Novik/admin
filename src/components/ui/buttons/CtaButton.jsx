@@ -3,8 +3,8 @@ import { Button } from 'react-bootstrap';
 
 export const CtaButton = forwardRef(({ 
   children, 
-  color = '#0A84FF', 
-  textColor = '#fff', // 1. Adicionamos o controle da cor do texto (padrão branco)
+  color = 'var(--az-primary)',
+  textColor, // cor do texto (padrão: contraste da cor principal, ou branco em cores próprias)
   disabled = false, 
   type = 'button', 
   fullWidth = false, 
@@ -12,14 +12,19 @@ export const CtaButton = forwardRef(({
   onClick,
   ...props 
 }, ref) => {
+  const isThemePrimary = color === 'var(--az-primary)' || String(color).toUpperCase() === '#0A84FF';
+  const resolvedText = textColor || (isThemePrimary ? 'var(--az-on-primary)' : '#fff');
+
   const buttonStyle = {
-    height: 50,
-    borderRadius: 14,
+    minHeight: 44,
+    paddingLeft: 20,
+    paddingRight: 20,
+    borderRadius: 'var(--az-radius)',
     border: 0,
-    backgroundColor: color, 
-    color: textColor, // 2. Aplicamos a cor dinâmica aqui
+    backgroundColor: isThemePrimary ? 'var(--az-primary)' : color,
+    color: resolvedText, // 2. Aplicamos a cor dinâmica aqui
     fontWeight: 600,
-    fontSize: 15,
+    fontSize: 14,
     transition: 'all .2s ease',
     display: 'inline-flex',
     alignItems: 'center',
@@ -41,7 +46,7 @@ export const CtaButton = forwardRef(({
         if (!disabled) {
           // 3. Mágica de UI: Se o botão for claro (texto não-branco), ele ESCURECE levemente no hover.
           // Se for botão de cor forte (texto branco), ele BRILHA no hover.
-          e.currentTarget.style.filter = textColor === '#fff' ? 'brightness(1.06)' : 'brightness(0.96)'; 
+          e.currentTarget.style.filter = 'brightness(0.94)'; 
         }
       }}
       onMouseLeave={(e) => { 
@@ -58,11 +63,13 @@ export const CtaButton = forwardRef(({
 // --- WRAPPERS DE CORES COM FORWARD REF ---
 
 export const RedButton = forwardRef((props, ref) => {
-  return <CtaButton ref={ref} {...props} color="#EF4444" />;
+  // Ação de remover: fundo vermelho claro e texto vermelho, para não chamar mais atenção que salvar
+  return <CtaButton ref={ref} {...props} color="rgba(var(--az-danger-rgb), 0.1)" textColor="var(--az-danger)" />;
 });
 
 export const GreenButton = forwardRef((props, ref) => {
-  return <CtaButton ref={ref} {...props} color="#10B981" />;
+  // Ação principal (salvar/criar): segue a cor principal do tema, como no Mercado Pago
+  return <CtaButton ref={ref} {...props} />;
 });
 
 export const YellowButton = forwardRef((props, ref) => {
@@ -70,5 +77,5 @@ export const YellowButton = forwardRef((props, ref) => {
 });
 
 export const LightButton = forwardRef((props, ref) => {
-  return <CtaButton ref={ref} {...props} color="#F4F6FA" textColor="#64748B" />;
+  return <CtaButton ref={ref} {...props} color="var(--az-primary-soft)" textColor="var(--az-primary)" />;
 });

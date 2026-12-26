@@ -294,7 +294,7 @@ export default function Cart({
                             <div className="d-flex align-items-center gap-2 fw-bold" style={{ fontSize: '11.5px' }}>
                                 {isFiscal ? <ShieldCheck size={16} /> : <FileText size={16} />}
                                 <span>
-                                    {isFiscal ? `MODO FISCAL (${pdvConfig.modo_fiscal})` : 'MODO NÃO FISCAL (RECIBO)'}
+                                    {isFiscal ? 'MODO FISCAL (NFC-e)' : 'MODO NÃO FISCAL (RECIBO)'}
                                 </span>
                             </div>
                             <Badge bg={isFiscal ? 'success' : 'secondary'} className="rounded-pill" style={{ fontSize: '9px' }}>

@@ -1,16 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Modal } from 'react-bootstrap';
+import { Modal, Form, Spinner } from 'react-bootstrap';
 import { toast } from 'react-toastify';
-import { motion, AnimatePresence } from 'framer-motion';
 import api from '../services/api';
 
-// 🟢 NOSSOS COMPONENTES UNIVERSAIS DE UI (SEM BOOTSTRAP)
-import { CtaButton, LightButton } from '../components/ui/buttons/CtaButton';
-import { SquareButton, RedSquareButton, GreenSquareButton } from '../components/ui/buttons/SquareButton';
-import { CustomInput } from '../components/ui/SearchInput/SearchInput';
-import { FlatListContainer, FlatListHeader, FlatListItem } from '../components/ui/listagem/FlatList';
-
-// --- FUNÇÕES DE FORMATAÇÃO (MÁSCARAS) ---
+// --- MÁSCARAS ---
 const formatDocument = (value) => {
     if (!value) return '';
     const raw = value.replace(/\D/g, '');
@@ -19,30 +12,31 @@ const formatDocument = (value) => {
     }
     return raw.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/g, '$1.$2.$3/$4-$5').substring(0, 18);
 };
+const formatPhone = (v) => {
+    const d = String(v || '').replace(/\D/g, '');
+    if (d.length === 11) return d.replace(/(\d{2})(\d{5})(\d{4})/, '($1) $2-$3');
+    if (d.length === 10) return d.replace(/(\d{2})(\d{4})(\d{4})/, '($1) $2-$3');
+    return v || '';
+};
+const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
-// --- COMPONENTE DE CARD DE KPI LIMPO ---
-const SupplierKPI = ({ title, value, icon, color, onClick, active }) => (
-    <div 
-        className="p-3 rounded-4 d-flex align-items-center flex-shrink-0 flex-grow-1"
-        style={{
-            backgroundColor: 'var(--bg-sidebar, #F4F6FA)',
-            border: `1px solid ${active ? color : 'rgba(100, 116, 139, 0.15)'}`,
-            cursor: 'pointer',
-            minWidth: '220px',
-            transition: 'all 0.2s ease',
-            boxShadow: active ? `0 4px 12px ${color}20` : 'none'
-        }}
-        onClick={onClick}
-    >
-        <div className="d-flex align-items-center justify-content-center rounded-4 me-3 flex-shrink-0"
-            style={{ backgroundColor: `${color}15`, color: color, width: '48px', height: '48px' }}>
-            <i className={`bi ${icon} fs-4`}></i>
-        </div>
-        <div>
-            <span className="fw-bold text-uppercase" style={{ fontSize: '10px', letterSpacing: '0.5px', color: 'var(--text-secondary)' }}>{title}</span>
-            <h4 className="mb-0 fw-black" style={{ color: 'var(--text-primary)' }}>{value}</h4>
-        </div>
-    </div>
+const UFS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
+
+const FORM_VAZIO = {
+    nome_loja: '', documento: '', contato_whats: '', email: '',
+    responsavel: '', endereco: '', reputacao: 3, prazo_medio: '', status: 'Ativo',
+    inscricao_estadual: '', uf: '', cidade: '', cep: ''
+};
+
+// Cartão de número (clicável)
+const Kpi = ({ rotulo, valor, icone, ativo, onClick }) => (
+    <button type="button" className={`az-forn-kpi ${ativo ? 'ativo' : ''}`} onClick={onClick}>
+        <span className="az-forn-kpi-icone"><i className={`bi ${icone}`}></i></span>
+        <span className="text-start">
+            <span className="az-forn-kpi-rotulo">{rotulo}</span>
+            <span className="az-forn-kpi-valor">{valor}</span>
+        </span>
+    </button>
 );
 
 const SupplierListPage = () => {
@@ -51,19 +45,22 @@ const SupplierListPage = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [filterStatus, setFilterStatus] = useState('Todos');
 
-    // --- ESTADOS PARA O MODAL DE PRODUTOS ---
-    const [showProductsModal, setShowProductsModal] = useState(false);
-    const [selectedSupplierProducts, setSelectedSupplierProducts] = useState([]);
-    const [modalSupplierName, setModalSupplierName] = useState('');
+    // Produtos vinculados
+    const [produtosModal, setProdutosModal] = useState(null);
 
+    // Notas de compra
+    const [notasModal, setNotasModal] = useState(null);
+
+    // Cadastro / edição
     const [showModal, setShowModal] = useState(false);
     const [editMode, setEditMode] = useState(false);
     const [selectedId, setSelectedId] = useState(null);
+    const [salvando, setSalvando] = useState(false);
+    const [formData, setFormData] = useState(FORM_VAZIO);
+    const setCampo = (campo, valor) => setFormData(f => ({ ...f, [campo]: valor }));
 
-    const [formData, setFormData] = useState({
-        nome_loja: '', documento: '', contato_whats: '', email: '', 
-        responsavel: '', endereco: '', reputacao: 3, prazo_medio: '', status: 'Ativo'
-    });
+    // Exclusão
+    const [excluir, setExcluir] = useState(null);
 
     const fetchSuppliers = async () => {
         try {
@@ -71,7 +68,7 @@ const SupplierListPage = () => {
             const { data } = await api.get('/fornecedores');
             setSuppliers(data);
         } catch (error) {
-            toast.error('Erro ao carregar banco de fornecedores');
+            toast.error('Erro ao carregar os fornecedores.');
         } finally {
             setLoading(false);
         }
@@ -80,22 +77,27 @@ const SupplierListPage = () => {
     useEffect(() => { fetchSuppliers(); }, []);
 
     const handleViewProducts = async (supplier = null) => {
+        setProdutosModal({ nome: supplier ? supplier.nome_loja : 'Todos os fornecedores', carregando: true, lista: [] });
         try {
             const { data } = await api.get('/produtos');
-            let filtered;
-
-            if (supplier) {
-                filtered = data.filter(p => p.id_fornecedor === supplier.id_fornecedor);
-                setModalSupplierName(supplier.nome_loja);
-            } else {
-                filtered = data.filter(p => p.id_fornecedor !== null);
-                setModalSupplierName('Todos os Parceiros');
-            }
-
-            setSelectedSupplierProducts(filtered);
-            setShowProductsModal(true);
+            const lista = supplier
+                ? data.filter(p => p.id_fornecedor === supplier.id_fornecedor)
+                : data.filter(p => p.id_fornecedor !== null && p.id_fornecedor !== undefined);
+            setProdutosModal({ nome: supplier ? supplier.nome_loja : 'Todos os fornecedores', lista });
         } catch (error) {
-            toast.error('Erro ao buscar produtos vinculados.');
+            setProdutosModal(null);
+            toast.error('Erro ao buscar os produtos vinculados.');
+        }
+    };
+
+    const handleViewNotas = async (supplier) => {
+        setNotasModal({ nome: supplier.nome_loja, carregando: true });
+        try {
+            const { data } = await api.get(`/fornecedores/${supplier.id_fornecedor}/notas`);
+            setNotasModal({ nome: supplier.nome_loja, ...data });
+        } catch (error) {
+            setNotasModal(null);
+            toast.error(error.response?.data?.message || 'Erro ao buscar as notas.');
         }
     };
 
@@ -112,51 +114,51 @@ const SupplierListPage = () => {
                 endereco: supplier.endereco || '',
                 reputacao: supplier.reputacao || 3,
                 prazo_medio: supplier.prazo_medio || '',
-                status: supplier.status || 'Ativo'
+                status: supplier.status || 'Ativo',
+                inscricao_estadual: supplier.inscricao_estadual || '',
+                uf: supplier.uf || '',
+                cidade: supplier.cidade || '',
+                cep: supplier.cep || ''
             });
         } else {
             setEditMode(false);
-            setFormData({ nome_loja: '', documento: '', contato_whats: '', email: '', responsavel: '', endereco: '', reputacao: 3, prazo_medio: '', status: 'Ativo' });
+            setSelectedId(null);
+            setFormData(FORM_VAZIO);
         }
         setShowModal(true);
     };
 
-    const handleDocumentChange = (e) => {
-        const maskedValue = formatDocument(e.target.value);
-        setFormData({ ...formData, documento: maskedValue });
-    };
-
     const handleSubmit = async (e) => {
         e.preventDefault();
-        const dataToSubmit = {
-            ...formData,
-            documento: formData.documento.replace(/\D/g, '')
-        };
-
+        const dataToSubmit = { ...formData, documento: formData.documento.replace(/\D/g, '') };
+        setSalvando(true);
         try {
             if (editMode) {
                 await api.put(`/fornecedores/${selectedId}`, dataToSubmit);
-                toast.success('Fornecedor atualizado!');
+                toast.success('Fornecedor atualizado.');
             } else {
                 await api.post('/fornecedores', dataToSubmit);
-                toast.success('Fornecedor homologado!');
+                toast.success('Fornecedor cadastrado.');
             }
             setShowModal(false);
             fetchSuppliers();
         } catch (error) {
-            toast.error(error.response?.data?.message || 'Erro ao processar');
+            toast.error(error.response?.data?.message || 'Erro ao salvar o fornecedor.');
+        } finally {
+            setSalvando(false);
         }
     };
 
-    const handleDelete = async (id) => {
-        if (window.confirm('Excluir este parceiro?')) {
-            try {
-                await api.delete(`/fornecedores/${id}`);
-                toast.success('Removido!');
-                fetchSuppliers();
-            } catch (error) {
-                toast.error('Erro ao excluir: verifique se há produtos vinculados.');
-            }
+    const confirmarExclusao = async () => {
+        if (!excluir) return;
+        try {
+            await api.delete(`/fornecedores/${excluir.id_fornecedor}`);
+            toast.success('Fornecedor excluído.');
+            fetchSuppliers();
+        } catch (error) {
+            toast.error(error.response?.data?.message || 'Não foi possível excluir o fornecedor.');
+        } finally {
+            setExcluir(null);
         }
     };
 
@@ -164,290 +166,317 @@ const SupplierListPage = () => {
         const search = searchTerm.toLowerCase();
         const docRaw = s.documento ? s.documento.replace(/\D/g, '') : '';
         const searchRaw = search.replace(/\D/g, '');
-
         const matchesSearch = s.nome_loja.toLowerCase().includes(search) || (searchRaw !== '' && docRaw.includes(searchRaw));
         const matchesCard = filterStatus === 'Todos' ? true : s.status === filterStatus;
-
         return matchesSearch && matchesCard;
     });
 
     const totalProdutos = suppliers.reduce((acc, s) => acc + (s._count?.produtos || 0), 0);
-
-    const flatSelectStyle = {
-        height: '50px', border: '1px solid rgba(100, 116, 139, 0.2)', borderRadius: '14px',
-        backgroundColor: 'var(--bg-main, #FFFFFF)', color: 'var(--text-primary, #0F172A)',
-        fontSize: '14px', boxShadow: 'none', width: '100%', padding: '0 15px'
-    };
+    const totalNotas = suppliers.reduce((acc, s) => acc + (s._count?.notas_fiscais || 0), 0);
+    const incompletos = suppliers.filter(s => s.documento && !s.uf).length;
 
     return (
-        <div style={{ backgroundColor: 'var(--bg-main, #f8fafc)', minHeight: '100vh', paddingBottom: '3rem' }}>
-            <div className="w-100 mx-auto pt-lg-4 pt-3" style={{ maxWidth: '1200px' }}>
-
-                {/* ========================================================= */}
-                {/* CABEÇALHO E CONTROLES */}
-                {/* ========================================================= */}
-                <div className="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center mb-4 px-3 px-lg-0 gap-3">
-                    <div>
-                        <h4 className="fw-bold m-0 d-flex align-items-center" style={{ fontSize: '1.25rem', color: 'var(--text-primary)' }}>
-                            <i className="bi bi-truck me-3 opacity-75"></i>
-                            Hub de Fornecedores
-                        </h4>
-                        <small className="mt-1 d-block" style={{ color: 'var(--text-secondary)' }}>Gerencie parceiros, marcas e reposição de estoque.</small>
-                    </div>
+        <div className="container-fluid mt-3 pb-5">
+            {/* Cabeçalho */}
+            <div className="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+                <div>
+                    <h4 className="fw-bold mb-1">Fornecedores</h4>
+                    <p className="text-muted mb-0">Cadastro dos seus fornecedores, produtos vinculados e notas de compra.</p>
                 </div>
-
-                {/* KPIs CLICÁVEIS COM SCROLL NO MOBILE */}
-                <div className="d-flex gap-3 px-3 px-lg-0 pb-2 mb-4 overflow-auto" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
-                    <SupplierKPI title="Total de Parceiros" value={suppliers.length} icon="bi-buildings" color="#0d6efd" active={filterStatus === 'Todos'} onClick={() => setFilterStatus('Todos')} />
-                    <SupplierKPI title="Fornecedores Ativos" value={suppliers.filter(s => s.status === 'Ativo').length} icon="bi-check-all" color="#10B981" active={filterStatus === 'Ativo'} onClick={() => setFilterStatus('Ativo')} />
-                    <SupplierKPI title="Produtos Vinculados" value={totalProdutos} icon="bi-box-seam" color="#8b5cf6" onClick={() => handleViewProducts(null)} />
-                </div>
-
-                <div className="d-flex flex-column flex-lg-row gap-3 px-3 px-lg-0 mb-4 border-bottom pb-4" style={{ borderColor: 'var(--border-color)' }}>
-                    <div className="flex-grow-1">
-                        <CustomInput icon="bi-search" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Pesquisar por Nome, CPF ou CNPJ..." />
-                    </div>
-                    <CtaButton color="#10B981" onClick={() => handleOpenModal()} className="px-4 text-white">
-                        <i className="bi bi-plus-lg me-2"></i> Novo Parceiro
-                    </CtaButton>
-                </div>
-
-                {/* ========================================================= */}
-                {/* CONTEÚDO (Nossa FlatList Inteligente) */}
-                {/* ========================================================= */}
-                <div className="p-0 px-lg-0">
-                    <AnimatePresence mode='wait'>
-                        {loading ? (
-                            <motion.div initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="d-flex flex-column align-items-center justify-content-center py-5 mt-4">
-                                <i className="bi bi-arrow-clockwise display-4 text-primary" style={{ animation: 'spin 1s linear infinite' }}></i>
-                                <p className="mt-3 text-secondary fw-medium">Carregando parceiros...</p>
-                            </motion.div>
-                        ) : (
-                            <FlatListContainer 
-                                loading={false} 
-                                empty={filteredSuppliers.length === 0} 
-                                emptyMessage="Nenhum fornecedor encontrado com os filtros atuais." 
-                                emptyIcon="bi-truck"
-                            >
-                                <FlatListHeader>
-                                    <div className="col-lg-3 ps-2">Fornecedor / Identificação</div>
-                                    <div className="col-lg-2">Contato Responsável</div>
-                                    <div className="col-lg-2">WhatsApp</div>
-                                    <div className="col-lg-1 text-center">Produtos</div>
-                                    <div className="col-lg-2">Performance</div>
-                                    <div className="col-lg-1 text-center">Status</div>
-                                    <div className="col-lg-1 text-end pe-2">Ações</div>
-                                </FlatListHeader>
-
-                                {filteredSuppliers.map((s) => (
-                                    <motion.div key={s.id_fornecedor} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="w-100">
-                                        <FlatListItem className="py-3">
-                                            <div className="row w-100 m-0 align-items-center">
-                                                
-                                                {/* 1. Nome/Doc */}
-                                                <div className="col-12 col-lg-3 p-0 mb-3 mb-lg-0 d-flex align-items-center">
-                                                    <div className="rounded-circle d-flex align-items-center justify-content-center fw-bold me-3 flex-shrink-0" style={{ backgroundColor: 'var(--text-primary)', color: 'var(--bg-sidebar)', width: '40px', height: '40px', fontSize: '14px' }}>
-                                                        {s.nome_loja.charAt(0).toUpperCase()}
-                                                    </div>
-                                                    <div className="overflow-hidden">
-                                                        <div className="fw-bold text-dark text-truncate" style={{ fontSize: '14px' }}>{s.nome_loja}</div>
-                                                        <div className="text-secondary small fw-medium text-truncate"><i className="bi bi-person-vcard me-1"></i>{formatDocument(s.documento) || 'Não informado'}</div>
-                                                    </div>
-                                                </div>
-
-                                                {/* 2. Responsavel */}
-                                                <div className="col-12 col-lg-2 p-0 mb-3 mb-lg-0">
-                                                    <span className="d-inline d-lg-none text-muted fw-normal me-1 small">Contato:</span>
-                                                    <div className="fw-bold text-dark text-truncate d-inline-block align-bottom" style={{ fontSize: '13px', maxWidth: '100%' }}>{s.responsavel || '---'}</div>
-                                                    <div className="text-secondary text-truncate" style={{ fontSize: '11px', maxWidth: '100%' }}>{s.email || 'Sem e-mail'}</div>
-                                                </div>
-
-                                                {/* 3. WhatsApp */}
-                                                <div className="col-12 col-lg-2 p-0 mb-3 mb-lg-0">
-                                                    {s.contato_whats ? (
-                                                        <a href={`https://wa.me/55${s.contato_whats.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" className="text-decoration-none">
-                                                            <span className="bg-success text-white px-3 py-2 rounded-pill fw-bold d-inline-flex align-items-center" style={{ fontSize: '11px', transition: 'transform 0.2s ease' }} onMouseOver={(e) => e.currentTarget.style.transform='scale(1.05)'} onMouseOut={(e) => e.currentTarget.style.transform='scale(1)'}>
-                                                                <i className="bi bi-whatsapp me-2 fs-6"></i>WhatsApp
-                                                            </span>
-                                                        </a>
-                                                    ) : <span className="text-secondary">---</span>}
-                                                </div>
-
-                                                {/* 4. Produtos */}
-                                                <div className="col-6 col-lg-1 p-0 mb-3 mb-lg-0 text-lg-center">
-                                                    <span className="d-inline d-lg-none text-muted fw-normal me-1 small">Itens:</span>
-                                                    <span className="bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-2 py-1 rounded-pill fw-bold" style={{ fontSize: '11px', cursor: 'pointer' }} onClick={() => handleViewProducts(s)}>
-                                                        <i className="bi bi-box-seam me-1"></i> {s._count?.produtos || 0}
-                                                    </span>
-                                                </div>
-
-                                                {/* 5. Performance */}
-                                                <div className="col-6 col-lg-2 p-0 mb-3 mb-lg-0">
-                                                    <div className="text-warning mb-1" style={{ fontSize: '12px' }}>
-                                                        {Array.from({ length: 5 }).map((_, i) => (
-                                                            <i key={i} className={`bi ${i < s.reputacao ? 'bi-star-fill' : 'bi-star'} me-1`}></i>
-                                                        ))}
-                                                    </div>
-                                                    <div className="text-secondary fw-medium text-truncate" style={{ fontSize: '11px' }}><i className="bi bi-clock me-1"></i> {s.prazo_medio || 0} dias (Prazo)</div>
-                                                </div>
-
-                                                {/* 6. Status */}
-                                                <div className="col-6 col-lg-1 p-0 mb-3 mb-lg-0 text-lg-center">
-                                                    <span className={`px-2 py-1 rounded-pill fw-bold bg-opacity-10 border border-opacity-25 ${s.status === 'Ativo' ? 'bg-success text-success border-success' : 'bg-danger text-danger border-danger'}`} style={{ fontSize: '11px' }}>
-                                                        {s.status}
-                                                    </span>
-                                                </div>
-
-                                                {/* 7. Ações */}
-                                                <div className="col-6 col-lg-1 p-0 mt-2 mt-lg-0 d-flex flex-wrap justify-content-lg-end align-items-center gap-2">
-                                                    <SquareButton onClick={() => handleOpenModal(s)} color="var(--bg-sidebar, #F4F6FA)">
-                                                        <i className="bi bi-pencil text-primary"></i>
-                                                    </SquareButton>
-                                                    <RedSquareButton onClick={() => handleDelete(s.id_fornecedor)}>
-                                                        <i className="bi bi-trash"></i>
-                                                    </RedSquareButton>
-                                                </div>
-                                            </div>
-                                        </FlatListItem>
-                                    </motion.div>
-                                ))}
-                            </FlatListContainer>
-                        )}
-                    </AnimatePresence>
-                </div>
+                <button type="button" className="btn btn-primary" onClick={() => handleOpenModal()}>
+                    <i className="bi bi-plus-lg me-2"></i>Novo fornecedor
+                </button>
             </div>
 
-            {/* ========================================================= */}
-            {/* MODAL DE PRODUTOS VINCULADOS */}
-            {/* ========================================================= */}
-            <Modal show={showProductsModal} onHide={() => setShowProductsModal(false)} centered size="lg" contentClassName="border-0 rounded-4 shadow-lg overflow-hidden">
-                <div className="p-4 text-white position-relative" style={{ backgroundColor: '#0f172a' }}>
-                    <button onClick={() => setShowProductsModal(false)} className="position-absolute top-0 end-0 m-3 bg-white rounded-circle d-flex align-items-center justify-content-center shadow-sm" style={{ width: '32px', height: '32px', zIndex: 10, border: 'none' }}>
-                        <i className="bi bi-x-lg text-dark" style={{ fontSize: '14px' }}></i>
-                    </button>
-                    <div className="d-flex align-items-center">
-                        <div className="bg-primary bg-opacity-25 p-2 rounded-4 me-3 d-flex align-items-center justify-content-center" style={{ width: '48px', height: '48px' }}>
-                            <i className="bi bi-boxes fs-4 text-white"></i>
-                        </div>
-                        <div>
-                            <h5 className="fw-bold mb-0">Produtos Vinculados</h5>
-                            <small className="opacity-75">{modalSupplierName}</small>
-                        </div>
+            {/* Números */}
+            <div className="az-forn-kpis mb-4">
+                <Kpi rotulo="Fornecedores" valor={suppliers.length} icone="bi-buildings" ativo={filterStatus === 'Todos'} onClick={() => setFilterStatus('Todos')} />
+                <Kpi rotulo="Ativos" valor={suppliers.filter(s => s.status === 'Ativo').length} icone="bi-check2-circle" ativo={filterStatus === 'Ativo'} onClick={() => setFilterStatus('Ativo')} />
+                <Kpi rotulo="Produtos vinculados" valor={totalProdutos} icone="bi-box-seam" onClick={() => handleViewProducts(null)} />
+                <Kpi rotulo="Notas de compra" valor={totalNotas} icone="bi-receipt" onClick={() => setFilterStatus('Todos')} />
+            </div>
+
+            {incompletos > 0 && (
+                <div className="az-saude-aviso small mb-3">
+                    <i className="bi bi-exclamation-triangle me-2"></i>
+                    {incompletos} fornecedor(es) sem UF e Inscrição Estadual. Esses dados são preenchidos sozinhos ao lançar uma nota de compra (XML), ou você pode completar na ficha.
+                </div>
+            )}
+
+            {/* Lista */}
+            <div className="az-saude-card p-0 overflow-hidden">
+                <div className="d-flex flex-wrap gap-2 align-items-center p-3 border-bottom" style={{ borderColor: 'var(--az-border)' }}>
+                    <div className="az-forn-busca flex-grow-1">
+                        <i className="bi bi-search"></i>
+                        <Form.Control value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Buscar por nome, CPF ou CNPJ" />
+                    </div>
+                    <div className="btn-group" role="group" aria-label="Filtrar por status">
+                        {['Todos', 'Ativo', 'Suspenso'].map(st => (
+                            <button key={st} type="button" className={`btn ${filterStatus === st ? 'btn-primary' : 'btn-outline-primary'}`} onClick={() => setFilterStatus(st)}>
+                                {st === 'Todos' ? 'Todos' : st === 'Ativo' ? 'Ativos' : 'Suspensos'}
+                            </button>
+                        ))}
                     </div>
                 </div>
 
-                <Modal.Body className="p-0" style={{ maxHeight: '60vh', overflowY: 'auto', backgroundColor: 'var(--bg-sidebar)' }}>
-                    {selectedSupplierProducts.length > 0 ? (
-                        <FlatListContainer loading={false} empty={false}>
-                            <FlatListHeader>
-                                <div className="col-2 ps-4">Item</div>
-                                <div className="col-7">Nome</div>
-                                <div className="col-3 text-end pe-4">Preço</div>
-                            </FlatListHeader>
-                            {selectedSupplierProducts.map(p => (
-                                <FlatListItem key={p.id_produto} className="py-2 border-0 border-bottom rounded-0 mx-0">
-                                    <div className="row w-100 m-0 align-items-center">
-                                        <div className="col-2 ps-2">
-                                            <img src={p.imagem_url || 'https://placehold.co/40?text=Img'} alt="img" className="rounded-3 border shadow-sm" style={{ width: '40px', height: '40px', objectFit: 'cover' }} />
-                                        </div>
-                                        <div className="col-7 fw-bold text-dark text-truncate" style={{ fontSize: '13px' }}>
-                                            {p.nome}
-                                        </div>
-                                        <div className="col-3 text-end pe-2 fw-black text-success" style={{ fontSize: '14px' }}>
-                                            R$ {Number(p.preco).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                                        </div>
-                                    </div>
-                                </FlatListItem>
-                            ))}
-                        </FlatListContainer>
+                {loading ? (
+                    <div className="text-center py-5"><Spinner animation="border" variant="primary" /></div>
+                ) : filteredSuppliers.length === 0 ? (
+                    <div className="text-center py-5 px-3" style={{ color: 'var(--az-text-2)' }}>
+                        <i className="bi bi-truck fs-1 d-block mb-2 opacity-50"></i>
+                        {suppliers.length === 0 ? 'Nenhum fornecedor cadastrado ainda.' : 'Nenhum fornecedor encontrado com esse filtro.'}
+                    </div>
+                ) : (
+                    <div className="table-responsive">
+                        <table className="table align-middle mb-0 az-forn-tabela">
+                            <thead>
+                                <tr>
+                                    <th className="ps-3">Fornecedor</th>
+                                    <th>Contato</th>
+                                    <th className="text-center">Produtos</th>
+                                    <th className="text-center">Notas</th>
+                                    <th>Avaliação</th>
+                                    <th>Status</th>
+                                    <th className="text-end pe-3">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {filteredSuppliers.map(s => (
+                                    <tr key={s.id_fornecedor}>
+                                        <td className="ps-3">
+                                            <div className="d-flex align-items-center gap-2">
+                                                <span className="az-forn-avatar">{s.nome_loja.charAt(0).toUpperCase()}</span>
+                                                <div className="min-w-0">
+                                                    <div className="fw-semibold text-truncate" style={{ maxWidth: 260 }}>{s.nome_loja}</div>
+                                                    <div className="small" style={{ color: 'var(--az-text-2)' }}>
+                                                        {formatDocument(s.documento) || 'Sem documento'}
+                                                        {s.uf && ` · ${s.cidade ? `${s.cidade}/` : ''}${s.uf}`}
+                                                    </div>
+                                                    {!s.uf && s.documento && (
+                                                        <div className="small" style={{ color: 'var(--az-warning)' }}>Dados fiscais incompletos</div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div className="text-truncate" style={{ maxWidth: 200 }}>{s.responsavel || '—'}</div>
+                                            {s.contato_whats ? (
+                                                <a className="small text-decoration-none" href={`https://wa.me/55${s.contato_whats.replace(/\D/g, '')}`} target="_blank" rel="noreferrer">
+                                                    <i className="bi bi-whatsapp me-1"></i>{formatPhone(s.contato_whats)}
+                                                </a>
+                                            ) : (
+                                                <div className="small" style={{ color: 'var(--az-text-3)' }}>{s.email || 'Sem contato'}</div>
+                                            )}
+                                        </td>
+                                        <td className="text-center">
+                                            <button type="button" className="btn btn-link btn-sm p-0 fw-semibold" onClick={() => handleViewProducts(s)}>
+                                                {s._count?.produtos || 0}
+                                            </button>
+                                        </td>
+                                        <td className="text-center">
+                                            <button type="button" className="btn btn-link btn-sm p-0 fw-semibold" onClick={() => handleViewNotas(s)}>
+                                                {s._count?.notas_fiscais || 0}
+                                            </button>
+                                        </td>
+                                        <td>
+                                            <span className="az-forn-estrelas" title={`${s.reputacao || 0} de 5`}>
+                                                {Array.from({ length: 5 }).map((_, i) => (
+                                                    <i key={i} className={`bi ${i < (s.reputacao || 0) ? 'bi-star-fill' : 'bi-star'}`}></i>
+                                                ))}
+                                            </span>
+                                            {s.prazo_medio ? <div className="small" style={{ color: 'var(--az-text-2)' }}>Entrega em {s.prazo_medio} dia(s)</div> : null}
+                                        </td>
+                                        <td>
+                                            <span className={`az-forn-status ${s.status === 'Ativo' ? 'ok' : 'off'}`}>{s.status === 'Ativo' ? 'Ativo' : 'Suspenso'}</span>
+                                        </td>
+                                        <td className="text-end pe-3 text-nowrap">
+                                            <button type="button" className="btn btn-light btn-sm me-1" title="Editar" onClick={() => handleOpenModal(s)}>
+                                                <i className="bi bi-pencil"></i>
+                                            </button>
+                                            <button type="button" className="btn btn-light btn-sm text-danger" title="Excluir" onClick={() => setExcluir(s)}>
+                                                <i className="bi bi-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </div>
+
+            {/* Produtos vinculados */}
+            <Modal show={!!produtosModal} onHide={() => setProdutosModal(null)} centered size="lg">
+                <Modal.Header closeButton>
+                    <Modal.Title className="h5 fw-bold">Produtos vinculados · {produtosModal?.nome}</Modal.Title>
+                </Modal.Header>
+                <Modal.Body className="p-0" style={{ maxHeight: '60vh', overflowY: 'auto' }}>
+                    {produtosModal?.carregando ? (
+                        <div className="text-center py-5"><Spinner animation="border" variant="primary" /></div>
+                    ) : !produtosModal?.lista?.length ? (
+                        <div className="text-center py-5" style={{ color: 'var(--az-text-2)' }}>Nenhum produto ligado a este fornecedor.</div>
                     ) : (
-                        <div className="text-center py-5" style={{ color: 'var(--text-secondary)' }}>
-                            <i className="bi bi-search mb-3 fs-1 opacity-25 d-block"></i>
-                            <p className="fw-medium">Nenhum produto associado a este parceiro.</p>
-                        </div>
+                        <table className="table align-middle mb-0">
+                            <tbody>
+                                {produtosModal.lista.map(p => (
+                                    <tr key={p.id_produto}>
+                                        <td className="ps-3" style={{ width: 56 }}>
+                                            <img src={p.imagem_url || 'https://placehold.co/40?text=Img'} alt="" className="rounded" style={{ width: 40, height: 40, objectFit: 'cover' }} />
+                                        </td>
+                                        <td className="fw-medium">{p.nome}</td>
+                                        <td className="text-end pe-3 fw-semibold">{brl(p.preco)}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
                     )}
                 </Modal.Body>
             </Modal>
 
-            {/* ========================================================= */}
-            {/* MODAL DE CADASTRO/EDIÇÃO (SEM FORMS DO BOOTSTRAP) */}
-            {/* ========================================================= */}
-            <Modal show={showModal} onHide={() => setShowModal(false)} centered size="lg" contentClassName="border-0 rounded-4 shadow-lg overflow-hidden">
-                <div className="p-4 text-white position-relative" style={{ backgroundColor: '#0f172a' }}>
-                    <button onClick={() => setShowModal(false)} className="position-absolute top-0 end-0 m-3 bg-white rounded-circle d-flex align-items-center justify-content-center shadow-sm" style={{ width: '32px', height: '32px', zIndex: 10, border: 'none' }}>
-                        <i className="bi bi-x-lg text-dark" style={{ fontSize: '14px' }}></i>
-                    </button>
-                    <h4 className="fw-bold mb-1">{editMode ? 'Ficha do Parceiro' : 'Nova Homologação'}</h4>
-                    <p className="mb-0 opacity-75 small">Dados fiscais e de contato</p>
-                </div>
-
-                <Modal.Body className="p-4" style={{ backgroundColor: 'var(--bg-sidebar)' }}>
-                    <form onSubmit={handleSubmit}>
-                        <div className="row g-3">
-                            <div className="col-md-12 mb-1"><small className="fw-bold text-uppercase" style={{ color: 'var(--text-primary)', letterSpacing: '0.5px' }}>Informações de Contrato</small></div>
-                            
-                            <div className="col-md-7">
-                                <label className="fw-semibold small text-dark mb-1">Razão Social / Nome da Loja</label>
-                                <CustomInput required value={formData.nome_loja} onChange={(e) => setFormData({ ...formData, nome_loja: e.target.value })} placeholder="Nome da Empresa" />
-                            </div>
-                            
-                            <div className="col-md-5">
-                                <label className="fw-semibold small text-dark mb-1">CPF ou CNPJ</label>
-                                <CustomInput required value={formData.documento} onChange={handleDocumentChange} placeholder="000.000.000-00" />
-                            </div>
-
-                            <div className="col-md-12 mt-4 mb-1"><small className="fw-bold text-uppercase" style={{ color: 'var(--text-primary)', letterSpacing: '0.5px' }}>Comercial e Contato</small></div>
-                            
-                            <div className="col-md-4">
-                                <label className="fw-semibold small text-dark mb-1">WhatsApp Corporativo</label>
-                                <CustomInput value={formData.contato_whats} onChange={(e) => setFormData({ ...formData, contato_whats: e.target.value })} placeholder="DDD + Número" />
-                            </div>
-                            
-                            <div className="col-md-4">
-                                <label className="fw-semibold small text-dark mb-1">E-mail para Pedidos</label>
-                                <CustomInput type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} placeholder="email@empresa.com" />
-                            </div>
-                            
-                            <div className="col-md-4">
-                                <label className="fw-semibold small text-dark mb-1">Pessoa de Contato</label>
-                                <CustomInput value={formData.responsavel} onChange={(e) => setFormData({ ...formData, responsavel: e.target.value })} placeholder="Nome" />
-                            </div>
-
-                            <div className="col-md-12 mt-4 mb-1"><small className="fw-bold text-uppercase" style={{ color: 'var(--text-primary)', letterSpacing: '0.5px' }}>Performance e Logística</small></div>
-                            
-                            <div className="col-md-4">
-                                <label className="fw-semibold small text-dark mb-1">Status</label>
-                                <select value={formData.status} onChange={(e) => setFormData({ ...formData, status: e.target.value })} style={flatSelectStyle}>
-                                    <option value="Ativo">Ativo / Homologado</option>
-                                    <option value="Suspenso">Suspenso / Em Revisão</option>
-                                </select>
-                            </div>
-                            
-                            <div className="col-md-4">
-                                <label className="fw-semibold small text-dark mb-1">Reputação Interna</label>
-                                <select value={formData.reputacao} onChange={(e) => setFormData({ ...formData, reputacao: Number(e.target.value) })} style={flatSelectStyle}>
-                                    {[1, 2, 3, 4, 5].map(v => <option key={v} value={v}>{v} Estrelas</option>)}
-                                </select>
-                            </div>
-                            
-                            <div className="col-md-4">
-                                <label className="fw-semibold small text-dark mb-1">Prazo de Envio Médio</label>
-                                <CustomInput type="number" value={formData.prazo_medio} onChange={(e) => setFormData({ ...formData, prazo_medio: e.target.value })} placeholder="Dias" />
-                            </div>
-                            
-                            <div className="col-md-12">
-                                <label className="fw-semibold small text-dark mb-1">Endereço Sede / CD</label>
-                                <CustomInput value={formData.endereco} onChange={(e) => setFormData({ ...formData, endereco: e.target.value })} placeholder="Rua, Cidade - UF" />
-                            </div>
+            {/* Notas de compra */}
+            <Modal show={!!notasModal} onHide={() => setNotasModal(null)} centered size="lg">
+                <Modal.Header closeButton>
+                    <Modal.Title className="h5 fw-bold">Notas de compra · {notasModal?.nome}</Modal.Title>
+                </Modal.Header>
+                <Modal.Body className="p-0">
+                    {notasModal?.carregando ? (
+                        <div className="text-center py-5"><Spinner animation="border" variant="primary" /></div>
+                    ) : !notasModal?.notas?.length ? (
+                        <div className="text-center py-5 px-4" style={{ color: 'var(--az-text-2)' }}>
+                            Nenhuma nota de compra lançada. Lance em Produtos e Estoque → Entrada de Notas (XML).
                         </div>
-
-                        <div className="d-grid mt-4 pt-3 border-top" style={{ borderColor: 'rgba(100, 116, 139, 0.15)' }}>
-                            <CtaButton type="submit" className="w-100 py-3 fs-6">
-                                {editMode ? 'Atualizar Cadastro' : 'Finalizar Homologação'}
-                            </CtaButton>
+                    ) : (
+                        <div className="table-responsive">
+                            <table className="table table-sm align-middle mb-0">
+                                <thead><tr><th className="ps-3">Emissão</th><th>Nota</th><th>Chave de acesso</th><th className="text-center">Itens</th><th className="text-end pe-3">Valor</th></tr></thead>
+                                <tbody>
+                                    {notasModal.notas.map(n => (
+                                        <tr key={n.id_nota}>
+                                            <td className="ps-3">{n.data_emissao ? new Date(n.data_emissao).toLocaleDateString('pt-BR') : '-'}</td>
+                                            <td>{n.numero_nota}/{n.serie}</td>
+                                            <td className="font-monospace small text-break">{n.chave_acesso || '-'}</td>
+                                            <td className="text-center">{n._count?.itens || 0}</td>
+                                            <td className="text-end pe-3 fw-semibold">{brl(n.valor_total)}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
                         </div>
-                    </form>
+                    )}
                 </Modal.Body>
+                {notasModal?.notas?.length > 0 && (
+                    <Modal.Footer className="d-flex justify-content-between">
+                        <span className="small" style={{ color: 'var(--az-text-2)' }}>{notasModal.quantidade} nota(s)</span>
+                        <span>Total comprado: <strong>{brl(notasModal.total_comprado)}</strong></span>
+                    </Modal.Footer>
+                )}
+            </Modal>
+
+            {/* Confirmar exclusão */}
+            <Modal show={!!excluir} onHide={() => setExcluir(null)} centered>
+                <Modal.Header closeButton>
+                    <Modal.Title className="h5 fw-bold">Excluir fornecedor</Modal.Title>
+                </Modal.Header>
+                <Modal.Body>
+                    Excluir <strong>{excluir?.nome_loja}</strong>? Se ele tiver notas de compra ou produtos ligados, a exclusão não é permitida: mude o status para Suspenso.
+                </Modal.Body>
+                <Modal.Footer>
+                    <button type="button" className="btn btn-light" onClick={() => setExcluir(null)}>Cancelar</button>
+                    <button type="button" className="btn btn-danger" onClick={confirmarExclusao}>Excluir</button>
+                </Modal.Footer>
+            </Modal>
+
+            {/* Cadastro / edição */}
+            <Modal show={showModal} onHide={() => setShowModal(false)} centered size="lg">
+                <Form onSubmit={handleSubmit}>
+                    <Modal.Header closeButton>
+                        <Modal.Title className="h5 fw-bold">{editMode ? 'Editar fornecedor' : 'Novo fornecedor'}</Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <div className="az-forn-secao">Identificação</div>
+                        <div className="row g-3 mb-4">
+                            <div className="col-md-7">
+                                <Form.Label className="small fw-semibold">Razão social ou nome</Form.Label>
+                                <Form.Control required value={formData.nome_loja} onChange={(e) => setCampo('nome_loja', e.target.value)} placeholder="Nome da empresa" />
+                            </div>
+                            <div className="col-md-5">
+                                <Form.Label className="small fw-semibold">CPF ou CNPJ</Form.Label>
+                                <Form.Control required value={formData.documento} onChange={(e) => setCampo('documento', formatDocument(e.target.value))} placeholder="00.000.000/0000-00" inputMode="numeric" />
+                            </div>
+                        </div>
+
+                        <div className="az-forn-secao">Dados fiscais</div>
+                        <div className="small mb-2" style={{ color: 'var(--az-text-2)' }}>Preenchidos sozinhos ao lançar uma nota de compra (XML) deste fornecedor.</div>
+                        <div className="row g-3 mb-4">
+                            <div className="col-md-4">
+                                <Form.Label className="small fw-semibold">Inscrição Estadual</Form.Label>
+                                <Form.Control value={formData.inscricao_estadual} onChange={(e) => setCampo('inscricao_estadual', e.target.value)} placeholder="Números ou ISENTO" />
+                            </div>
+                            <div className="col-md-2">
+                                <Form.Label className="small fw-semibold">UF</Form.Label>
+                                <Form.Select value={formData.uf} onChange={(e) => setCampo('uf', e.target.value)}>
+                                    <option value="">--</option>
+                                    {UFS.map(uf => <option key={uf} value={uf}>{uf}</option>)}
+                                </Form.Select>
+                            </div>
+                            <div className="col-md-4">
+                                <Form.Label className="small fw-semibold">Cidade</Form.Label>
+                                <Form.Control value={formData.cidade} onChange={(e) => setCampo('cidade', e.target.value)} />
+                            </div>
+                            <div className="col-md-2">
+                                <Form.Label className="small fw-semibold">CEP</Form.Label>
+                                <Form.Control value={formData.cep} onChange={(e) => setCampo('cep', e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="00000000" inputMode="numeric" />
+                            </div>
+                            <div className="col-12">
+                                <Form.Label className="small fw-semibold">Endereço</Form.Label>
+                                <Form.Control value={formData.endereco} onChange={(e) => setCampo('endereco', e.target.value)} placeholder="Rua, número, bairro" />
+                            </div>
+                        </div>
+
+                        <div className="az-forn-secao">Contato</div>
+                        <div className="row g-3 mb-4">
+                            <div className="col-md-4">
+                                <Form.Label className="small fw-semibold">WhatsApp</Form.Label>
+                                <Form.Control value={formData.contato_whats} onChange={(e) => setCampo('contato_whats', e.target.value)} placeholder="DDD + número" inputMode="tel" />
+                            </div>
+                            <div className="col-md-4">
+                                <Form.Label className="small fw-semibold">E-mail</Form.Label>
+                                <Form.Control type="email" value={formData.email} onChange={(e) => setCampo('email', e.target.value)} placeholder="email@empresa.com" />
+                            </div>
+                            <div className="col-md-4">
+                                <Form.Label className="small fw-semibold">Pessoa de contato</Form.Label>
+                                <Form.Control value={formData.responsavel} onChange={(e) => setCampo('responsavel', e.target.value)} />
+                            </div>
+                        </div>
+
+                        <div className="az-forn-secao">Situação</div>
+                        <div className="row g-3">
+                            <div className="col-md-4">
+                                <Form.Label className="small fw-semibold">Status</Form.Label>
+                                <Form.Select value={formData.status} onChange={(e) => setCampo('status', e.target.value)}>
+                                    <option value="Ativo">Ativo</option>
+                                    <option value="Suspenso">Suspenso</option>
+                                </Form.Select>
+                            </div>
+                            <div className="col-md-4">
+                                <Form.Label className="small fw-semibold">Avaliação</Form.Label>
+                                <Form.Select value={formData.reputacao} onChange={(e) => setCampo('reputacao', Number(e.target.value))}>
+                                    {[1, 2, 3, 4, 5].map(v => <option key={v} value={v}>{v} estrela{v > 1 ? 's' : ''}</option>)}
+                                </Form.Select>
+                            </div>
+                            <div className="col-md-4">
+                                <Form.Label className="small fw-semibold">Prazo médio de entrega (dias)</Form.Label>
+                                <Form.Control type="number" min="0" value={formData.prazo_medio} onChange={(e) => setCampo('prazo_medio', e.target.value)} />
+                            </div>
+                        </div>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <button type="button" className="btn btn-light" onClick={() => setShowModal(false)}>Cancelar</button>
+                        <button type="submit" className="btn btn-primary" disabled={salvando}>
+                            {salvando ? <Spinner size="sm" animation="border" /> : editMode ? 'Salvar alterações' : 'Cadastrar fornecedor'}
+                        </button>
+                    </Modal.Footer>
+                </Form>
             </Modal>
         </div>
     );

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 
-import { Container, Spinner, Card, Button, Form } from 'react-bootstrap';
+import { Spinner, Button, Form } from 'react-bootstrap';
 
 import { toast } from 'react-toastify';
 
@@ -266,11 +266,11 @@ export const WhatsappMaster = () => {
 
         return (
 
-            <Container fluid className="p-3 text-center mt-5">
+            <div className="container-fluid text-center mt-5">
 
                 <Spinner animation="border" variant="primary" />
 
-            </Container>
+            </div>
 
         );
 
@@ -279,40 +279,40 @@ export const WhatsappMaster = () => {
 
     return (
 
-        <Container fluid className="p-3 p-md-4">
+        <div className="container-fluid mt-3 pb-5">
 
-            <div className="mb-4 mb-md-5">
+            <div className="mb-4">
 
-                <h4 className="fw-bolder text-dark mb-1 custom-title">WhatsApp Master (SaaS)</h4>
+                <h4 className="fw-bold mb-1">WhatsApp central</h4>
 
-                <p className="text-muted mb-0" style={{ fontSize: '0.85rem' }}>
+                <p className="text-muted mb-0">
 
-                    Conecte o número central do ArarinhaCloud para enviar os recibos.
+                    Número de WhatsApp do sistema, usado para enviar recibos e avisos às lojas.
 
                 </p>
 
             </div>
 
 
-            <Card className="border-0 shadow-sm rounded-4 text-center p-4 p-md-5 mx-auto clean-card" style={{ maxWidth: '650px' }}>
+            <div className="az-saude-card text-center mx-auto py-5" style={{ maxWidth: '560px' }}>
 
-                <Card.Body className="d-flex flex-column align-items-center">
+                <div className="d-flex flex-column align-items-center">
 
                     
 
                     <div className="position-relative d-inline-block mb-4">
 
-                        <div className={`rounded-circle d-flex align-items-center justify-content-center shadow-sm ${
+                        <div className={`rounded-circle d-flex align-items-center justify-content-center ${
 
                             status === 'CONNECTED' ? 'bg-success bg-opacity-10 text-success' : 
 
                             status.includes('WAITING') ? 'bg-warning bg-opacity-10 text-warning' : 
 
-                            'bg-light text-secondary icon-bg-disconnected'
+                            'icon-bg-disconnected'
 
-                        }`} style={{ width: '88px', height: '88px' }}>
+                        }`} style={{ width: '72px', height: '72px' }}>
 
-                            <i className="bi bi-whatsapp" style={{ fontSize: '40px' }}></i>
+                            <i className="bi bi-whatsapp" style={{ fontSize: '32px' }}></i>
 
                         </div>
 
@@ -325,15 +325,15 @@ export const WhatsappMaster = () => {
                     </div>
 
 
-                    <h5 className="fw-bolder text-dark mb-2 custom-title">
+                    <h5 className="fw-semibold mb-2">
 
-                        {status === 'DISCONNECTED' && 'Sistema Desconectado'}
+                        {status === 'DISCONNECTED' && 'WhatsApp desconectado'}
 
-                        {status === 'WAITING_FOR_SCAN' && 'Aguardando Leitura do QR'}
+                        {status === 'WAITING_FOR_SCAN' && 'Leia o QR Code no celular'}
 
-                        {status === 'WAITING_FOR_CODE' && 'Código de Pareamento Pronto'}
+                        {status === 'WAITING_FOR_CODE' && 'Digite o código no celular'}
 
-                        {status === 'CONNECTED' && 'WhatsApp Conectado e Ativo!'}
+                        {status === 'CONNECTED' && 'WhatsApp conectado'}
 
                     </h5>
 
@@ -348,9 +348,9 @@ export const WhatsappMaster = () => {
 
                             <Button 
 
-                                variant="success"
+                                variant="primary"
 
-                                className="w-100 py-3 mb-4 fw-bold rounded-3 shadow-sm d-flex justify-content-center align-items-center gap-2"
+                                className="w-100 mb-4 d-flex justify-content-center align-items-center gap-2"
 
                                 onClick={handleReconnect}
 
@@ -360,7 +360,7 @@ export const WhatsappMaster = () => {
 
                                 {isLoadingAction ? <Spinner as="span" animation="border" size="sm" /> : <i className="bi bi-arrow-clockwise"></i>}
 
-                                Tentar Reconectar
+                                Tentar reconectar
 
                             </Button>
 
@@ -369,20 +369,20 @@ export const WhatsappMaster = () => {
 
                                 <hr className="text-muted" />
 
-                                <span className="position-absolute top-50 start-50 translate-middle bg-white px-2 text-muted small clean-card custom-title" style={{fontSize: '12px'}}>
+                                <span className="position-absolute top-50 start-50 translate-middle px-2 small az-wa-sep">
 
-                                    OU CRIAR NOVA CONEXÃO
+                                    ou conecte de novo
 
                                 </span>
 
                             </div>
 
 
-                            <div className="d-flex bg-light rounded-3 p-1 mb-4 mode-btn-container">
+                            <div className="btn-group az-inicio-periodo w-100 mb-3" role="group">
 
                                 <button 
 
-                                    className={`btn flex-grow-1 border-0 fw-bold rounded-3 mode-btn ${loginMode === 'qrcode' ? 'bg-white shadow-sm custom-active-text' : 'text-muted'}`}
+                                    className={`btn flex-grow-1 ${loginMode === 'qrcode' ? 'ativo' : ''}`}
 
                                     onClick={() => setLoginMode('qrcode')}
 
@@ -394,13 +394,13 @@ export const WhatsappMaster = () => {
 
                                 <button 
 
-                                    className={`btn flex-grow-1 border-0 fw-bold rounded-3 mode-btn ${loginMode === 'phone' ? 'bg-white shadow-sm custom-active-text' : 'text-muted'}`}
+                                    className={`btn flex-grow-1 ${loginMode === 'phone' ? 'ativo' : ''}`}
 
                                     onClick={() => setLoginMode('phone')}
 
                                 >
 
-                                    Por Número
+                                    Por número
 
                                 </button>
 
@@ -411,9 +411,9 @@ export const WhatsappMaster = () => {
 
                                 <Button 
 
-                                    variant="outline-primary"
+                                    variant="light"
 
-                                    className="w-100 py-3 fw-bold rounded-3 d-flex justify-content-center align-items-center gap-2"
+                                    className="w-100 d-flex justify-content-center align-items-center gap-2"
 
                                     onClick={() => handleConnectNew(false)}
 
@@ -423,7 +423,7 @@ export const WhatsappMaster = () => {
 
                                     {isLoadingAction ? <Spinner as="span" animation="border" size="sm" /> : <i className="bi bi-qr-code-scan"></i>}
 
-                                    Gerar Novo QR Code
+                                    Gerar QR Code
 
                                 </Button>
 
@@ -431,7 +431,7 @@ export const WhatsappMaster = () => {
 
                                 <div className="text-start">
 
-                                    <label className="form-label text-muted small fw-bold">Seu número de WhatsApp</label>
+                                    <label className="form-label">Número do WhatsApp</label>
 
                                     <Form.Control 
 
@@ -439,7 +439,7 @@ export const WhatsappMaster = () => {
 
                                         placeholder="(92) 99999-9999" 
 
-                                        className="py-3 px-4 rounded-[16px] bg-light border-0 mb-3 phone-input fw-bold custom-input-bg"
+                                        className="mb-3"
 
                                         value={phoneNumber}
 
@@ -451,9 +451,9 @@ export const WhatsappMaster = () => {
 
                                     <Button 
 
-                                        variant="outline-primary"
+                                        variant="light"
 
-                                        className="w-100 py-3 fw-bold rounded-3 d-flex justify-content-center align-items-center gap-2"
+                                        className="w-100 d-flex justify-content-center align-items-center gap-2"
 
                                         onClick={() => handleConnectNew(true)}
 
@@ -463,7 +463,7 @@ export const WhatsappMaster = () => {
 
                                         {isLoadingAction ? <Spinner as="span" animation="border" size="sm" /> : <i className="bi bi-phone"></i>}
 
-                                        Receber Novo Código
+                                        Receber código
 
                                     </Button>
 
@@ -478,7 +478,7 @@ export const WhatsappMaster = () => {
 
                     {status === 'WAITING_FOR_SCAN' && qrCode && (
 
-                        <div className="d-inline-block p-3 bg-white border rounded-4 shadow-sm mb-4 qr-box">
+                        <div className="d-inline-block p-3 border rounded mb-4" style={{ background: '#fff' }}>
 
                             <img src={qrCode} alt="QR Code WhatsApp" className="img-fluid rounded" style={{ width: '220px', height: '220px', objectFit: 'contain' }} />
 
@@ -503,7 +503,7 @@ export const WhatsappMaster = () => {
 
                             </p>
 
-                            <div className="bg-light p-4 rounded-4 border pairing-code-box fw-bolder" style={{ letterSpacing: '8px', fontSize: '32px', color: '#1f2937', fontFamily: 'monospace' }}>
+                            <div className="p-3 rounded border fw-bold" style={{ letterSpacing: '8px', fontSize: '28px', fontFamily: 'monospace', background: 'var(--az-surface-2)', borderColor: 'var(--az-border)' }}>
 
                                 {pairingCode.toUpperCase()}
 
@@ -516,7 +516,7 @@ export const WhatsappMaster = () => {
 
                     {(status === 'WAITING_FOR_SCAN' || status === 'WAITING_FOR_CODE') && !qrCode && !pairingCode && (
 
-                        <div className="d-flex flex-column align-items-center justify-content-center border border-2 border-dashed rounded-4 mb-4 border-light-dark" style={{ width: '246px', height: '246px' }}>
+                        <div className="d-flex flex-column align-items-center justify-content-center border rounded mb-4"  style={{ width: '246px', height: '246px' }}>
 
                             <Spinner animation="border" variant="primary" className="mb-2" />
 
@@ -533,9 +533,9 @@ export const WhatsappMaster = () => {
 
                             <Button 
 
-                                variant="outline-secondary"
+                                variant="light"
 
-                                className="px-4 py-2 fw-bold rounded-3 shadow-sm d-flex align-items-center gap-2"
+                                className="px-4 d-flex align-items-center gap-2"
 
                                 onClick={handleCancelScan}
 
@@ -543,7 +543,7 @@ export const WhatsappMaster = () => {
 
                             >
 
-                                Cancelar Conexão
+                                Cancelar
 
                             </Button>
 
@@ -554,9 +554,9 @@ export const WhatsappMaster = () => {
 
                             <Button 
 
-                                variant="danger"
+                                variant="light"
 
-                                className="px-4 py-2 fw-bold rounded-3 shadow-sm d-flex align-items-center gap-2"
+                                className="px-4 d-flex align-items-center gap-2 az-btn-excluir"
 
                                 onClick={handleDisconnect}
 
@@ -573,9 +573,9 @@ export const WhatsappMaster = () => {
                     </div>
 
 
-                </Card.Body>
+                </div>
 
-            </Card>
+            </div>
 
 
             <style>{`
@@ -593,54 +593,12 @@ export const WhatsappMaster = () => {
                 .pulse-animation { animation: pulse-green 2s infinite; position: absolute; top: 0; left: 100%; }
 
 
-                .custom-title, .custom-active-text { color: #212529; }
-
-                .mode-btn-container, .custom-input-bg { background-color: #f8f9fa; }
-
-                .icon-bg-disconnected { background-color: #f8f9fa; color: #6c757d; }
-
-
-                body.dark-mode .clean-card { background-color: #0f172a !important; border-color: #1e293b !important; }
-
-                body.dark-mode .custom-title, 
-
-                body.dark-mode .custom-active-text,
-
-                body.dark-mode .custom-instructions { color: #f8fafc !important; }
-
-                
-
-                body.dark-mode .mode-btn-container { background-color: #1e293b !important; }
-
-                body.dark-mode .pairing-code-box,
-
-                body.dark-mode .phone-input,
-
-                body.dark-mode .custom-input-bg {
-
-                    background-color: #1e293b !important;
-
-                    color: #f8fafc !important;
-
-                    border-color: #334155 !important;
-
-                }
-
-                body.dark-mode .phone-input::placeholder { color: #64748b !important; }
-
-                body.dark-mode .mode-btn.bg-white { background-color: #334155 !important; color: #f8fafc !important; }
-
-                body.dark-mode .mode-btn.text-muted { color: #94a3b8 !important; }
-
-                body.dark-mode .qr-box { background-color: #ffffff !important; padding: 15px; }
-
-                body.dark-mode .border-light-dark { border-color: #334155 !important; }
-
-                body.dark-mode .icon-bg-disconnected { background-color: #1e293b !important; color: #94a3b8 !important; }
+                .icon-bg-disconnected { background: var(--az-surface-2); color: var(--az-text-2); }
+                .az-wa-sep { background: var(--az-surface); color: var(--az-text-3); }
 
             `}</style>
 
-        </Container>
+        </div>
 
     );
 

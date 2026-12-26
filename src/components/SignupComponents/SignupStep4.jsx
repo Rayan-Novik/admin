@@ -13,7 +13,7 @@ export const SignupStep4 = ({ formData, setFormData, handlePrevStep, submitHandl
     { id: 3, label: 'Qua' }, { id: 4, label: 'Qui' }, { id: 5, label: 'Sex' }, { id: 6, label: 'Sáb' }
   ];
 
-  const palette = { ink: '#0F172A', sub: '#64748B', line: '#E5EAF1' };
+  const palette = { ink: 'var(--az-text)', sub: 'var(--az-text-2)', line: '#E5EAF1' };
   const labelStyle = { fontSize: 12, fontWeight: 600, color: palette.sub, marginBottom: 4 };
 
   // Garante que o gateway seja mantido como OFFLINE neste momento
@@ -185,7 +185,7 @@ export const SignupStep4 = ({ formData, setFormData, handlePrevStep, submitHandl
                   style={{ 
                     fontSize: '13px', 
                     border: `1px solid ${isSelected ? formData.primaryColor : palette.line}`,
-                    backgroundColor: isSelected ? formData.primaryColor : '#F4F6FA',
+                    backgroundColor: isSelected ? formData.primaryColor : 'var(--az-surface-2)',
                     color: isSelected ? '#fff' : palette.sub, 
                     transition: 'all 0.2s'
                   }}

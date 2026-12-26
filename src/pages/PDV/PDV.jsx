@@ -618,113 +618,107 @@ export default function PDV() {
 
             {/* Coluna Central (Header + Conteúdo + Barra de Atalhos) */}
             <div className="flex-grow-1 d-flex flex-column overflow-hidden position-relative">
-                {/* Header Desktop estilo Admin */}
-                <header
-                    className="d-none d-md-flex py-2 px-3 border-bottom justify-content-between align-items-center shadow-sm"
-                    style={{ backgroundColor: 'var(--bg-sidebar)', borderColor: 'var(--border-color)' }}
-                >
-                    <div className="d-flex align-items-center gap-3">
-                        <div className="fw-bold d-flex align-items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-                            <span className="fs-6 text-uppercase">Frente de Caixa</span>
-                            <Badge
-                                bg={statusCaixa === 'ABERTO' ? 'success' : 'danger'}
-                                className="rounded-pill px-2 py-1 bg-opacity-10 border"
-                                style={{
-                                    fontSize: '10.5px',
-                                    color: statusCaixa === 'ABERTO' ? '#16a34a' : '#dc2626',
-                                    borderColor: statusCaixa === 'ABERTO' ? '#16a34a' : '#dc2626'
-                                }}
-                            >
-                                {statusCaixa === 'ABERTO' ? '● CAIXA ABERTO' : '● CAIXA FECHADO'}
-                            </Badge>
-                        </div>
+                {/* Header Desktop — estilo Mercado Pago (uma linha, sem quebra) */}
+                <header className="pdv-topbar d-none d-md-flex align-items-center justify-content-between gap-3 px-3">
+                    <style>{`
+                        .pdv-topbar { height: 56px; background: var(--az-surface); box-shadow: 0 1px 0 var(--az-border); position: relative; z-index: 5; }
+                        .pdv-topbar * { white-space: nowrap; }
+                        .pdv-title { font-size: 16px; font-weight: 600; color: var(--az-text); }
+                        .pdv-chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+                        .pdv-chip .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+                        .pdv-chip.ok { color: #00a650; background: rgba(0, 166, 80, .10); }
+                        .pdv-chip.off { color: var(--az-danger); background: rgba(var(--az-danger-rgb), .10); }
+                        .pdv-chip.neutral { color: var(--az-text-2); background: var(--az-hover); }
+                        .pdv-hbtn { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border-radius: var(--az-radius); border: 1px solid var(--az-input-border); background: var(--az-surface); color: var(--az-text); font-size: 13px; font-weight: 600; transition: background-color .15s, border-color .15s; }
+                        .pdv-hbtn:hover { background: var(--az-hover); }
+                        .pdv-hbtn .ico { color: var(--az-primary); }
+                        .pdv-hbtn.quiet { border-color: transparent; background: var(--az-primary-soft); color: var(--az-primary); }
+                        .pdv-hbtn.quiet:hover { background: var(--az-primary-soft-hover); }
+                        .pdv-hbtn.icon-only { width: 36px; padding: 0; justify-content: center; }
+                        .pdv-kbd { font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; background: rgba(127,127,127,.18); color: inherit; }
+                        .pdv-fiscal { color: var(--az-text-2); }
+                        .pdv-fiscal.is-on { color: #00a650; border-color: rgba(0, 166, 80, .45); background: rgba(0, 166, 80, .08); }
+                        .pdv-left { min-width: 0; flex: 1 1 auto; }
+                        .pdv-caixa-name { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+                        @media (max-width: 1399px) { .pdv-hide-lg { display: none !important; } }
+                        @media (max-width: 1199px) { .pdv-hide-md { display: none !important; } }
+                        @media (max-width: 1099px) { .pdv-title { display: none; } }
+                    `}</style>
+
+                    {/* Esquerda: título, status, saldo, caixa e modo fiscal */}
+                    <div className="pdv-left d-flex align-items-center gap-2 overflow-hidden">
+                        <span className="pdv-title me-1">Frente de Caixa</span>
+
+                        <span className={`pdv-chip ${statusCaixa === 'ABERTO' ? 'ok' : 'off'}`}>
+                            <span className="dot"></span>
+                            {statusCaixa === 'ABERTO' ? 'Caixa aberto' : 'Caixa fechado'}
+                        </span>
 
                         {resumo && (
-                            <Badge
-                                bg="secondary"
-                                className="bg-opacity-10 text-secondary border rounded-pill fw-semibold px-3 py-1"
-                                style={{ borderColor: 'var(--border-color)', fontSize: '11.5px' }}
-                            >
-                                Saldo: R$ {Number(resumo.saldo_sistema).toFixed(2).replace('.', ',')}
-                            </Badge>
+                            <span className="pdv-chip neutral pdv-hide-md">
+                                Saldo R$ {Number(resumo.saldo_sistema).toFixed(2).replace('.', ',')}
+                            </span>
                         )}
+
+                        <span className="mx-1" style={{ width: 1, height: 24, background: 'var(--az-border)' }}></span>
 
                         {/* Seletor de Caixa e Série Web */}
                         <button
                             type="button"
                             onClick={() => setModalSelectorOpen(true)}
-                            className="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 d-flex align-items-center gap-1 bg-white shadow-sm"
-                            style={{ borderColor: 'var(--border-color)', fontSize: '11.5px' }}
+                            className="pdv-hbtn"
                             title="Clique para alternar o caixa cadastrado ou visualizar séries"
                         >
-                            <Monitor size={14} className="text-primary me-1" />
-                            <strong className="text-dark">{caixaSelecionado ? caixaSelecionado.nome : 'Selecionar Caixa'}</strong>
+                            <Monitor size={15} className="ico" />
+                            <span className="pdv-caixa-name">{caixaSelecionado ? caixaSelecionado.nome : 'Selecionar caixa'}</span>
                             {caixaSelecionado && (
-                                <Badge bg="success" className="font-monospace ms-1" style={{ fontSize: '10px' }}>
-                                    Série Web: {caixaSelecionado.serie_web || (50 + (caixaSelecionado.numero_caixa || 1))}
-                                </Badge>
+                                <span className="pdv-kbd pdv-hide-lg">
+                                    Série {caixaSelecionado.serie_web || (50 + (caixaSelecionado.numero_caixa || 1))}
+                                </span>
                             )}
                         </button>
 
-                        {/* Chave Seletora Fiscal vs Não Fiscal no Topo */}
+                        {/* Chave Fiscal vs Não Fiscal (F9) */}
                         <button
                             type="button"
+                            className={`pdv-hbtn pdv-fiscal ${isFiscal ? "is-on" : ""}`}
                             onClick={handleToggleFiscalMode}
-                            className={`btn btn-sm rounded-pill px-3 py-1 fw-bold d-flex align-items-center gap-2 border shadow-sm transition-all ${
-                                isFiscal
-                                    ? 'btn-success text-white border-success'
-                                    : 'btn-light text-secondary'
-                            }`}
-                            style={{
-                                fontSize: '11.5px',
-                                borderColor: isFiscal ? '' : 'var(--border-color)'
-                            }}
                             title="Clique ou pressione F9 para alternar entre Modo Fiscal (NFC-e) e Não Fiscal (Recibo)"
                         >
                             {isFiscal ? <ShieldCheck size={15} /> : <FileText size={15} />}
-                            <span>
-                                {isFiscal
-                                    ? `MODO FISCAL (${pdvConfig.modo_fiscal})`
-                                    : 'MODO NÃO FISCAL'}
-                            </span>
-                            <span className="badge bg-dark bg-opacity-25 rounded-pill" style={{ fontSize: '9px' }}>F9</span>
+                            <span>{isFiscal ? "Fiscal NFC-e" : "Não fiscal"}</span>
+                            <span className="pdv-kbd">F9</span>
                         </button>
                     </div>
 
-                    {/* Botões Rápidos de Configuração e Atalhos */}
-                    <div className="d-flex align-items-center gap-2">
-                        <Button
-                            variant="primary"
-                            size="sm"
-                            className="rounded-pill px-3 py-1 fw-bold d-flex align-items-center gap-1 shadow-sm"
-                            style={{ fontSize: '12px' }}
+                    {/* Direita: ações */}
+                    <div className="d-flex align-items-center gap-2 flex-shrink-0">
+                        <button
+                            type="button"
+                            className="pdv-hbtn quiet"
                             onClick={() => abrirConfigPdv('caixas')}
                             title="Gerenciar e Cadastrar Caixas & Séries NFC-e"
                         >
-                            <Monitor size={15} /> Caixas & Séries
-                        </Button>
+                            <Monitor size={15} /> <span className="pdv-hide-md">Caixas e séries</span>
+                        </button>
 
-                        <Button
-                            variant="outline-secondary"
-                            size="sm"
-                            className="rounded-pill px-3 py-1 fw-bold d-flex align-items-center gap-1 border shadow-xs"
-                            style={{ backgroundColor: 'var(--bg-main)', borderColor: 'var(--border-color)', color: 'var(--text-primary)', fontSize: '12px' }}
+                        <button
+                            type="button"
+                            className="pdv-hbtn"
                             onClick={() => setModalHelpOpen(true)}
                             title="Ajuda e Mapa de Teclas de Atalho (F1)"
                         >
-                            <Keyboard size={15} className="text-primary" /> Atalhos (F1)
-                        </Button>
+                            <Keyboard size={15} className="ico" /> <span className="pdv-hide-lg">Atalhos</span> <span className="pdv-kbd">F1</span>
+                        </button>
 
-                        <Button
-                            variant="outline-secondary"
-                            size="sm"
-                            className="rounded-pill px-3 py-1 fw-bold d-flex align-items-center gap-1 border shadow-xs"
-                            style={{ backgroundColor: 'var(--bg-main)', borderColor: 'var(--border-color)', color: 'var(--text-primary)', fontSize: '12px' }}
+                        <button
+                            type="button"
+                            className="pdv-hbtn"
                             onClick={() => abrirConfigPdv('caixas')}
                             title="Configurações do PDV, Caixas e Séries NFC-e (F10)"
                         >
-                            <Settings size={15} className="text-primary" /> Config (F10)
-                        </Button>
+                            <Settings size={15} className="ico" /> <span className="pdv-hide-lg">Config</span> <span className="pdv-kbd">F10</span>
+                        </button>
                     </div>
                 </header>
 

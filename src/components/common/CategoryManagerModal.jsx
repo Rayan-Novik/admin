@@ -318,10 +318,10 @@ const CategoryManagerModal = ({ show, handleClose, initialCategories, onUpdate }
 
             <style>{`
                 .hover-bg-danger-light:hover { background-color: #fee2e2 !important; color: #dc3545 !important; }
-                .hover-bg-primary-light:hover { background-color: #e0f2fe !important; color: #0d6efd !important; }
+                .hover-bg-primary-light:hover { background-color: var(--az-primary-soft) !important; color: var(--az-primary) !important; }
                 .sub-item-hover:hover { background-color: rgba(0,0,0,0.03) !important; }
                 .hover-text-danger:hover { color: #dc3545 !important; }
-                .hover-text-primary:hover { color: #0d6efd !important; }
+                .hover-text-primary:hover { color: var(--az-primary) !important; }
                 
                 /* Custom Scrollbar */
                 .custom-scrollbar::-webkit-scrollbar { width: 6px; }

@@ -37,9 +37,9 @@ export const SignupStep1 = ({
 
   /* ---------- ESTILOS INLINE MANTIDOS APENAS PARA OS CARDS DE PLANO ---------- */
   const palette = {
-    brand: formData.primaryColor || '#0A84FF',
-    ink: '#0F172A',
-    sub: '#64748B',
+    brand: formData.primaryColor || 'var(--az-primary)',
+    ink: 'var(--az-text)',
+    sub: 'var(--az-text-2)',
     line: '#E5EAF1',
   };
 

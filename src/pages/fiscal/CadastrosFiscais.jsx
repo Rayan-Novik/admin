@@ -96,9 +96,9 @@ const CadastrosFiscais = () => {
 
     const flatSelectStyle = {
         height: '48px',
-        border: '1px solid rgba(100, 116, 139, 0.2)',
-        borderRadius: '14px',
-        backgroundColor: 'var(--bg-sidebar, #F4F6FA)'
+        border: '1px solid var(--az-border)',
+        borderRadius: 'var(--az-radius-lg)',
+        backgroundColor: 'var(--bg-sidebar, var(--az-surface-2))'
     };
 
     const carregarDados = async () => {

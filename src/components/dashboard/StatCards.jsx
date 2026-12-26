@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Row, Col, Spinner, Modal, Table } from 'react-bootstrap';
-import { Calculator } from 'lucide-react';
 import api from '../../services/api';
 import io from 'socket.io-client';
 import { toast } from 'react-toastify';
@@ -22,21 +21,6 @@ const formatDateHora = (dateString) => {
     return date.toLocaleString('pt-BR');
 };
 
-const MinimalCard = ({ title, value, customClass = "", onClick }) => (
-    <div 
-        className={`clean-card p-4 h-100 d-flex flex-column justify-content-center ${customClass} ${onClick ? 'shadow-hover' : ''}`}
-        onClick={onClick}
-        style={onClick ? { cursor: 'pointer', transition: 'all 0.2s ease' } : {}}
-    >
-        <div className="kpi-title text-muted text-uppercase small fw-bold mb-2">{title}</div>
-        <div className="kpi-value fw-bold fs-3 text-dark">{value}</div>
-        {onClick && (
-            <div className="mt-2 text-primary" style={{ fontSize: '11px', fontWeight: '500' }}>
-                <i className="bi bi-hand-index-thumb me-1"></i> Clique para ver o extrato
-            </div>
-        )}
-    </div>
-);
 
 // Adicionado o parâmetro isMobile e children
 const StatCards = ({ dateRange, isMobile = false, children }) => {
@@ -115,64 +99,44 @@ const StatCards = ({ dateRange, isMobile = false, children }) => {
     if (isMobile) {
         return (
             <>
-                <style>{`
-                    .gray-mobile-card {
-                        background-color: #e6e6e6;
-                        border-radius: 20px;
-                        padding: 20px 15px;
-                        display: flex;
-                        flex-direction: column;
-                        justify-content: center;
-                        align-items: center;
-                    }
-                    .kpi-title-mobile { font-size: 10px; font-weight: 800; color: #000; margin-bottom: 10px; }
-                    .kpi-value-mobile { font-size: 22px; font-weight: 800; color: #000; line-height: 1; }
-                `}</style>
-
-                {/* Faturamento solto no fundo azul */}
-                <div className="text-center text-white mb-4 pt-2 pb-5" onClick={handleOpenSalesDetails} style={{ cursor: 'pointer' }}>
-                    <div style={{ fontSize: '11px', fontWeight: '700' }}>Faturamento Bruto</div>
-                    <div style={{ fontSize: '38px', fontWeight: '800', letterSpacing: '-1px' }}>
-                        {formatCurrency(faturamentoBruto)}
-                    </div>
+                {/* Saldo do período — estilo Mercado Pago */}
+                <div className="az-dash-saldo" onClick={handleOpenSalesDetails} role="button">
+                    <div className="az-dash-saldo-rotulo">Faturamento bruto</div>
+                    <div className="az-dash-saldo-valor">{formatCurrency(faturamentoBruto)}</div>
+                    <div className="az-dash-saldo-link">Ver extrato <i className="bi bi-chevron-right"></i></div>
                 </div>
 
-                {/* Bloco branco contendo o resto dos gráficos */}
-                <div style={{ backgroundColor: '#ffffff', borderRadius: '40px 40px 0 0', padding: '30px 20px', minHeight: '80vh' }}>
-                    
-                    <Row className="g-3 mb-3">
-                        <Col xs={6}>
-                            <div className="gray-mobile-card h-100">
-                                <div className="kpi-title-mobile">Total de transações</div>
-                                <div className="kpi-value-mobile">{totalPedidos}</div>
+                <div className="az-dash-corpo">
+                    <div className="az-dash-kpis">
+                        <div className="az-dash-kpi">
+                            <span className="az-dash-kpi-icone"><i className="bi bi-receipt"></i></span>
+                            <div className="az-dash-kpi-rotulo">Vendas</div>
+                            <div className="az-dash-kpi-valor">{totalPedidos}</div>
+                        </div>
+                        <div className="az-dash-kpi">
+                            <span className="az-dash-kpi-icone"><i className="bi bi-graph-up"></i></span>
+                            <div className="az-dash-kpi-rotulo">Ticket médio</div>
+                            <div className="az-dash-kpi-valor">{formatCurrency(ticketMedio)}</div>
+                        </div>
+                        <div className="az-dash-kpi az-dash-kpi-largo">
+                            <span className="az-dash-kpi-icone az-dash-kpi-icone-ok"><i className="bi bi-wallet2"></i></span>
+                            <div>
+                                <div className="az-dash-kpi-rotulo">Líquido em caixa</div>
+                                <div className="az-dash-kpi-valor">{formatCurrency(liquidoReal)}</div>
                             </div>
-                        </Col>
-                        <Col xs={6}>
-                            <div className="gray-mobile-card h-100">
-                                <div className="kpi-title-mobile">Tickets Médios</div>
-                                <div className="kpi-value-mobile" style={{ fontSize: '19px' }}>{formatCurrency(ticketMedio)}</div>
-                            </div>
-                        </Col>
-                    </Row>
+                            <div className="az-dash-kpi-nota">já sem as taxas</div>
+                        </div>
+                    </div>
 
-                    <Row className="g-3 mb-4">
-                        <Col xs={12}>
-                            <div className="gray-mobile-card" style={{ padding: '25px 15px' }}>
-                                <div className="kpi-title-mobile">Líquido (Caixa)</div>
-                                <div className="kpi-value-mobile">{formatCurrency(liquidoReal)}</div>
-                            </div>
-                        </Col>
-                    </Row>
-
-                    {/* Renderiza o restante dos gráficos repassados pelo DashboardMobile */}
+                    {/* Restante dos gráficos repassados pelo DashboardMobile */}
                     {children}
                 </div>
 
                 {/* Modal renderizado oculto */}
                 <Modal show={showSalesModal} onHide={() => setShowSalesModal(false)} size="lg" centered>
-                    <Modal.Header closeButton className="bg-light border-bottom">
-                        <Modal.Title className="h5 fw-bold d-flex align-items-center">
-                            <Calculator className="me-2 text-primary" /> Conferência de Faturamento
+                    <Modal.Header closeButton>
+                        <Modal.Title className="h5 fw-semibold">
+                            Extrato das vendas
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body className="p-0">
@@ -182,14 +146,14 @@ const StatCards = ({ dateRange, isMobile = false, children }) => {
                             <div className="text-center py-5 text-muted">Nenhum produto vendido neste período.</div>
                         ) : (
                             <div className="table-responsive" style={{ maxHeight: '500px', overflowY: 'auto' }}>
-                                <Table hover striped className="mb-0 align-middle">
-                                    <thead className="bg-white sticky-top shadow-sm" style={{ zIndex: 1 }}>
+                                <Table hover className="mb-0 align-middle az-forn-tabela">
+                                    <thead className="sticky-top" style={{ zIndex: 1 }}>
                                         <tr>
-                                            <th className="text-muted small ps-3">Data / Hora</th>
-                                            <th className="text-muted small">Pedido</th>
-                                            <th className="text-muted small">Produto</th>
-                                            <th className="text-center text-muted small">Qtd</th>
-                                            <th className="text-end text-muted small pe-3">Valor Total</th>
+                                            <th className="ps-3">Data / Hora</th>
+                                            <th>Pedido</th>
+                                            <th>Produto</th>
+                                            <th className="text-center">Qtd</th>
+                                            <th className="text-end pe-3">Valor Total</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -197,9 +161,9 @@ const StatCards = ({ dateRange, isMobile = false, children }) => {
                                             <tr key={index}>
                                                 <td className="small text-muted ps-3">{formatDateHora(item.data)}</td>
                                                 <td className="small fw-bold text-secondary">#{item.id_pedido}</td>
-                                                <td className="fw-medium text-dark">{item.produto}</td>
+                                                <td className="fw-medium">{item.produto}</td>
                                                 <td className="text-center">{item.quantidade}x</td>
-                                                <td className="text-end fw-bold text-success pe-3">{formatCurrency(item.total)}</td>
+                                                <td className="text-end fw-semibold pe-3">{formatCurrency(item.total)}</td>
                                             </tr>
                                         ))}
                                     </tbody>
@@ -207,11 +171,11 @@ const StatCards = ({ dateRange, isMobile = false, children }) => {
                             </div>
                         )}
                     </Modal.Body>
-                    <Modal.Footer className="bg-light d-flex justify-content-between">
+                    <Modal.Footer className="d-flex justify-content-between">
                         <div className="text-muted small">Total de {salesDetails.length} itens vendidos</div>
                         <div>
-                            <span className="text-muted text-uppercase small fw-bold me-2">Soma Exata:</span>
-                            <span className="fs-4 fw-bold text-primary">{formatCurrency(somaExtrato)}</span>
+                            <span className="text-muted small me-2">Soma:</span>
+                            <span className="fs-5 fw-semibold">{formatCurrency(somaExtrato)}</span>
                         </div>
                     </Modal.Footer>
                 </Modal>
@@ -222,40 +186,42 @@ const StatCards = ({ dateRange, isMobile = false, children }) => {
     /* ====== RENDERIZAÇÃO ORIGINAL E INTACTA PARA O PC (DESKTOP) ====== */
     return (
         <div className="mb-4">
-            <Row className="g-4 mb-4">
-                <Col lg={4} md={4} xs={12}>
-                    <MinimalCard 
-                        title="Faturamento Bruto" 
-                        value={formatCurrency(faturamentoBruto)} 
-                        customClass="border-start border-4 border-primary bg-white"
-                        onClick={handleOpenSalesDetails} 
-                    />
-                </Col>
-                <Col lg={4} md={4} xs={6}>
-                    <MinimalCard title="Total de transações" value={totalPedidos} customClass="bg-white" />
-                </Col>
-                <Col lg={4} md={4} xs={6}>
-                    <MinimalCard title="Ticket Médio" value={formatCurrency(ticketMedio)} customClass="bg-white" />
-                </Col>
-            </Row>
-
-            <Row className="g-4">
-                <Col lg={4} md={4} xs={12}>
-                    <MinimalCard title="Líquido (Em Caixa)" value={formatCurrency(liquidoReal)} customClass="bg-white" />
-                </Col>
-                <Col lg={4} md={4} xs={6}>
-                    <MinimalCard title="Estoque Crítico (Repor)" value={kpis?.estoqueBaixo || 0} customClass="bg-white" />
-                </Col>
-                <Col lg={4} md={4} xs={6}>
-                    <MinimalCard title="Estoque Saudável" value={kpis?.estoqueNormal || 0} customClass="bg-white" />
-                </Col>
-            </Row>
+            <div className="az-inicio-kpis">
+                <button type="button" className="az-forn-kpi az-inicio-kpi-destaque" onClick={handleOpenSalesDetails} title="Ver extrato das vendas">
+                    <span className="az-forn-kpi-icone"><i className="bi bi-cash-stack"></i></span>
+                    <span className="text-start">
+                        <span className="az-forn-kpi-rotulo">Faturamento bruto</span>
+                        <span className="az-forn-kpi-valor">{formatCurrency(faturamentoBruto)}</span>
+                        <span className="az-inicio-kpi-link">Ver extrato ›</span>
+                    </span>
+                </button>
+                <div className="az-forn-kpi">
+                    <span className="az-forn-kpi-icone"><i className="bi bi-receipt"></i></span>
+                    <span><span className="az-forn-kpi-rotulo">Vendas</span><span className="az-forn-kpi-valor">{totalPedidos}</span></span>
+                </div>
+                <div className="az-forn-kpi">
+                    <span className="az-forn-kpi-icone"><i className="bi bi-graph-up"></i></span>
+                    <span><span className="az-forn-kpi-rotulo">Ticket médio</span><span className="az-forn-kpi-valor">{formatCurrency(ticketMedio)}</span></span>
+                </div>
+                <div className="az-forn-kpi">
+                    <span className="az-forn-kpi-icone"><i className="bi bi-wallet2"></i></span>
+                    <span><span className="az-forn-kpi-rotulo">Líquido em caixa</span><span className="az-forn-kpi-valor">{formatCurrency(liquidoReal)}</span><span className="az-inicio-kpi-nota">já sem as taxas</span></span>
+                </div>
+                <div className="az-forn-kpi">
+                    <span className="az-forn-kpi-icone az-icone-alerta"><i className="bi bi-exclamation-triangle"></i></span>
+                    <span><span className="az-forn-kpi-rotulo">Estoque para repor</span><span className="az-forn-kpi-valor">{kpis?.estoqueBaixo || 0}</span></span>
+                </div>
+                <div className="az-forn-kpi">
+                    <span className="az-forn-kpi-icone az-icone-ok"><i className="bi bi-box-seam"></i></span>
+                    <span><span className="az-forn-kpi-rotulo">Estoque saudável</span><span className="az-forn-kpi-valor">{kpis?.estoqueNormal || 0}</span></span>
+                </div>
+            </div>
 
             {/* MODAL DE CONFERÊNCIA DE VENDAS */}
             <Modal show={showSalesModal} onHide={() => setShowSalesModal(false)} size="lg" centered>
-                <Modal.Header closeButton className="bg-light border-bottom">
-                    <Modal.Title className="h5 fw-bold d-flex align-items-center">
-                        <Calculator className="me-2 text-primary" /> Conferência de Faturamento
+                <Modal.Header closeButton>
+                    <Modal.Title className="h5 fw-semibold">
+                        Extrato das vendas
                     </Modal.Title>
                 </Modal.Header>
                 <Modal.Body className="p-0">
@@ -265,14 +231,14 @@ const StatCards = ({ dateRange, isMobile = false, children }) => {
                         <div className="text-center py-5 text-muted">Nenhum produto vendido neste período.</div>
                     ) : (
                         <div className="table-responsive" style={{ maxHeight: '500px', overflowY: 'auto' }}>
-                            <Table hover striped className="mb-0 align-middle">
-                                <thead className="bg-white sticky-top shadow-sm" style={{ zIndex: 1 }}>
+                            <Table hover className="mb-0 align-middle az-forn-tabela">
+                                <thead className="sticky-top" style={{ zIndex: 1 }}>
                                     <tr>
-                                        <th className="text-muted small ps-3">Data / Hora</th>
-                                        <th className="text-muted small">Pedido</th>
-                                        <th className="text-muted small">Produto</th>
-                                        <th className="text-center text-muted small">Qtd</th>
-                                        <th className="text-end text-muted small pe-3">Valor Total</th>
+                                        <th className="ps-3">Data / Hora</th>
+                                        <th>Pedido</th>
+                                        <th>Produto</th>
+                                        <th className="text-center">Qtd</th>
+                                        <th className="text-end pe-3">Valor Total</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -280,9 +246,9 @@ const StatCards = ({ dateRange, isMobile = false, children }) => {
                                         <tr key={index}>
                                             <td className="small text-muted ps-3">{formatDateHora(item.data)}</td>
                                             <td className="small fw-bold text-secondary">#{item.id_pedido}</td>
-                                            <td className="fw-medium text-dark">{item.produto}</td>
+                                            <td className="fw-medium">{item.produto}</td>
                                             <td className="text-center">{item.quantidade}x</td>
-                                            <td className="text-end fw-bold text-success pe-3">{formatCurrency(item.total)}</td>
+                                            <td className="text-end fw-semibold pe-3">{formatCurrency(item.total)}</td>
                                         </tr>
                                     ))}
                                 </tbody>
@@ -290,11 +256,11 @@ const StatCards = ({ dateRange, isMobile = false, children }) => {
                         </div>
                     )}
                 </Modal.Body>
-                <Modal.Footer className="bg-light d-flex justify-content-between">
+                <Modal.Footer className="d-flex justify-content-between">
                     <div className="text-muted small">Total de {salesDetails.length} itens vendidos</div>
                     <div>
-                        <span className="text-muted text-uppercase small fw-bold me-2">Soma Exata:</span>
-                        <span className="fs-4 fw-bold text-primary">{formatCurrency(somaExtrato)}</span>
+                        <span className="text-muted small me-2">Soma:</span>
+                        <span className="fs-5 fw-semibold">{formatCurrency(somaExtrato)}</span>
                     </div>
                 </Modal.Footer>
             </Modal>

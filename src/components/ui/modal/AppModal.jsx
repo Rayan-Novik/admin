@@ -4,17 +4,17 @@ import { Modal, Form } from 'react-bootstrap';
 export const AppModal = ({ show, onHide, title, subtitle, children, footer, onSubmit }) => {
     // Conteúdo interno padronizado do Modal
     const modalContent = (
-        <div className="bg-white rounded-4 overflow-hidden" style={{ border: '1px solid rgba(100, 116, 139, 0.15)' }}>
+        <div className="bg-white rounded-4 overflow-hidden" style={{ border: '1px solid var(--az-border)' }}>
             
             {/* Cabeçalho Limpo */}
             <div className="p-4 border-bottom-0 pb-0">
                 <div className="d-flex justify-content-between align-items-center mb-1">
-                    <h5 className="fw-bold m-0" style={{ color: 'var(--text-primary, #0F172A)' }}>
+                    <h5 className="fw-bold m-0" style={{ color: 'var(--text-primary, var(--az-text))' }}>
                         {title}
                     </h5>
                     <button type="button" onClick={onHide} className="btn-close shadow-none"></button>
                 </div>
-                {subtitle && <p style={{ fontSize: '13px', color: 'var(--text-secondary, #64748B)' }}>{subtitle}</p>}
+                {subtitle && <p style={{ fontSize: '13px', color: 'var(--text-secondary, var(--az-text-2))' }}>{subtitle}</p>}
             </div>
 
             {/* Corpo */}

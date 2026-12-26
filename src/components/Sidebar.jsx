@@ -7,94 +7,51 @@ import api from '../services/api';
 import DesktopMenu from './ui/desktop/menu/DesktopMenu';
 import MobileMenu from './ui/mobile/menu/MobileMenu';
 
-const MENU_GROUPS_CONFIG = [
+// =============================================================================
+// MENU LATERAL — organizado por TAREFA (o que a pessoa quer fazer)
+// Sem itens repetidos. Rotas e permissões são as mesmas de antes.
+// =============================================================================
+export const MENU_GROUPS_CONFIG = [
     {
-        title: "Principal",
+        title: "Início",
         id: "principal",
         items: [
-            { to: "/", icon: "bi bi-grid-1x2", text: "Dashboard", permission: "DASHBOARD_VIEW" },
+            { to: "/", icon: "bi bi-house-door", text: "Início", permission: "DASHBOARD_VIEW" },
         ]
     },
     {
-        title: "Loja Física",
-        icon: "bi bi-shop",
-        id: "pdv",
-        items: [
-            { to: "/admin/pdv", icon: "bi bi-pc-display", text: "Frente de Caixa (PDV)", permission: "PDV_ACCESS" },
-            { to: "/admin/caixas", icon: "bi bi-cash-stack", text: "Gerenciar Caixas PDV", permission: "PDV_ACCESS" },
-            { to: "/admin/relatorios/flash-caixa", icon: "bi bi-lightning-charge", text: "Flash de Caixa", permission: "FINANCEIRO_VIEW" },
-            { to: "/admin/comandas", icon: "bi bi-phone-vibrate", text: "Comandas / Mesas", permission: "PDV_ACCESS" },
-            { to: "/admin/mesas", icon: "bi bi-layout-wtf", text: "Gerenciar Mesas", permission: "CONFIG_UNIDADES" },
-        ]
-    },
-    {
-        title: "Loja Online",
-        icon: "bi bi-bag",
+        title: "Vendas",
+        icon: "bi bi-bag-check",
         id: "ecommerce",
         items: [
-            { to: "/products", icon: "bi bi-box-seam", text: "Produtos", permission: "PRODUTOS_VIEW" },
-            { to: "/admin/ifood", icon: "bi bi-shop text-danger", text: "Painel iFood", permission: "IFOOD_VIEW" },
-            { to: "/orders", icon: "bi bi-cart2", text: "Pedidos Online", permission: "PEDIDOS_VIEW" },
+            { to: "/orders", icon: "bi bi-receipt", text: "Pedidos", permission: "PEDIDOS_VIEW" },
+            { to: "/admin/pdv", icon: "bi bi-pc-display", text: "Frente de Caixa (PDV)", permission: "PDV_ACCESS" },
+            { to: "/admin/comandas", icon: "bi bi-phone-vibrate", text: "Comandas", permission: "PDV_ACCESS" },
+            { to: "/admin/ifood", icon: "bi bi-shop", text: "iFood", permission: "IFOOD_VIEW" },
             { to: "/admin/entregas", icon: "bi bi-geo-alt", text: "Mapa de Entregas", permission: "ENTREGAS_MAPA_VIEW" },
+        ]
+    },
+    {
+        title: "Produtos e Estoque",
+        icon: "bi bi-box-seam",
+        id: "produtos",
+        items: [
+            { to: "/products", icon: "bi bi-box-seam", text: "Produtos", permission: "PRODUTOS_VIEW" },
             { to: "/admin/suppliers", icon: "bi bi-truck", text: "Fornecedores", permission: "ESTOQUE_MANAGE" },
+            { to: "/admin/notas-entrada", icon: "bi bi-box-arrow-in-down", text: "Entrada de Notas (XML)", permission: "ESTOQUE_MANAGE", requiredModule: "FISCAL" },
             { to: "/admin/reviews", icon: "bi bi-star", text: "Avaliações", permission: "PRODUTOS_VIEW" },
-            { to: "/reports", icon: "bi bi-graph-up", text: "Relatórios de Vendas", permission: "FINANCEIRO_VIEW" },
         ]
     },
     {
-        title: "Configuração da Loja",
-        icon: "bi bi-sliders",
-        id: "store_config",
+        title: "Financeiro",
+        icon: "bi bi-wallet2",
+        id: "financeiro",
         items: [
-            { to: "/admin/perfil-loja", icon: "bi bi-shop", text: "Dados Pessoais", permission: "CONFIG_UNIDADES" },
-            { to: "/admin/customizer", icon: "bi bi-palette", text: "Aparência", permission: "CONFIG_APARENCIA" },
-            { to: "/admin/marketing", icon: "bi bi-badge-ad", text: "Campanhas", permission: "MARKETING_VIEW" },
-            { to: "/admin/domain", icon: "bi bi-globe", text: "Domínio Próprio", permission: "CONFIG_DOMINIO" },
-            { to: "/admin/stores", icon: "bi bi-shop-window", text: "Unidades Físicas", permission: "CONFIG_UNIDADES" },
-            { to: "/admin/shipping", icon: "bi bi-truck-flatbed", text: "Regras de Envio", permission: "CONFIG_ENVIO" },
-            { to: "/admin/pix-discount", icon: "bi bi-lightning-charge", text: "Desconto Pix", permission: "CONFIG_PIX" },
-            { to: "/admin/email-smtp", icon: "bi bi-envelope", text: "Servidor de E-mail", permission: "CONFIG_EMAIL" },
-        ]
-    },
-    {
-        title: "Integrações & API",
-        icon: "bi bi-braces",
-        id: "api_config",
-        items: [
-            { to: "/settings/gateways", icon: "bi bi-credit-card", text: "Gateways Pagamento", permission: "CONFIG_GATEWAYS" },
-            { to: "/admin/api-keys", icon: "bi bi-code-slash", text: "Integração", permission: "CONFIG_INTEGRATIONS" },
-            { to: "/admin/public-api", icon: "bi bi-key", text: "Chaves de API", permission: "CONFIG_INTEGRATIONS" },
-        ]
-    },
-    {
-        title: "Administrativo",
-        icon: "bi bi-gear",
-        id: "admin",
-        items: [
-            { to: "/admin/minha-fatura", icon: "bi bi-receipt", text: "Minha Assinatura", permission: "FINANCEIRO_VIEW" },
-            { to: "/admin/gestao-financeira", icon: "bi bi-cash-coin", text: "Contas Pagar/Receber", permission: "CONTAS_MANAGE" },
-            { to: "/admin/financeiro", icon: "bi bi-file-earmark-ruled", text: "Auditoria Financeira", permission: "FINANCEIRO_VIEW" },
             { to: "/reports", icon: "bi bi-graph-up", text: "Relatórios de Vendas", permission: "FINANCEIRO_VIEW" },
             { to: "/admin/relatorios/flash-caixa", icon: "bi bi-lightning-charge", text: "Flash de Caixa", permission: "FINANCEIRO_VIEW" },
-            { to: "/admin/users", icon: "bi bi-people", text: "Usuários", permission: "EQUIPE_VIEW" },
-            { to: "/admin/permissoes", icon: "bi bi-shield-lock", text: "Permissões", permission: "EQUIPE_VIEW" },
-            { to: "/admin/impressoras", icon: "bi bi-printer", text: "Impressoras", permission: "CONFIG_UNIDADES" },
-        ]
-    },
-    {
-        title: "Fiscal",
-        icon: "bi bi-building",
-        id: "Fiscal",
-        requiredModule: "FISCAL", 
-        items: [
-            { to: "/admin/nfe/emitir", icon: "bi bi-file-earmark-plus", text: "Emitir NF-e", permission: "FINANCEIRO_VIEW" },
-            { to: "/admin/notas-fiscais", icon: "bi bi-receipt-cutoff", text: "Notas de Saída", permission: "FINANCEIRO_VIEW" },
-            { to: "/admin/notas-entrada", icon: "bi bi-box-arrow-in-down", text: "Notas de Entrada", permission: "ESTOQUE_MANAGE" },
-            { to: "/admin/cenarios-fiscais", icon: "bi bi-diagram-3", text: "Tipos de Venda", permission: "CONFIG_INTEGRATIONS" },
-            { to: "/admin/regras-tributarias", icon: "bi bi-calculator", text: "Impostos dos Produtos", permission: "CONFIG_INTEGRATIONS" },
-            { to: "/admin/tabelas-fiscais", icon: "bi bi-search", text: "Consulta de Códigos", permission: "CONFIG_INTEGRATIONS" },
-            { to: "/admin/cadastros-fiscais", icon: "bi bi-collection", text: "Notas e Caixas", permission: "CONFIG_INTEGRATIONS" },
-            { to: "/admin/config-fiscal", icon: "bi bi-building-gear", text: "Configuração Fiscal", permission: "CONFIG_INTEGRATIONS" },
+            { to: "/admin/caixas", icon: "bi bi-cash-stack", text: "Caixas do PDV", permission: "PDV_ACCESS" },
+            { to: "/admin/gestao-financeira", icon: "bi bi-cash-coin", text: "Contas a Pagar e Receber", permission: "CONTAS_MANAGE" },
+            { to: "/admin/financeiro", icon: "bi bi-file-earmark-ruled", text: "Auditoria Financeira", permission: "FINANCEIRO_VIEW" },
         ]
     },
     {
@@ -102,9 +59,62 @@ const MENU_GROUPS_CONFIG = [
         icon: "bi bi-chat-dots",
         id: "atendimento",
         items: [
-            { to: "/admin/kanban", icon: "bi bi-kanban", text: "Kanban / CRM", permission: "PEDIDOS_VIEW" },
-            { to: "/admin/chat", icon: "bi bi-whatsapp", text: "Chat / WhatsApp", permission: "WHATSAPP_VIEW" },
+            { to: "/admin/chat", icon: "bi bi-whatsapp", text: "WhatsApp", permission: "WHATSAPP_VIEW" },
             { to: "/admin/respostas-rapidas", icon: "bi bi-lightning-charge", text: "Respostas Rápidas", permission: "WHATSAPP_VIEW" },
+            { to: "/admin/kanban", icon: "bi bi-kanban", text: "Kanban / CRM", permission: "PEDIDOS_VIEW" },
+            { to: "/admin/marketing", icon: "bi bi-megaphone", text: "Campanhas", permission: "MARKETING_VIEW" },
+        ]
+    },
+    {
+        title: "Fiscal",
+        icon: "bi bi-file-earmark-text",
+        id: "Fiscal",
+        requiredModule: "FISCAL",
+        items: [
+            { to: "/admin/notas-fiscais", icon: "bi bi-receipt-cutoff", text: "Notas Emitidas", permission: "FINANCEIRO_VIEW" },
+            { to: "/admin/contador", icon: "bi bi-file-earmark-zip", text: "Exportar para o Contador", permission: "FINANCEIRO_VIEW" },
+            { to: "/admin/nfe/emitir", icon: "bi bi-file-earmark-plus", text: "Emitir NF-e", permission: "FINANCEIRO_VIEW" },
+            { to: "/admin/cenarios-fiscais", icon: "bi bi-diagram-3", text: "Tipos de Venda", permission: "CONFIG_INTEGRATIONS" },
+            { to: "/admin/regras-tributarias", icon: "bi bi-calculator", text: "Impostos dos Produtos", permission: "CONFIG_INTEGRATIONS" },
+            { to: "/admin/tabelas-fiscais", icon: "bi bi-search", text: "Consulta de Códigos", permission: "CONFIG_INTEGRATIONS" },
+            { to: "/admin/cadastros-fiscais", icon: "bi bi-collection", text: "Séries e Caixas Fiscais", permission: "CONFIG_INTEGRATIONS" },
+            { to: "/admin/config-fiscal", icon: "bi bi-building-gear", text: "Configuração Fiscal", permission: "CONFIG_INTEGRATIONS" },
+        ]
+    },
+    {
+        title: "Loja Virtual",
+        icon: "bi bi-globe2",
+        id: "loja_virtual",
+        items: [
+            { to: "/admin/customizer", icon: "bi bi-palette", text: "Aparência e Cores", permission: "CONFIG_APARENCIA" },
+            { to: "/admin/domain", icon: "bi bi-globe", text: "Domínio Próprio", permission: "CONFIG_DOMINIO" },
+            { to: "/admin/shipping", icon: "bi bi-truck-flatbed", text: "Frete e Entrega", permission: "CONFIG_ENVIO" },
+            { to: "/admin/pix-discount", icon: "bi bi-percent", text: "Desconto no Pix", permission: "CONFIG_PIX" },
+        ]
+    },
+    {
+        title: "Integrações",
+        icon: "bi bi-plug",
+        id: "api_config",
+        items: [
+            { to: "/settings/gateways", icon: "bi bi-credit-card", text: "Meios de Pagamento", permission: "CONFIG_GATEWAYS" },
+            { to: "/admin/api-keys", icon: "bi bi-code-slash", text: "Integrações", permission: "CONFIG_INTEGRATIONS" },
+            { to: "/admin/public-api", icon: "bi bi-key", text: "Chaves de API", permission: "CONFIG_INTEGRATIONS" },
+        ]
+    },
+    {
+        title: "Configurações",
+        icon: "bi bi-gear",
+        id: "store_config",
+        items: [
+            { to: "/admin/perfil-loja", icon: "bi bi-shop", text: "Dados da Loja", permission: "CONFIG_UNIDADES" },
+            { to: "/admin/stores", icon: "bi bi-shop-window", text: "Unidades Físicas", permission: "CONFIG_UNIDADES" },
+            { to: "/admin/mesas", icon: "bi bi-layout-wtf", text: "Mesas", permission: "CONFIG_UNIDADES" },
+            { to: "/admin/impressoras", icon: "bi bi-printer", text: "Impressoras", permission: "CONFIG_UNIDADES" },
+            { to: "/admin/users", icon: "bi bi-people", text: "Usuários", permission: "EQUIPE_VIEW" },
+            { to: "/admin/permissoes", icon: "bi bi-shield-lock", text: "Cargos e Permissões", permission: "EQUIPE_VIEW" },
+            { to: "/admin/email-smtp", icon: "bi bi-envelope", text: "E-mail de Envio", permission: "CONFIG_EMAIL" },
+            { to: "/admin/minha-fatura", icon: "bi bi-credit-card-2-front", text: "Minha Assinatura", permission: "FINANCEIRO_VIEW" },
         ]
     },
     {
@@ -269,7 +279,7 @@ const Sidebar = ({ onLogout }) => {
     }, [isDarkMode]);
 
     useEffect(() => {
-        const newOpenMenus = { ...openMenus };
+        const newOpenMenus = {}; // só o grupo da página atual fica aberto
         filteredMenuGroups.forEach(group => {
             if (!group.items) return;
             const isActiveGroup = group.items.some(item => {
@@ -284,7 +294,8 @@ const Sidebar = ({ onLogout }) => {
 
     const toggleMenu = (id) => {
         if (isCollapsed) return;
-        setOpenMenus(prev => ({ ...prev, [id]: !prev[id] }));
+        // Acordeão: abrir um grupo fecha os outros (menu menos bagunçado)
+        setOpenMenus(prev => ({ [id]: !prev[id] }));
     };
 
     const toggleTheme = () => {

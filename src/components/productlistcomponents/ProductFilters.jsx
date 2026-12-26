@@ -20,7 +20,7 @@ const ProductFilters = ({
             <Row className="g-3 align-items-center">
                 
                 {/* --- BUSCA (NOME + CÓDIGO) --- */}
-                <Col xs={12} lg={5}>
+                <Col xs={12} xl={5}>
                     <div className="d-flex gap-2">
                         <CustomInput
                             icon="bi-search"
@@ -41,8 +41,8 @@ const ProductFilters = ({
                 </Col>
 
                 {/* --- FILTROS (BOTÕES DE LISTA) --- */}
-                <Col xs={12} lg={7}>
-                    <div className="filters-scroll-wrapper d-flex gap-2 justify-content-lg-end">
+                <Col xs={12} xl={7}>
+                    <div className="filters-scroll-wrapper d-flex gap-2 justify-content-xl-end">
                         
                         {/* 👇 AQUI USAMOS O NOVO COMPONENTE 👇 */}
                         <SelectButton 

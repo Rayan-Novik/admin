@@ -1,0 +1,1323 @@
+/* =============================================================================
+   AZUN ADMIN — Tema global estilo Mercado Pago
+   As cores principais vêm de src/theme/adminTheme.js (cores da loja no
+   Customizer). Este arquivo só define a "cara" dos componentes.
+   ============================================================================= */
+
+/* ---------- 1. Tokens ---------- */
+:root {
+    --az-primary: #009ee3;
+    --az-primary-rgb: 0, 158, 227;
+    --az-primary-hover: #0088c3;
+    --az-primary-active: #0075a8;
+    --az-primary-soft: rgba(0, 158, 227, 0.10);
+    --az-primary-soft-hover: rgba(0, 158, 227, 0.18);
+    --az-on-primary: #ffffff;
+    --az-header-bg: #ffffff;
+    --az-header-text: rgba(0, 0, 0, 0.9);
+    --az-header-border: rgba(0, 0, 0, 0.08);
+    --az-accent: #009ee3;
+
+    --az-success: #00a650;
+    --az-success-rgb: 0, 166, 80;
+    --az-warning: #ff7733;
+    --az-warning-rgb: 255, 119, 51;
+    --az-danger: #f23d4f;
+    --az-danger-rgb: 242, 61, 79;
+    --az-info: #009ee3;
+
+    --az-radius: 6px;
+    --az-radius-lg: 8px;
+    --az-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.12);
+    --az-shadow-md: 0 2px 8px 0 rgba(0, 0, 0, 0.10);
+    --az-shadow-lg: 0 8px 24px 0 rgba(0, 0, 0, 0.14);
+    --az-font: "Proxima Nova", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Tokens dependentes do modo (claro/escuro). Declarados no body para que
+   body.dark-mode consiga sobrescrever antes de herdar. */
+:root,
+body {
+    --az-bg: var(--az-bg-light, #f5f5f5);
+    --az-surface: #ffffff;
+    --az-surface-2: #fafafa;
+    --az-text: var(--az-text-light, #1a1a1a);
+    --az-text-2: rgba(0, 0, 0, 0.55);
+    --az-text-3: rgba(0, 0, 0, 0.40);
+    --az-border: rgba(0, 0, 0, 0.10);
+    --az-input-border: rgba(0, 0, 0, 0.25);
+    --az-hover: rgba(0, 0, 0, 0.04);
+
+    /* Variáveis antigas usadas nas páginas -> apontam para o tema */
+    --bg-main: var(--az-bg);
+    --bg-sidebar: var(--az-surface);
+    --border-color: var(--az-border);
+    --text-primary: var(--az-text);
+    --text-secondary: var(--az-text-2);
+    --bg-hover: var(--az-hover);
+    --bg-active: var(--az-primary-soft);
+    --text-active: var(--az-primary);
+    --bg-tooltip: rgba(0, 0, 0, 0.85);
+    --text-tooltip: #ffffff;
+
+    /* Bootstrap 5.3 */
+    --bs-primary: var(--az-primary);
+    --bs-primary-rgb: var(--az-primary-rgb);
+    --bs-success: var(--az-success);
+    --bs-success-rgb: var(--az-success-rgb);
+    --bs-danger: var(--az-danger);
+    --bs-danger-rgb: var(--az-danger-rgb);
+    --bs-warning: var(--az-warning);
+    --bs-warning-rgb: var(--az-warning-rgb);
+    --bs-info: var(--az-info);
+    --bs-body-font-family: var(--az-font);
+    --bs-body-color: var(--az-text);
+    --bs-body-bg: var(--az-bg);
+    --bs-emphasis-color: var(--az-text);
+    --bs-secondary-color: var(--az-text-2);
+    --bs-border-color: var(--az-border);
+    --bs-border-color-translucent: var(--az-border);
+    --bs-link-color: var(--az-primary);
+    --bs-link-color-rgb: var(--az-primary-rgb);
+    --bs-link-hover-color: var(--az-primary-hover);
+    --bs-link-hover-color-rgb: var(--az-primary-rgb);
+    --bs-primary-bg-subtle: var(--az-primary-soft);
+    --bs-primary-text-emphasis: var(--az-primary-active);
+    --bs-primary-border-subtle: var(--az-primary-soft-hover);
+    --bs-border-radius: var(--az-radius);
+    --bs-border-radius-sm: 4px;
+    --bs-border-radius-lg: var(--az-radius-lg);
+    --bs-border-radius-xl: 8px;
+    --bs-border-radius-xxl: 10px;
+    --bs-box-shadow-sm: var(--az-shadow);
+    --bs-box-shadow: var(--az-shadow-md);
+    --bs-box-shadow-lg: var(--az-shadow-lg);
+    --bs-focus-ring-color: rgba(var(--az-primary-rgb), 0.25);
+
+    /* Toastify */
+    --toastify-color-info: var(--az-info);
+    --toastify-color-success: var(--az-success);
+    --toastify-color-warning: var(--az-warning);
+    --toastify-color-error: var(--az-danger);
+    --toastify-font-family: var(--az-font);
+}
+
+body.dark-mode {
+    --az-bg: #121212;
+    --az-surface: #1e1e1e;
+    --az-surface-2: #262626;
+    --az-text: rgba(255, 255, 255, 0.92);
+    --az-text-2: rgba(255, 255, 255, 0.60);
+    --az-text-3: rgba(255, 255, 255, 0.40);
+    --az-border: rgba(255, 255, 255, 0.10);
+    --az-input-border: rgba(255, 255, 255, 0.25);
+    --az-hover: rgba(255, 255, 255, 0.06);
+    --az-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.5);
+    --bg-tooltip: #ffffff;
+    --text-tooltip: #121212;
+    --bs-body-color: var(--az-text);
+    --bs-body-bg: var(--az-bg);
+}
+
+/* ---------- 2. Base ---------- */
+html,
+body {
+    font-family: var(--az-font);
+    background-color: var(--az-bg);
+    color: var(--az-text);
+}
+
+body {
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6,
+.h1, .h2, .h3, .h4, .h5, .h6 {
+    color: var(--az-text);
+    font-weight: 600;
+    letter-spacing: -0.2px;
+}
+
+::selection {
+    background: var(--az-primary-soft-hover);
+}
+
+* {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+}
+
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.18); border-radius: 8px; }
+*::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- 3. Botões ---------- */
+.btn {
+    --bs-btn-font-weight: 600;
+    --bs-btn-font-size: 14px;
+    --bs-btn-border-radius: var(--az-radius);
+    --bs-btn-focus-box-shadow: 0 0 0 3px rgba(var(--az-primary-rgb), 0.3);
+    letter-spacing: 0.1px;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+
+.btn-sm {
+    --bs-btn-font-size: 12px;
+    --bs-btn-border-radius: var(--az-radius);
+}
+
+.btn-lg {
+    --bs-btn-font-size: 16px;
+    --bs-btn-border-radius: var(--az-radius);
+}
+
+/* Primário (cheio) */
+.btn-primary {
+    --bs-btn-color: var(--az-on-primary);
+    --bs-btn-bg: var(--az-primary);
+    --bs-btn-border-color: var(--az-primary);
+    --bs-btn-hover-color: var(--az-on-primary);
+    --bs-btn-hover-bg: var(--az-primary-hover);
+    --bs-btn-hover-border-color: var(--az-primary-hover);
+    --bs-btn-active-color: var(--az-on-primary);
+    --bs-btn-active-bg: var(--az-primary-active);
+    --bs-btn-active-border-color: var(--az-primary-active);
+    --bs-btn-disabled-color: var(--az-on-primary);
+    --bs-btn-disabled-bg: var(--az-primary);
+    --bs-btn-disabled-border-color: var(--az-primary);
+}
+
+/* Secundário estilo MP: fundo azul clarinho + texto da cor principal */
+.btn-outline-primary {
+    --bs-btn-color: var(--az-primary);
+    --bs-btn-bg: var(--az-primary-soft);
+    --bs-btn-border-color: transparent;
+    --bs-btn-hover-color: var(--az-primary-hover);
+    --bs-btn-hover-bg: var(--az-primary-soft-hover);
+    --bs-btn-hover-border-color: transparent;
+    --bs-btn-active-color: var(--az-primary-active);
+    --bs-btn-active-bg: var(--az-primary-soft-hover);
+    --bs-btn-active-border-color: transparent;
+    --bs-btn-disabled-color: var(--az-primary);
+    --bs-btn-disabled-bg: var(--az-primary-soft);
+    --bs-btn-disabled-border-color: transparent;
+}
+
+/* Neutros */
+.btn-outline-secondary,
+.btn-outline-dark,
+.btn-light {
+    --bs-btn-color: var(--az-text);
+    --bs-btn-bg: var(--az-surface);
+    --bs-btn-border-color: var(--az-input-border);
+    --bs-btn-hover-color: var(--az-text);
+    --bs-btn-hover-bg: var(--az-hover);
+    --bs-btn-hover-border-color: var(--az-input-border);
+    --bs-btn-active-color: var(--az-text);
+    --bs-btn-active-bg: var(--az-hover);
+    --bs-btn-active-border-color: var(--az-text-3);
+    --bs-btn-disabled-color: var(--az-text-3);
+    --bs-btn-disabled-bg: var(--az-surface);
+    --bs-btn-disabled-border-color: var(--az-border);
+}
+
+.btn-secondary {
+    --bs-btn-color: var(--az-text);
+    --bs-btn-bg: var(--az-hover);
+    --bs-btn-border-color: transparent;
+    --bs-btn-hover-color: var(--az-text);
+    --bs-btn-hover-bg: var(--az-border);
+    --bs-btn-hover-border-color: transparent;
+    --bs-btn-active-color: var(--az-text);
+    --bs-btn-active-bg: var(--az-border);
+    --bs-btn-active-border-color: transparent;
+}
+
+.btn-success {
+    --bs-btn-bg: var(--az-success);
+    --bs-btn-border-color: var(--az-success);
+    --bs-btn-hover-bg: #008a43;
+    --bs-btn-hover-border-color: #008a43;
+    --bs-btn-active-bg: #00753a;
+    --bs-btn-active-border-color: #00753a;
+    --bs-btn-disabled-bg: var(--az-success);
+    --bs-btn-disabled-border-color: var(--az-success);
+}
+
+.btn-danger {
+    --bs-btn-bg: var(--az-danger);
+    --bs-btn-border-color: var(--az-danger);
+    --bs-btn-hover-bg: #d92c3e;
+    --bs-btn-hover-border-color: #d92c3e;
+    --bs-btn-active-bg: #c22233;
+    --bs-btn-active-border-color: #c22233;
+    --bs-btn-disabled-bg: var(--az-danger);
+    --bs-btn-disabled-border-color: var(--az-danger);
+}
+
+.btn-outline-success {
+    --bs-btn-color: var(--az-success);
+    --bs-btn-border-color: var(--az-success);
+    --bs-btn-hover-bg: var(--az-success);
+    --bs-btn-hover-border-color: var(--az-success);
+    --bs-btn-active-bg: var(--az-success);
+}
+
+.btn-outline-danger {
+    --bs-btn-color: var(--az-danger);
+    --bs-btn-border-color: rgba(var(--az-danger-rgb), 0.5);
+    --bs-btn-hover-bg: var(--az-danger);
+    --bs-btn-hover-border-color: var(--az-danger);
+    --bs-btn-active-bg: var(--az-danger);
+}
+
+.btn-link {
+    --bs-btn-color: var(--az-primary);
+    --bs-btn-hover-color: var(--az-primary-hover);
+    --bs-btn-active-color: var(--az-primary-active);
+    text-decoration: none;
+}
+
+/* ---------- 4. Formulários e barras de pesquisa ---------- */
+.form-control,
+.form-select {
+    border: 1px solid var(--az-input-border);
+    border-radius: var(--az-radius);
+    background-color: var(--az-surface);
+    color: var(--az-text);
+    font-size: 14px;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.form-control::placeholder {
+    color: var(--az-text-3);
+}
+
+.form-control:hover:not(:disabled):not(:focus),
+.form-select:hover:not(:disabled):not(:focus) {
+    border-color: var(--az-text-3);
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--az-primary);
+    box-shadow: 0 0 0 1px var(--az-primary);
+    background-color: var(--az-surface);
+    color: var(--az-text);
+}
+
+.form-control:disabled,
+.form-select:disabled,
+.form-control[readonly] {
+    background-color: var(--az-hover);
+}
+
+.form-label {
+    color: var(--az-text);
+    font-weight: 600;
+    font-size: 13px;
+    margin-bottom: 6px;
+}
+
+.form-text {
+    color: var(--az-text-2);
+}
+
+.input-group-text {
+    background-color: var(--az-surface);
+    border: 1px solid var(--az-input-border);
+    color: var(--az-text-2);
+    border-radius: var(--az-radius);
+}
+
+/* Barra de pesquisa: input-group com ícone fica "uma peça só" */
+.input-group:focus-within > .input-group-text {
+    border-color: var(--az-primary);
+}
+
+.form-check-input {
+    border-color: var(--az-input-border);
+}
+
+.form-check-input:checked {
+    background-color: var(--az-primary);
+    border-color: var(--az-primary);
+}
+
+.form-check-input:focus {
+    border-color: var(--az-primary);
+    box-shadow: 0 0 0 3px rgba(var(--az-primary-rgb), 0.25);
+}
+
+.form-switch .form-check-input:focus:not(:checked) {
+    --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='rgba%280, 0, 0, 0.25%29'/%3e%3c/svg%3e");
+}
+
+.form-range::-webkit-slider-thumb { background-color: var(--az-primary); }
+.form-range::-moz-range-thumb { background-color: var(--az-primary); }
+
+/* ---------- 5. Cards / superfícies ---------- */
+.card {
+    --bs-card-border-width: 0;
+    --bs-card-border-radius: var(--az-radius);
+    --bs-card-inner-border-radius: var(--az-radius);
+    --bs-card-bg: var(--az-surface);
+    --bs-card-color: var(--az-text);
+    --bs-card-cap-bg: var(--az-surface);
+    --bs-card-cap-color: var(--az-text);
+    box-shadow: var(--az-shadow);
+}
+
+.card-header {
+    border-bottom: 1px solid var(--az-border);
+    font-weight: 600;
+}
+
+.card-footer {
+    border-top: 1px solid var(--az-border);
+}
+
+.clean-card {
+    background-color: var(--az-surface);
+    border-radius: var(--az-radius);
+    box-shadow: var(--az-shadow);
+}
+
+/* ---------- 6. Tabelas ---------- */
+.table {
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--az-text);
+    --bs-table-border-color: var(--az-border);
+    --bs-table-hover-bg: var(--az-hover);
+    --bs-table-hover-color: var(--az-text);
+    --bs-table-striped-bg: rgba(0, 0, 0, 0.02);
+    --bs-table-striped-color: var(--az-text);
+    font-size: 14px;
+}
+
+.table > thead > tr > th,
+.table > thead > tr > td {
+    color: var(--az-text-2);
+    font-weight: 600;
+    font-size: 13px;
+    border-bottom: 1px solid var(--az-border);
+    white-space: nowrap;
+}
+
+.table > tbody > tr > td {
+    vertical-align: middle;
+}
+
+.table-light {
+    --bs-table-bg: var(--az-surface-2);
+    --bs-table-color: var(--az-text-2);
+    --bs-table-border-color: var(--az-border);
+}
+
+/* ---------- 7. Navegação: abas, pills, paginação, dropdown ---------- */
+.nav-tabs {
+    --bs-nav-tabs-border-color: var(--az-border);
+    --bs-nav-tabs-link-active-color: var(--az-primary);
+    --bs-nav-tabs-link-active-bg: transparent;
+    --bs-nav-tabs-link-active-border-color: transparent;
+    --bs-nav-tabs-link-hover-border-color: transparent;
+    --bs-nav-link-color: var(--az-text-2);
+    --bs-nav-link-hover-color: var(--az-text);
+    --bs-nav-link-font-weight: 600;
+}
+
+.nav-tabs .nav-link {
+    border: 0;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+}
+
+.nav-tabs .nav-link.active,
+.nav-tabs .nav-item.show .nav-link {
+    border-bottom-color: var(--az-primary);
+}
+
+.nav-pills {
+    --bs-nav-pills-border-radius: var(--az-radius);
+    --bs-nav-pills-link-active-color: var(--az-primary);
+    --bs-nav-pills-link-active-bg: var(--az-primary-soft);
+    --bs-nav-link-color: var(--az-text-2);
+    --bs-nav-link-hover-color: var(--az-text);
+    --bs-nav-link-font-weight: 600;
+}
+
+.pagination {
+    --bs-pagination-color: var(--az-primary);
+    --bs-pagination-bg: var(--az-surface);
+    --bs-pagination-border-color: var(--az-border);
+    --bs-pagination-hover-color: var(--az-primary-hover);
+    --bs-pagination-hover-bg: var(--az-primary-soft);
+    --bs-pagination-hover-border-color: var(--az-border);
+    --bs-pagination-focus-box-shadow: 0 0 0 3px rgba(var(--az-primary-rgb), 0.25);
+    --bs-pagination-active-color: var(--az-on-primary);
+    --bs-pagination-active-bg: var(--az-primary);
+    --bs-pagination-active-border-color: var(--az-primary);
+    --bs-pagination-border-radius: var(--az-radius);
+}
+
+.dropdown-menu {
+    --bs-dropdown-bg: var(--az-surface);
+    --bs-dropdown-color: var(--az-text);
+    --bs-dropdown-border-width: 0;
+    --bs-dropdown-border-radius: var(--az-radius);
+    --bs-dropdown-box-shadow: var(--az-shadow-lg);
+    --bs-dropdown-link-color: var(--az-text);
+    --bs-dropdown-link-hover-bg: var(--az-hover);
+    --bs-dropdown-link-hover-color: var(--az-text);
+    --bs-dropdown-link-active-bg: var(--az-primary-soft);
+    --bs-dropdown-link-active-color: var(--az-primary);
+    --bs-dropdown-divider-bg: var(--az-border);
+    --bs-dropdown-font-size: 14px;
+    box-shadow: var(--az-shadow-lg);
+}
+
+.list-group {
+    --bs-list-group-bg: var(--az-surface);
+    --bs-list-group-color: var(--az-text);
+    --bs-list-group-border-color: var(--az-border);
+    --bs-list-group-border-radius: var(--az-radius);
+    --bs-list-group-action-hover-bg: var(--az-hover);
+    --bs-list-group-active-bg: var(--az-primary-soft);
+    --bs-list-group-active-color: var(--az-primary);
+    --bs-list-group-active-border-color: var(--az-border);
+}
+
+/* ---------- 8. Modais, alertas, badges, progresso ---------- */
+.modal {
+    --bs-modal-bg: var(--az-surface);
+    --bs-modal-color: var(--az-text);
+    --bs-modal-border-width: 0;
+    --bs-modal-border-radius: var(--az-radius-lg);
+    --bs-modal-inner-border-radius: var(--az-radius-lg);
+    --bs-modal-box-shadow: var(--az-shadow-lg);
+    --bs-modal-header-border-color: var(--az-border);
+    --bs-modal-footer-border-color: var(--az-border);
+}
+
+.modal-content {
+    box-shadow: var(--az-shadow-lg);
+}
+
+.modal-title {
+    font-weight: 600;
+}
+
+.modal-backdrop {
+    --bs-backdrop-opacity: 0.4;
+}
+
+.offcanvas {
+    --bs-offcanvas-bg: var(--az-surface);
+    --bs-offcanvas-color: var(--az-text);
+}
+
+.alert {
+    --bs-alert-border-radius: var(--az-radius);
+    border-width: 0;
+    border-left: 4px solid currentColor;
+    font-size: 14px;
+}
+
+.alert-info { --bs-alert-bg: rgba(var(--az-primary-rgb), 0.08); --bs-alert-color: var(--az-primary-active); }
+.alert-success { --bs-alert-bg: rgba(var(--az-success-rgb), 0.08); --bs-alert-color: #00753a; }
+.alert-warning { --bs-alert-bg: rgba(var(--az-warning-rgb), 0.10); --bs-alert-color: #b04a14; }
+.alert-danger { --bs-alert-bg: rgba(var(--az-danger-rgb), 0.08); --bs-alert-color: #c22233; }
+
+.badge {
+    --bs-badge-font-weight: 600;
+    --bs-badge-border-radius: 4px;
+    letter-spacing: 0.2px;
+}
+
+.progress,
+.progress-stacked {
+    --bs-progress-bar-bg: var(--az-primary);
+    --bs-progress-bg: var(--az-hover);
+    --bs-progress-border-radius: 999px;
+}
+
+.spinner-border.text-primary,
+.spinner-grow.text-primary {
+    color: var(--az-primary) !important;
+}
+
+.tooltip {
+    --bs-tooltip-bg: var(--bg-tooltip);
+    --bs-tooltip-color: var(--text-tooltip);
+    --bs-tooltip-border-radius: 4px;
+    --bs-tooltip-font-size: 12px;
+}
+
+.popover {
+    --bs-popover-bg: var(--az-surface);
+    --bs-popover-border-color: var(--az-border);
+    --bs-popover-border-radius: var(--az-radius);
+    --bs-popover-box-shadow: var(--az-shadow-lg);
+}
+
+.Toastify__toast {
+    border-radius: var(--az-radius);
+    box-shadow: var(--az-shadow-lg);
+    font-family: var(--az-font);
+    font-size: 14px;
+}
+
+/* ---------- 9. Layout do painel (barra superior + conteúdo) ---------- */
+.az-topbar {
+    height: 56px;
+    background-color: var(--az-header-bg);
+    color: var(--az-header-text);
+    border-bottom: 1px solid var(--az-header-border);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04);
+    position: relative;
+    z-index: 990;
+}
+
+.az-topbar::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--az-accent);
+    opacity: 0.9;
+}
+
+.az-topbar-title {
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--az-header-text);
+}
+
+.az-topbar-sub {
+    font-size: 12px;
+    color: var(--az-header-text);
+    opacity: 0.65;
+}
+
+.az-topbar-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    font-size: 14px;
+    background: var(--az-primary);
+    color: var(--az-on-primary);
+}
+
+.az-topbar-btn {
+    border: 0;
+    background: transparent;
+    color: var(--az-header-text);
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    transition: background-color .15s ease;
+}
+
+.az-topbar-btn:hover {
+    background: rgba(127, 127, 127, 0.15);
+}
+
+/* Cabeçalho de página (PageContainer) */
+.az-page {
+    background-color: var(--az-bg);
+}
+
+.az-page-header {
+    background-color: var(--az-surface);
+    box-shadow: var(--az-shadow);
+}
+
+.az-page-body {
+    max-width: 1440px;
+}
+
+/* ---------- 10. Utilitários do Bootstrap ajustados ao tema ---------- */
+.text-muted,
+.text-secondary {
+    color: var(--az-text-2) !important;
+}
+
+.text-dark {
+    color: var(--az-text) !important;
+}
+
+.border,
+.border-top,
+.border-bottom,
+.border-start,
+.border-end {
+    border-color: var(--az-border);
+}
+
+.bg-white {
+    background-color: var(--az-surface) !important;
+}
+
+.bg-light {
+    background-color: var(--az-surface-2) !important;
+}
+
+/* ---------- 11. Modo escuro ---------- */
+body.dark-mode .card,
+body.dark-mode .clean-card,
+body.dark-mode .bg-white,
+body.dark-mode .modal-content,
+body.dark-mode .dropdown-menu {
+    background-color: var(--az-surface) !important;
+    color: var(--az-text) !important;
+    border-color: var(--az-border) !important;
+}
+
+body.dark-mode .bg-light { background-color: var(--az-surface-2) !important; }
+body.dark-mode .border { border-color: var(--az-border) !important; }
+body.dark-mode .table { color: var(--az-text) !important; }
+body.dark-mode .table-light { --bs-table-bg: var(--az-surface-2); }
+body.dark-mode .form-control,
+body.dark-mode .form-select,
+body.dark-mode .input-group-text {
+    background-color: var(--az-surface-2);
+    color: var(--az-text);
+}
+body.dark-mode .btn-close { filter: invert(1) grayscale(100%) brightness(200%); }
+body.dark-mode * { scrollbar-color: rgba(255, 255, 255, 0.2) transparent; }
+
+/* ---------- 12. Impressão: sem tema ---------- */
+@media print {
+    .az-topbar { display: none !important; }
+    html, body { background: #fff !important; }
+}
+
+/* ---------- 13. Barra de pesquisa padrão (CustomInput e buscas das páginas) ---------- */
+.az-search {
+    height: 44px;
+    border: 1px solid var(--az-input-border);
+    border-radius: var(--az-radius);
+    background-color: var(--az-surface);
+    flex-wrap: nowrap;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+.az-search:hover { border-color: var(--az-text-3); }
+.az-search:focus-within { border-color: var(--az-primary); box-shadow: 0 0 0 1px var(--az-primary); }
+.az-search > .input-group-text { border: 0 !important; background: transparent !important; }
+.az-search > .form-control { border: 0 !important; box-shadow: none !important; background: transparent !important; height: 100%; font-size: 14px; color: var(--az-text); }
+.az-search:focus-within .az-search-icon,
+.az-search:focus-within > .input-group-text { color: var(--az-primary) !important; }
+
+/* Topo claro no modo escuro: usa a superfície escura para não "estourar" */
+html[data-az-header="light"] body.dark-mode .az-topbar {
+    background-color: var(--az-surface);
+    border-bottom-color: var(--az-border);
+}
+html[data-az-header="light"] body.dark-mode .az-topbar,
+html[data-az-header="light"] body.dark-mode .az-topbar-title,
+html[data-az-header="light"] body.dark-mode .az-topbar-sub,
+html[data-az-header="light"] body.dark-mode .az-topbar-btn {
+    color: var(--az-text);
+}
+
+/* =============================================================================
+   14. Cadastro / Edição de Produto (ProductFormShell)
+   ============================================================================= */
+.az-pf { background: var(--az-bg); min-height: 100vh; padding-bottom: 32px; }
+.az-pf-container { max-width: 1040px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+.az-pf-header { background: var(--az-surface); box-shadow: var(--az-shadow); padding: 16px 0; }
+.az-pf-back { font-size: 13px; color: var(--az-primary); text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+.az-pf-back:hover { color: var(--az-primary-hover); }
+.az-pf-title { font-size: 22px; font-weight: 600; margin: 0; color: var(--az-text); }
+.az-pf-sub { font-size: 14px; color: var(--az-text-2); margin: 2px 0 0; }
+.az-pf-chip { font-size: 12px; font-weight: 600; color: var(--az-text-2); background: var(--az-hover); border-radius: 4px; padding: 2px 8px; }
+
+/* Controle segmentado (ex.: Produto simples / Com ficha técnica) */
+.az-segment { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--az-radius); background: var(--az-hover); }
+.az-segment button { border: 0; background: transparent; color: var(--az-text-2); font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 4px; display: inline-flex; align-items: center; gap: 6px; }
+.az-segment button.on { background: var(--az-surface); color: var(--az-primary); box-shadow: var(--az-shadow); }
+.az-segment button:disabled { opacity: .6; cursor: not-allowed; }
+
+/* Etapas */
+.az-steps { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.az-steps::-webkit-scrollbar { display: none; }
+.az-step { flex: 1 1 0; min-width: 160px; display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--az-surface); border: 0; border-radius: var(--az-radius); box-shadow: var(--az-shadow); text-align: left; position: relative; color: var(--az-text-2); transition: box-shadow .15s ease; }
+.az-step:hover { box-shadow: var(--az-shadow-md); }
+.az-step::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 0 0 var(--az-radius) var(--az-radius); background: transparent; }
+.az-step.current { color: var(--az-text); }
+.az-step.current::after { background: var(--az-primary); }
+.az-step-num { width: 26px; height: 26px; min-width: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: var(--az-hover); color: var(--az-text-2); }
+.az-step.current .az-step-num { background: var(--az-primary); color: var(--az-on-primary); }
+.az-step.done .az-step-num { background: rgba(var(--az-success-rgb), .12); color: var(--az-success); }
+.az-step-label { font-size: 14px; font-weight: 600; white-space: nowrap; }
+
+/* Cartão de conteúdo */
+.az-pf-card { background: var(--az-surface); border-radius: var(--az-radius); box-shadow: var(--az-shadow); padding: 28px; }
+@media (max-width: 576px) { .az-pf-card { padding: 18px; } .az-pf-container { padding-left: 12px; padding-right: 12px; } }
+
+/* Rodapé fixo de navegação */
+.az-pf-footer { position: sticky; bottom: 0; z-index: 20; margin-top: 16px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--az-surface); border-radius: var(--az-radius); box-shadow: 0 -2px 10px rgba(0,0,0,.06), var(--az-shadow); }
+.az-pf-progress { font-size: 13px; color: var(--az-text-2); }
+
+/* Títulos de seção dentro do formulário: padrão MP (sem caixa alta minúscula) */
+.az-pf-card h6.text-uppercase,
+.az-pf-card .text-uppercase.fw-bold:not(.badge):not(.btn) {
+    text-transform: none !important;
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0 !important;
+    color: var(--az-text) !important;
+}
+.az-pf-card .fade-in > div + div,
+.az-pf-card .fade-in > section + section { border-top: 1px solid var(--az-border); padding-top: 24px; margin-top: 24px; }
+
+/* Campos (UiField e textareas antigos) no padrão */
+.az-field { border: 1px solid var(--az-input-border) !important; border-radius: var(--az-radius) !important; background: var(--az-surface) !important; transition: border-color .15s ease, box-shadow .15s ease; }
+.az-field:hover { border-color: var(--az-text-3) !important; }
+.az-field:focus-within { border-color: var(--az-primary) !important; box-shadow: 0 0 0 1px var(--az-primary); }
+.az-field .form-control, .az-field .form-select { background: transparent !important; border: 0 !important; box-shadow: none !important; min-height: 40px; font-size: 14px !important; }
+.az-field .input-group-text { border: 0 !important; background: transparent !important; }
+.az-field-label { font-size: 13px !important; font-weight: 600 !important; color: var(--az-text) !important; text-transform: none !important; letter-spacing: 0 !important; }
+
+.flat-textarea { border: 1px solid var(--az-input-border) !important; border-radius: var(--az-radius) !important; background: var(--az-surface) !important; color: var(--az-text) !important; }
+.flat-textarea:focus { border-color: var(--az-primary) !important; box-shadow: 0 0 0 1px var(--az-primary) !important; }
+
+/* =============================================================================
+   15. Padronização geral de formatos (botões e campos "pílula" viram 6px)
+   ============================================================================= */
+.btn.rounded-pill,
+.btn.rounded-4,
+.btn.rounded-3 { border-radius: var(--az-radius) !important; }
+.form-control.rounded-pill, .form-select.rounded-pill,
+.form-control.rounded-4, .form-select.rounded-4,
+.input-group.rounded-pill, .input-group.rounded-4 { border-radius: var(--az-radius) !important; }
+.modal-content.rounded-4, .modal-content.rounded-5 { border-radius: var(--az-radius-lg) !important; }
+.card.rounded-4, .card.rounded-5 { border-radius: var(--az-radius) !important; }
+
+/* Cabeçalho de modais no padrão */
+.modal-header { padding: 16px 24px; }
+.modal-body { padding: 20px 24px; }
+.modal-footer { padding: 12px 24px; gap: 8px; }
+.modal-title { font-size: 18px; }
+/* Primeira seção da etapa sem espaço sobrando em cima */
+.az-pf-card .fade-in > :first-child,
+.az-pf-card .fade-in > :first-child > h6:first-child { margin-top: 0 !important; padding-top: 0 !important; }
+
+/* =============================================================================
+   16. Espaçamento padrão das páginas (todas com a mesma margem lateral)
+   ============================================================================= */
+@media (min-width: 992px) {
+    .print-container-fix { padding: 8px 24px 0 !important; }
+    /* Contêineres raiz das páginas não somam margem extra */
+    .print-container-fix > .container-fluid,
+    .print-container-fix > .container-lg,
+    .print-container-fix > div > .container-fluid,
+    .print-container-fix > div > .container-lg { padding-left: 0; padding-right: 0; }
+    /* Páginas com cabeçalho de ponta a ponta continuam de ponta a ponta */
+    .print-container-fix > .az-page,
+    .print-container-fix > .az-pf { margin: -8px -24px 0; }
+}
+/* Fundo de página sempre o do tema (algumas telas usavam cinzas próprios) */
+.print-container-fix > .bg-light,
+.print-container-fix > .container-fluid.bg-light { background-color: transparent !important; }
+
+/* =============================================================================
+   17. Cabeçalho de popup padrão Mercado Pago (branco, título escuro, linha fina)
+   Substitui os cabeçalhos escuros/coloridos antigos.
+   ============================================================================= */
+.az-modal-head {
+    background: var(--az-surface);
+    color: var(--az-text);
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--az-border);
+}
+.az-modal-head h4, .az-modal-head h5 { font-size: 20px; font-weight: 600 !important; color: var(--az-text); }
+.az-modal-head .text-white { color: var(--az-text) !important; }
+.az-modal-head .opacity-75 { opacity: 1 !important; color: var(--az-text-2); }
+.az-modal-head > button.rounded-circle {
+    background: transparent !important; box-shadow: none !important;
+    width: 36px !important; height: 36px !important;
+}
+.az-modal-head > button.rounded-circle:hover { background: var(--az-surface-2) !important; }
+.az-modal-head > button.rounded-circle .text-dark { color: var(--az-text-2) !important; }
+.az-modal-head .bg-primary.bg-opacity-25 { background: var(--az-primary-soft) !important; }
+.az-modal-head .bg-primary.bg-opacity-25 .text-white { color: var(--az-primary) !important; }
+.az-modal-head .bg-white.shadow-sm { box-shadow: none !important; border: 1px solid var(--az-border); }
+
+.modal-header.az-modal-head-bs {
+    background: var(--az-surface); color: var(--az-text);
+    border-bottom: 1px solid var(--az-border);
+}
+.modal-header.az-modal-head-bs .modal-title { font-size: 20px; font-weight: 600; }
+
+/* Corpo dos popups em branco, como no Mercado Pago (vários usavam cinza) */
+.modal-content .modal-body[style*="--bg-sidebar"] { background-color: var(--az-surface) !important; }
+
+/* =============================================================================
+   18. Campos com estilo inline antigo (50px, cinza, cantos 14px) → padrão MP
+   ============================================================================= */
+.modal-content select[style*="--bg-main"],
+.modal-content input[style*="--bg-main"],
+.modal-content textarea[style*="--bg-main"] {
+    background-color: var(--az-surface) !important;
+}
+select[style*="height: 50px"],
+input[style*="height: 50px"] {
+    height: 44px !important;
+    border-color: var(--az-input-border) !important;
+    border-radius: var(--az-radius) !important;
+}
+select[style*="height: 50px"]:focus,
+input[style*="height: 50px"]:focus {
+    border-color: var(--az-primary) !important;
+    box-shadow: 0 0 0 1px var(--az-primary) !important;
+}
+
+/* ===== 19. "Posso vender?" (FiscalSaudeCard) ===== */
+.az-saude-card { background: var(--az-surface, #fff); border: 1px solid var(--az-border, #e6e6e6); border-radius: var(--az-radius-lg, 12px); padding: 20px 24px; }
+.az-saude-selo { width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.az-saude-item { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--az-border, #e6e6e6); border-left: 4px solid; border-radius: var(--az-radius, 6px); background: var(--az-surface, #fff); }
+.az-saude-chip { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--az-surface-2, #f5f5f5); border: 1px solid var(--az-border, #e6e6e6); }
+.az-saude-aviso { padding: 10px 12px; border-radius: var(--az-radius, 6px); background: var(--az-primary-soft, rgba(0,158,227,0.08)); }
+@media (max-width: 575px) { .az-saude-item { flex-wrap: wrap; } .az-saude-item > .btn { width: 100%; } }
+
+/* ===== 20. CFOP por destino (Tipos de Venda) ===== */
+.az-cfop-destino { border: 1px solid var(--az-border, #e6e6e6); border-radius: var(--az-radius-lg, 12px); padding: 16px; background: var(--az-surface-2, #f7f7f7); }
+.az-cfop-linha { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--az-border, #e6e6e6); }
+.az-cfop-linha:first-of-type { border-top: 0; }
+.az-cfop-input { width: 96px !important; flex-shrink: 0; text-align: center; font-family: var(--bs-font-monospace); height: 38px !important; }
+.az-cfop-fixo { width: 96px; flex-shrink: 0; text-align: center; font-family: var(--bs-font-monospace); font-weight: 600; padding: 7px 0; border-radius: var(--az-radius, 6px); background: var(--az-surface, #fff); border: 1px solid var(--az-border, #e6e6e6); }
+
+/* ============================================================
+   21. INÍCIO NO CELULAR (DashboardMobile + StatCards isMobile)
+   Faixa na cor principal com o saldo, cartões brancos por cima
+   ============================================================ */
+.az-dash-mobile {
+    background: var(--az-bg);
+    min-height: 100vh;
+    font-family: var(--az-font);
+    color: var(--az-text);
+}
+.az-dash-topo {
+    background: var(--az-primary);
+    color: var(--az-on-primary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 16px 8px;
+}
+.az-dash-avatar {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid rgba(255, 255, 255, 0.6);
+    background: #fff;
+    flex-shrink: 0;
+}
+.az-dash-ola { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.az-dash-sub { font-size: 12px; opacity: 0.85; }
+.az-dash-periodo {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255, 255, 255, 0.18);
+    color: var(--az-on-primary);
+    border: 0;
+    border-radius: 999px;
+    padding: 7px 12px;
+    font-size: 13px; font-weight: 600;
+    white-space: nowrap;
+}
+.az-dash-periodo:active { background: rgba(255, 255, 255, 0.3); }
+.az-dash-periodo .bi-chevron-down { font-size: 11px; }
+
+.az-dash-saldo {
+    background: var(--az-primary);
+    color: var(--az-on-primary);
+    padding: 14px 16px 56px;
+    cursor: pointer;
+}
+.az-dash-saldo-rotulo { font-size: 14px; opacity: 0.9; }
+.az-dash-saldo-valor { font-size: 34px; font-weight: 600; letter-spacing: -0.5px; line-height: 1.15; margin: 2px 0 6px; }
+.az-dash-saldo-link { font-size: 13px; font-weight: 600; opacity: 0.95; }
+.az-dash-saldo-link .bi { font-size: 11px; }
+
+.az-dash-corpo {
+    margin-top: -40px;
+    padding: 0 12px 88px; /* espaço da barra de navegação de baixo */
+    position: relative;
+}
+.az-dash-kpis {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+.az-dash-kpi,
+.az-dash-mobile .clean-card {
+    background: var(--az-surface) !important;
+    border: 0 !important;
+    border-radius: var(--az-radius-lg) !important;
+    box-shadow: var(--az-shadow-md) !important;
+    color: var(--az-text);
+}
+.az-dash-kpi { padding: 14px; min-width: 0; }
+.az-dash-kpi-largo {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.az-dash-kpi-largo .az-dash-kpi-icone { margin-bottom: 0; }
+.az-dash-kpi-icone {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--az-primary-soft);
+    color: var(--az-primary);
+    font-size: 16px;
+    margin-bottom: 10px;
+    flex-shrink: 0;
+}
+.az-dash-kpi-icone-ok { background: rgba(var(--az-success-rgb), 0.12); color: var(--az-success); }
+.az-dash-kpi-rotulo { font-size: 13px; color: var(--az-text-2); }
+.az-dash-kpi-valor { font-size: 20px; font-weight: 600; color: var(--az-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.az-dash-kpi-nota { margin-left: auto; font-size: 12px; color: var(--az-text-3); white-space: nowrap; }
+
+.az-dash-titulo { font-size: 16px; font-weight: 600; color: var(--az-text); }
+.az-dash-secao { font-size: 16px; font-weight: 600; color: var(--az-text); margin: 12px 4px 0; }
+.az-dash-mobile .clean-card { padding: 16px !important; margin-bottom: 0 !important; }
+.az-dash-mobile .clean-card .section-title > div:first-child { font-size: 16px; font-weight: 600; color: var(--az-text); }
+/* Os gráficos do Início têm regras próprias de celular que forçam preto (#000) e cartão cinza:
+   aqui elas voltam a seguir o tema (claro/escuro). Especificidade maior que .mobile-dashboard-wrapper X. */
+.mobile-dashboard-wrapper.az-dash-mobile .detailed-sales-title,
+.mobile-dashboard-wrapper.az-dash-mobile .inventory-status-title,
+.mobile-dashboard-wrapper.az-dash-mobile .most-viewed-title,
+.mobile-dashboard-wrapper.az-dash-mobile .product-audit-title,
+.mobile-dashboard-wrapper.az-dash-mobile .recent-orders-title,
+.mobile-dashboard-wrapper.az-dash-mobile .reviews-summary-title {
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    color: var(--az-text) !important;
+}
+.mobile-dashboard-wrapper.az-dash-mobile .product-name,
+.mobile-dashboard-wrapper.az-dash-mobile .product-price,
+.mobile-dashboard-wrapper.az-dash-mobile .customer-name,
+.mobile-dashboard-wrapper.az-dash-mobile .order-price {
+    color: var(--az-text) !important;
+    font-weight: 600 !important;
+}
+.mobile-dashboard-wrapper.az-dash-mobile .product-category,
+.mobile-dashboard-wrapper.az-dash-mobile .order-meta {
+    color: var(--az-text-2) !important;
+    font-weight: 400 !important;
+}
+.mobile-dashboard-wrapper.az-dash-mobile .recent-orders-card {
+    background: var(--az-surface) !important;
+    border-radius: var(--az-radius-lg) !important;
+    box-shadow: var(--az-shadow-md) !important;
+    padding: 16px !important;
+}
+.mobile-dashboard-wrapper.az-dash-mobile .detailed-sales-card,
+.mobile-dashboard-wrapper.az-dash-mobile .most-viewed-card,
+.mobile-dashboard-wrapper.az-dash-mobile .product-audit-card,
+.mobile-dashboard-wrapper.az-dash-mobile .reviews-summary-card { padding: 16px !important; }
+.mobile-dashboard-wrapper.az-dash-mobile .inventory-row,
+.mobile-dashboard-wrapper.az-dash-mobile .order-item,
+.mobile-dashboard-wrapper.az-dash-mobile .review-item { border-bottom-color: var(--az-border) !important; }
+.mobile-dashboard-wrapper.az-dash-mobile .bg-light-override { background: var(--az-surface-2) !important; }
+
+/* ============================================================
+   22. HUB DE FORNECEDORES (SupplierListPage)
+   ============================================================ */
+.az-forn-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+@media (max-width: 991px) { .az-forn-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.az-forn-kpi {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--az-surface);
+    border: 1px solid var(--az-border);
+    border-radius: var(--az-radius-lg);
+    box-shadow: var(--az-shadow);
+    padding: 14px 16px;
+    color: var(--az-text);
+    font-family: var(--az-font);
+    transition: border-color .15s, box-shadow .15s;
+}
+.az-forn-kpi:hover { box-shadow: var(--az-shadow-md); }
+.az-forn-kpi.ativo { border-color: var(--az-primary); box-shadow: 0 0 0 1px var(--az-primary); }
+.az-forn-kpi-icone {
+    width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--az-primary-soft); color: var(--az-primary); font-size: 18px;
+}
+.az-forn-kpi-rotulo { display: block; font-size: 13px; color: var(--az-text-2); }
+.az-forn-kpi-valor { display: block; font-size: 22px; font-weight: 600; line-height: 1.2; }
+
+.az-forn-busca { position: relative; min-width: 220px; }
+.az-forn-busca .bi { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--az-text-3); pointer-events: none; }
+.az-forn-busca .form-control { padding-left: 36px; }
+
+.az-forn-tabela thead th {
+    font-size: 12px; font-weight: 600; color: var(--az-text-2);
+    text-transform: none; letter-spacing: 0;
+    background: var(--az-surface-2);
+    border-bottom: 1px solid var(--az-border);
+    white-space: nowrap;
+}
+.az-forn-tabela td { border-color: var(--az-border); font-size: 14px; padding-top: 12px; padding-bottom: 12px; }
+.az-forn-avatar {
+    width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--az-primary-soft); color: var(--az-primary); font-weight: 600;
+}
+.az-forn-estrelas { color: #f5a623; font-size: 12px; letter-spacing: 1px; white-space: nowrap; }
+.az-forn-status {
+    display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600;
+}
+.az-forn-status.ok { background: rgba(var(--az-success-rgb), .12); color: var(--az-success); }
+.az-forn-status.off { background: rgba(var(--az-danger-rgb), .10); color: var(--az-danger); }
+.az-forn-secao {
+    font-size: 14px; font-weight: 600; color: var(--az-text);
+    padding-bottom: 6px; margin-bottom: 10px;
+    border-bottom: 1px solid var(--az-border);
+}
+/* Entrada de Notas (XML): área de escolher arquivo */
+.az-xml-drop {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    border: 1.5px dashed var(--az-input-border);
+    border-radius: var(--az-radius-lg);
+    padding: 32px 16px; text-align: center; cursor: pointer;
+    color: var(--az-text-2); background: var(--az-surface-2);
+    transition: border-color .15s, background .15s;
+}
+.az-xml-drop .bi { font-size: 32px; color: var(--az-primary); }
+.az-xml-drop .fw-semibold { color: var(--az-text); }
+.az-xml-drop:hover, .az-xml-drop.com-arquivo { border-color: var(--az-primary); background: var(--az-primary-soft); }
+/* Produto: embalagem de compra */
+.az-embalagem { border: 1px solid var(--az-border); border-radius: var(--az-radius-lg); padding: 14px 16px; background: var(--az-surface-2); color: var(--az-text); }
+/* Entrada de Notas: escolha de produto e embalagem */
+@media (min-width: 992px) { .az-entrada-tabela-wrap { overflow: visible; } }
+.az-entrada-sem-vinculo td { background: var(--az-surface-2); }
+.az-prod-busca { position: relative; }
+.az-prod-busca-campo {
+    width: 100%; display: flex; align-items: center; gap: 8px;
+    border: 1px solid var(--az-input-border); border-radius: var(--az-radius);
+    background: var(--az-surface); color: var(--az-text);
+    padding: 6px 10px; font-size: 14px; text-align: left; min-height: 36px;
+}
+.az-prod-busca-campo.vazio { color: var(--az-text-3); border-style: dashed; }
+.az-prod-busca-campo .text-truncate { flex: 1; min-width: 0; }
+.az-prod-busca-campo .bi { font-size: 11px; color: var(--az-text-3); }
+.az-prod-busca-un { font-size: 11px; font-weight: 600; color: var(--az-primary); background: var(--az-primary-soft); border-radius: 4px; padding: 1px 6px; }
+.az-prod-busca-lista {
+    position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; right: 0; min-width: 280px;
+    background: var(--az-surface); border: 1px solid var(--az-border); border-radius: var(--az-radius-lg);
+    box-shadow: var(--az-shadow-lg); padding: 8px;
+}
+.az-prod-busca-itens { max-height: 260px; overflow-y: auto; margin-top: 6px; }
+.az-prod-busca-item {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+    background: none; border: 0; border-radius: var(--az-radius); padding: 7px 8px;
+    font-size: 14px; color: var(--az-text); text-align: left;
+}
+.az-prod-busca-item:hover, .az-prod-busca-item.ativo { background: var(--az-primary-soft); }
+.az-entrada-origem { display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 600; color: var(--az-success); }
+.az-entrada-fator { display: flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; }
+.az-entrada-fator .form-control { width: 80px; text-align: center; }
+
+/* ============================================================
+   23. INÍCIO NO COMPUTADOR (DashboardDesktop)
+   ============================================================ */
+.az-inicio-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+@media (max-width: 991px) { .az-inicio-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.az-inicio-kpis .az-forn-kpi { min-height: 84px; }
+.az-inicio-kpi-destaque { text-align: left; cursor: pointer; border-left: 3px solid var(--az-primary); }
+.az-inicio-kpi-link { display: block; font-size: 12px; font-weight: 600; color: var(--az-primary); margin-top: 2px; }
+.az-inicio-kpi-nota { display: block; font-size: 12px; color: var(--az-text-3); }
+.az-forn-kpi-icone.az-icone-alerta { background: rgba(var(--az-danger-rgb), .1); color: var(--az-danger); }
+.az-forn-kpi-icone.az-icone-ok { background: rgba(var(--az-success-rgb), .1); color: var(--az-success); }
+
+.az-inicio-periodo {
+    background: var(--az-surface);
+    border: 1px solid var(--az-border);
+    border-radius: var(--az-radius);
+    padding: 3px; gap: 2px; flex-wrap: wrap;
+}
+.az-inicio-periodo .btn {
+    border: 0 !important; border-radius: calc(var(--az-radius) - 2px) !important;
+    background: transparent; color: var(--az-text-2);
+    font-size: 13px; font-weight: 500; padding: 5px 14px;
+}
+.az-inicio-periodo .btn:hover { background: var(--az-hover); color: var(--az-text); }
+.az-inicio-periodo .btn.ativo { background: var(--az-primary-soft); color: var(--az-primary); font-weight: 600; }
+
+.az-inicio-link { font-size: 13px; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.az-inicio-sino { width: 38px; padding-left: 0; padding-right: 0; }
+.az-inicio-sino-num {
+    position: absolute; top: -5px; right: -5px;
+    min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+    background: var(--az-danger); color: #fff; font-size: 11px; font-weight: 600; line-height: 18px;
+}
+.az-inicio .clean-card { border: 1px solid var(--az-border); border-radius: var(--az-radius-lg); }
+
+/* ============================================================
+   24. GESTÃO SAAS (empresas, módulos, planos, WhatsApp)
+   ============================================================ */
+.az-tag {
+    display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .3px;
+    color: var(--az-text-2); background: var(--az-surface-2);
+    border: 1px solid var(--az-border); border-radius: 4px; padding: 1px 7px;
+}
+.az-status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
+.az-status::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.az-status-ativa { color: var(--az-success); }
+.az-status-vencida { color: var(--az-warning); }
+.az-status-bloqueada { color: var(--az-danger); }
+.az-forn-kpi-icone.az-icone-aviso { background: rgba(255, 159, 0, .12); color: var(--az-warning); }
+.btn.az-btn-excluir { color: var(--az-danger); }
+.btn.az-btn-excluir:hover:not(:disabled) { background: rgba(var(--az-danger-rgb), .1); }
+
+.az-modulos { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.az-modulo { display: flex; flex-direction: column; gap: 12px; }
+.az-modulo-topo { display: flex; align-items: flex-start; gap: 12px; }
+.az-modulo-topo .form-switch { margin: 2px 0 0 auto; flex-shrink: 0; }
+.az-modulo-topo .form-switch .form-check-input { width: 2.5em; height: 1.3em; cursor: pointer; }
+.az-modulo-nome { font-weight: 600; font-size: 15px; line-height: 1.3; }
+.az-modulo-desc { font-size: 13px; color: var(--az-text-2); margin: 2px 0 0; }
+
+.az-planos { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.az-plano { display: flex; flex-direction: column; position: relative; }
+.az-plano.destaque { border-color: var(--az-primary); box-shadow: 0 0 0 1px var(--az-primary); }
+.az-plano-preco { font-size: 28px; font-weight: 600; line-height: 1.1; margin: 8px 0 2px; }
+.az-plano-preco small { font-size: 13px; font-weight: 400; color: var(--az-text-2); }
+.az-plano-lista { list-style: none; padding: 0; margin: 16px 0; font-size: 13px; color: var(--az-text-2); }
+.az-plano-lista li { display: flex; gap: 8px; padding: 4px 0; }
+.az-plano-lista li .bi { color: var(--az-primary); }
+.az-plano-lista strong { color: var(--az-text); }
+
+/* ============================================================
+   25. PADRÃO GERAL DAS PÁGINAS (vale para telas antigas também)
+   ============================================================ */
+/* Botões: cantos do padrão, sem formato de pílula */
+.btn.rounded-pill, .btn.rounded-4, .btn.rounded-3 { border-radius: var(--az-radius) !important; }
+.btn.fw-bold, .btn.fw-bolder { font-weight: 600 !important; }
+.btn.shadow-sm, .btn.shadow { box-shadow: none !important; }
+
+/* Cabeçalho de tabela: frase normal, sem maiúsculas */
+.table > thead > tr > th, .table > thead > tr > td {
+    text-transform: none !important; letter-spacing: 0 !important;
+    font-size: 12px; font-weight: 600; color: var(--az-text-2);
+}
+
+/* Rótulos em maiúsculas viram frase normal (padrão Mercado Pago) */
+.text-uppercase:not(.badge):not(.az-tag) { text-transform: none !important; letter-spacing: 0 !important; }
+
+/* Cartões antigos com sombra pesada e cantos muito redondos */
+.card.rounded-4, .card.shadow-sm.border-0 { border: 1px solid var(--az-border) !important; border-radius: var(--az-radius-lg) !important; box-shadow: var(--az-shadow) !important; }
+
+/* Títulos de página com tamanho padrão */
+.az-pagina-titulo { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+
+/* Título de página: todo título (fora de cartões e popups) seguido da explicação */
+main.print-main-content :is(h1, h2, h3, h4):not(.card *):not(.modal *):not(.az-saude-card *):not(.clean-card *):has(+ p, + small, + span.small) {
+    font-size: 24px !important; font-weight: 700 !important; line-height: 1.25 !important;
+    color: var(--az-text) !important; margin-bottom: 4px !important;
+    display: flex; align-items: center; gap: 8px;
+}
+main.print-main-content :is(h1, h2, h3, h4):not(.card *):not(.modal *):not(.az-saude-card *):not(.clean-card *):has(+ p, + small, + span.small)
+    > :is(i, svg, img, .rounded-circle, .rounded, .border):first-child:not(.btn):not(button) { display: none !important; }
+main.print-main-content :is(h1, h2, h3, h4):not(.card *):not(.modal *):has(+ p, + small, + span.small) + :is(p, small, span.small) {
+    margin-left: 0 !important; margin-top: 0 !important; font-size: 14px !important; color: var(--az-text-2) !important;
+}
+.az-prod-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* Filtros de período antigos (.filter-btn) iguais ao seletor do Início */
+.filter-btn {
+    background: var(--az-surface) !important; border: 1px solid var(--az-border) !important;
+    color: var(--az-text-2) !important; font-size: 13px !important; font-weight: 500 !important;
+    border-radius: var(--az-radius) !important; padding: 5px 14px !important;
+}
+.filter-btn:hover { background: var(--az-hover) !important; color: var(--az-text) !important; }
+.filter-btn.active {
+    background: var(--az-primary-soft) !important; border-color: var(--az-primary) !important;
+    color: var(--az-primary) !important; font-weight: 600 !important;
+}
+
+/* ===== 26. iFood (pedidos, loja, avaliações, financeiro) ===== */
+.az-tag-warning { color: var(--az-warning); background: rgba(255, 159, 0, .12); border-color: transparent; }
+.az-tag-info { color: var(--az-primary); background: var(--az-primary-soft); border-color: transparent; }
+.az-tag-success { color: var(--az-success); background: rgba(0, 166, 80, .1); border-color: transparent; }
+.az-tag-danger { color: var(--az-danger); background: rgba(var(--az-danger-rgb), .1); border-color: transparent; }
+.az-tag-muted { color: var(--az-text-2); }
+.az-saude-aviso { display: flex; gap: 10px; align-items: flex-start; }
+.az-saude-aviso-erro { background: rgba(var(--az-danger-rgb), .08); color: var(--az-text); }
+.az-saude-aviso-erro > i { color: var(--az-danger); }
+
+.az-ifood-passos { display: grid; gap: 16px; text-align: left; }
+.az-ifood-passo { display: flex; gap: 12px; align-items: flex-start; }
+.az-ifood-num {
+    flex: 0 0 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+    background: var(--az-primary-soft); color: var(--az-primary); font-weight: 700; font-size: 14px;
+}
+.az-ifood-codigo {
+    display: inline-block; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 26px; font-weight: 700;
+    letter-spacing: 3px; padding: 6px 14px; border-radius: var(--az-radius); border: 1px dashed var(--az-primary);
+    color: var(--az-primary); background: var(--az-primary-soft);
+}
+.az-ifood-codigo-mini { font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: 1px; }
+
+.az-ifood-pedido {
+    background: var(--az-surface); border: 1px solid var(--az-border); border-radius: var(--az-radius-lg);
+    padding: 16px; box-shadow: var(--az-shadow);
+}
+.az-ifood-pedido-novo { border-left: 4px solid var(--az-warning); }
+.az-ifood-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 991px) { .az-ifood-grid { grid-template-columns: 1fr; } }
+.az-ifood-rotulo { font-size: 12px; font-weight: 600; color: var(--az-text-2); margin-bottom: 4px; }
+.az-ifood-obs { color: var(--az-warning); font-weight: 600; }
+.az-ifood-timer {
+    display: inline-block; font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 700; font-size: 14px;
+    color: var(--az-warning); background: rgba(255, 159, 0, .12); border-radius: 4px; padding: 2px 8px; margin-top: 4px;
+}
+.az-ifood-disputa {
+    margin-top: 12px; padding: 12px; border-radius: var(--az-radius);
+    border: 1px solid var(--az-warning); background: rgba(255, 159, 0, .06);
+}
+.az-ifood-estrelas { color: #f5a623; }
+.az-ifood-resposta { padding: 8px 10px; border-radius: var(--az-radius); background: var(--az-surface-2); }
+
+/* ===== 27. Logo do menu com a mesma cor da barra superior ===== */
+.az-sidebar .az-sidebar-brand {
+    position: relative;
+    background-color: var(--az-header-bg);
+    border-bottom: 1px solid var(--az-header-border);
+}
+.az-sidebar .az-sidebar-brand::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
+    background: var(--az-accent); opacity: 0.9;
+}
+.az-sidebar .az-sidebar-brand .az-brand-name,
+.az-sidebar .az-sidebar-brand .az-brand-sub { color: var(--az-header-text); }
+.az-sidebar .az-sidebar-brand .az-brand-sub { opacity: 0.8; }
+/* Mesmo ajuste do topo: cabeçalho claro no modo escuro usa a superfície escura */
+html[data-az-header="light"] body.dark-mode .az-sidebar .az-sidebar-brand {
+    background-color: var(--az-surface);
+    border-bottom-color: var(--az-border);
+}
+html[data-az-header="light"] body.dark-mode .az-sidebar .az-sidebar-brand .az-brand-name,
+html[data-az-header="light"] body.dark-mode .az-sidebar .az-sidebar-brand .az-brand-sub { color: var(--az-text); }

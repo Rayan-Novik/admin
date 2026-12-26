@@ -107,8 +107,8 @@ const RespostasRapidasPage = () => {
         <Container fluid className="py-4" style={{ backgroundColor: 'var(--bg-main)', minHeight: '100vh', color: 'var(--text-primary)' }}>
             <div className="d-flex justify-content-between align-items-center mb-4">
                 <div>
-                    <h3 className="fw-bold mb-0">⚡ Respostas Rápidas</h3>
-                    <p className="text-muted small">Configure mensagens que podem ser enviadas usando o comando "/" no chat.</p>
+                    <h4 className="fw-bold mb-1">Respostas rápidas</h4>
+                    <p className="text-muted mb-0">Mensagens prontas que você envia no chat digitando "/".</p>
                 </div>
                 <Button variant="primary" onClick={() => handleOpenModal()} className="shadow-sm rounded-pill px-4">
                     <i className="bi bi-plus-lg me-2"></i> Nova Resposta

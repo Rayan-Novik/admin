@@ -139,7 +139,7 @@ const EmissaoNfePage = () => {
     };
 
     const totalNota = itens.reduce((acc, curr) => acc + curr.valor_total + Number(curr.valor_frete || 0), 0);
-    const flatSelectStyle = { height: '48px', border: '1px solid rgba(100, 116, 139, 0.2)', borderRadius: '14px', backgroundColor: 'var(--bg-sidebar, #F4F6FA)' };
+    const flatSelectStyle = { height: '48px', border: '1px solid var(--az-border)', borderRadius: 'var(--az-radius-lg)', backgroundColor: 'var(--bg-sidebar, var(--az-surface-2))' };
 
     if (loading) return <div className="p-5 text-center"><Spinner animation="border" variant="primary" /></div>;
 

@@ -264,7 +264,7 @@ const MessageInput = ({
                     className="border-0 shadow-none"
                     style={{ 
                         backgroundColor: 'var(--bg-main, #f1f5f9)', 
-                        color: 'var(--text-primary, #0f172a)', 
+                        color: 'var(--text-primary, var(--az-text))', 
                         borderRadius: '12px',
                         padding: '10px 16px',
                         fontSize: '14px'

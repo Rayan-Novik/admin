@@ -216,7 +216,7 @@ const IfoodComboModal = ({ show, onHide, produto, todosProdutos, onSuccess }) =>
                             variant="primary"
                             onClick={addGroup}
                             className="w-100 py-3 rounded-4 shadow-sm fw-bold border-0 d-flex align-items-center justify-content-center gap-2 mb-3"
-                            style={{ backgroundColor: 'rgba(13, 110, 253, 0.1)', color: '#0d6efd' }}
+                            style={{ backgroundColor: 'var(--az-primary-soft)', color: 'var(--az-primary)' }}
                         >
                             <i className="bi bi-plus-circle-fill"></i> NOVO GRUPO DE OPÇÕES
                         </Button>

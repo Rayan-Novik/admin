@@ -43,7 +43,7 @@ const SearchableFiscalInput = ({ label, name, value, options, onChange, onAddNew
 
     return (
         <Form.Group ref={wrapperRef} className="position-relative">
-            <Form.Label className="fw-semibold small text-dark mb-1 d-flex justify-content-between align-items-center w-100">
+            <Form.Label className="az-field-label mb-1 d-flex justify-content-between align-items-center w-100">
                 <span className="d-flex align-items-center">
                     {label}
                     {statusBadge}
@@ -51,7 +51,7 @@ const SearchableFiscalInput = ({ label, name, value, options, onChange, onAddNew
                 {children}
             </Form.Label>
             <div className="d-flex align-items-center" style={{ 
-                border: '1px solid rgba(100, 116, 139, 0.2)', borderRadius: '14px', backgroundColor: 'var(--bg-sidebar, #F4F6FA)' 
+                border: '1px solid var(--az-border)', borderRadius: 'var(--az-radius-lg)', backgroundColor: 'var(--bg-sidebar, var(--az-surface-2))' 
             }}>
                 <i className="bi bi-search ms-3 text-muted"></i>
                 <input
@@ -485,7 +485,7 @@ const ProductFiscal = ({ formData, handleChange, setFormData }) => {
         }
     };
 
-    const flatSelectStyle = { height: '50px', border: '1px solid rgba(100, 116, 139, 0.2)', borderRadius: '14px', backgroundColor: 'var(--bg-sidebar, #F4F6FA)', color: 'var(--text-secondary, #64748B)', fontSize: '14px', boxShadow: 'none' };
+    const flatSelectStyle = { height: '44px', border: '1px solid var(--az-input-border)', borderRadius: 'var(--az-radius)', backgroundColor: 'var(--az-surface)', color: 'var(--az-text)', fontSize: '14px', boxShadow: 'none' };
     const cstCsosnOptions = [...tabelas.csosn, ...tabelas.cst];
 
     return (
@@ -520,9 +520,9 @@ const ProductFiscal = ({ formData, handleChange, setFormData }) => {
                             </>
                         )}
                     </CtaButton>
-                    <RedButton type="button" className="btn-sm px-3" onClick={limparTudo}>
-                        <i className="bi bi-eraser me-1"></i> Limpar Dados
-                    </RedButton>
+                    <button type="button" className="btn btn-outline-danger d-inline-flex align-items-center gap-1 px-3" style={{ minHeight: 44 }} onClick={limparTudo}>
+                        <i className="bi bi-eraser"></i> Limpar dados
+                    </button>
                 </div>
             </div>
 
@@ -571,7 +571,7 @@ const ProductFiscal = ({ formData, handleChange, setFormData }) => {
                     <>
                         <Col md={12}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold small text-dark mb-1">Origem da Mercadoria</Form.Label>
+                                <Form.Label className="az-field-label mb-1">Origem da Mercadoria</Form.Label>
                                 <Form.Select name="origem" value={formData.origem !== undefined ? formData.origem : ''} onChange={handleChange} style={flatSelectStyle}>
                                     <option value="0">0 - Nacional</option>
                                     <option value="1">1 - Estrangeira - Importação direta</option>
@@ -616,34 +616,34 @@ const ProductFiscal = ({ formData, handleChange, setFormData }) => {
 
             {/* 🟢 BLOCO MÁGICO: REGRAS TRIBUTÁRIAS */}
             {!isServico && (
-                <div className="p-4 rounded-4 mb-4" style={{ backgroundColor: 'rgba(10, 132, 255, 0.05)', border: '1px solid rgba(10, 132, 255, 0.2)' }}>
-                    <h6 className="fw-bold mb-3" style={{ fontSize: '13px', color: '#0A84FF' }}>
+                <div className="p-4 rounded-4 mb-4" style={{ backgroundColor: 'rgba(var(--az-primary-rgb), 0.05)', border: '1px solid rgba(var(--az-primary-rgb), 0.2)' }}>
+                    <h6 className="fw-bold mb-3" style={{ fontSize: '13px', color: 'var(--az-primary)' }}>
                         <i className="bi bi-magic me-2"></i>Aplicar Regra Tributária Pronta
                     </h6>
                     <Row className="g-3">
                         <Col md={3}>
-                            <Form.Label className="small fw-semibold text-secondary mb-1">Regra ICMS</Form.Label>
+                            <Form.Label className="az-field-label mb-1">Regra ICMS</Form.Label>
                             <Form.Select style={flatSelectStyle} onChange={handleApplyRegraIcms}>
                                 <option value="">Selecione...</option>
                                 {regras.icms.map(r => <option key={r.id} value={r.id}>{r.nome_regra}</option>)}
                             </Form.Select>
                         </Col>
                         <Col md={3}>
-                            <Form.Label className="small fw-semibold text-secondary mb-1">Regra IPI</Form.Label>
+                            <Form.Label className="az-field-label mb-1">Regra IPI</Form.Label>
                             <Form.Select style={flatSelectStyle} onChange={handleApplyRegraIpi}>
                                 <option value="">Selecione...</option>
                                 {regras.ipi.map(r => <option key={r.id} value={r.id}>{r.nome_regra}</option>)}
                             </Form.Select>
                         </Col>
                         <Col md={3}>
-                            <Form.Label className="small fw-semibold text-secondary mb-1">Regra PIS/COFINS</Form.Label>
+                            <Form.Label className="az-field-label mb-1">Regra PIS/COFINS</Form.Label>
                             <Form.Select style={flatSelectStyle} onChange={handleApplyRegraPisCofins}>
                                 <option value="">Selecione...</option>
                                 {regras.pis.map(r => <option key={r.id} value={r.id}>{r.nome_regra}</option>)}
                             </Form.Select>
                         </Col>
                         <Col md={3}>
-                            <Form.Label className="small fw-semibold text-secondary mb-1">Regra IBS/CBS</Form.Label>
+                            <Form.Label className="az-field-label mb-1">Regra IBS/CBS</Form.Label>
                             <Form.Select style={flatSelectStyle} onChange={handleApplyRegraIbsCbs}>
                                 <option value="">Selecione...</option>
                                 {regras.ibs.map(r => <option key={r.id} value={r.id}>{r.nome_regra}</option>)}
@@ -662,7 +662,7 @@ const ProductFiscal = ({ formData, handleChange, setFormData }) => {
                     <>
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold small text-dark mb-1">Alíquota ISS (%)</Form.Label>
+                                <Form.Label className="az-field-label mb-1">Alíquota ISS (%)</Form.Label>
                                 <CustomInput type="number" step="0.01" name="aliq_iss" value={formData.aliq_iss || ''} onChange={handleChange} placeholder="Ex: 2.5" />
                             </Form.Group>
                         </Col>
@@ -756,18 +756,18 @@ const ProductFiscal = ({ formData, handleChange, setFormData }) => {
                                 </div>
                             )}
                         </Col>
-                        <Col md={3}><Form.Group><Form.Label className="fw-semibold small text-dark mb-1">Alíq. ICMS (%)</Form.Label><CustomInput type="number" step="0.01" name="aliquota_icms" value={formData.aliquota_icms || ''} onChange={handleChange} placeholder="0.00" /></Form.Group></Col>
-                        <Col md={3}><Form.Group><Form.Label className="fw-semibold small text-dark mb-1">Alíq. PIS (%)</Form.Label><CustomInput type="number" step="0.01" name="aliquota_pis" value={formData.aliquota_pis || ''} onChange={handleChange} placeholder="0.00" /></Form.Group></Col>
-                        <Col md={3}><Form.Group><Form.Label className="fw-semibold small text-dark mb-1">Alíq. COFINS (%)</Form.Label><CustomInput type="number" step="0.01" name="aliquota_cofins" value={formData.aliquota_cofins || ''} onChange={handleChange} placeholder="0.00" /></Form.Group></Col>
-                        <Col md={3}><Form.Group><Form.Label className="fw-semibold small text-dark mb-1">Alíq. IPI (%)</Form.Label><CustomInput type="number" step="0.01" name="aliquota_ipi" value={formData.aliquota_ipi || ''} onChange={handleChange} placeholder="0.00" /></Form.Group></Col>
+                        <Col md={3}><Form.Group><Form.Label className="az-field-label mb-1">Alíq. ICMS (%)</Form.Label><CustomInput type="number" step="0.01" name="aliquota_icms" value={formData.aliquota_icms || ''} onChange={handleChange} placeholder="0.00" /></Form.Group></Col>
+                        <Col md={3}><Form.Group><Form.Label className="az-field-label mb-1">Alíq. PIS (%)</Form.Label><CustomInput type="number" step="0.01" name="aliquota_pis" value={formData.aliquota_pis || ''} onChange={handleChange} placeholder="0.00" /></Form.Group></Col>
+                        <Col md={3}><Form.Group><Form.Label className="az-field-label mb-1">Alíq. COFINS (%)</Form.Label><CustomInput type="number" step="0.01" name="aliquota_cofins" value={formData.aliquota_cofins || ''} onChange={handleChange} placeholder="0.00" /></Form.Group></Col>
+                        <Col md={3}><Form.Group><Form.Label className="az-field-label mb-1">Alíq. IPI (%)</Form.Label><CustomInput type="number" step="0.01" name="aliquota_ipi" value={formData.aliquota_ipi || ''} onChange={handleChange} placeholder="0.00" /></Form.Group></Col>
                     </>
                 )}
             </Row>
 
-            <div className="p-3 rounded-4 mt-4" style={{ backgroundColor: 'rgba(100, 116, 139, 0.05)', border: '1px solid rgba(100, 116, 139, 0.15)' }}>
+            <div className="p-3 rounded-4 mt-4" style={{ backgroundColor: 'rgba(100, 116, 139, 0.05)', border: '1px solid var(--az-border)' }}>
                 <Row className="g-3">
-                    <Col md={6}><Form.Group><Form.Label className="fw-semibold small text-dark mb-1">IBS (%)</Form.Label><CustomInput type="number" step="0.01" name="aliquota_ibs" value={formData.aliquota_ibs || ''} onChange={handleChange} placeholder="0.00" /></Form.Group></Col>
-                    <Col md={6}><Form.Group><Form.Label className="fw-semibold small text-dark mb-1">CBS (%)</Form.Label><CustomInput type="number" step="0.01" name="aliquota_cbs" value={formData.aliquota_cbs || ''} onChange={handleChange} placeholder="0.00" /></Form.Group></Col>
+                    <Col md={6}><Form.Group><Form.Label className="az-field-label mb-1">IBS (%)</Form.Label><CustomInput type="number" step="0.01" name="aliquota_ibs" value={formData.aliquota_ibs || ''} onChange={handleChange} placeholder="0.00" /></Form.Group></Col>
+                    <Col md={6}><Form.Group><Form.Label className="az-field-label mb-1">CBS (%)</Form.Label><CustomInput type="number" step="0.01" name="aliquota_cbs" value={formData.aliquota_cbs || ''} onChange={handleChange} placeholder="0.00" /></Form.Group></Col>
                 </Row>
             </div>
 
@@ -776,10 +776,10 @@ const ProductFiscal = ({ formData, handleChange, setFormData }) => {
                 <Modal.Header closeButton className="border-0 pb-0"><Modal.Title className="fw-bold fs-5">Adicionar Novo {modalInfo.tipo.toUpperCase()}</Modal.Title></Modal.Header>
                 <Modal.Body>
                     <Row className="g-3">
-                        <Col md={12}><Form.Label className="fw-semibold small text-dark mb-1">Código</Form.Label><CustomInput type="text" value={novoRegistro.codigo} onChange={(e) => setNovoRegistro({...novoRegistro, codigo: e.target.value})} placeholder="Ex: 5102" /></Col>
-                        <Col md={12}><Form.Label className="fw-semibold small text-dark mb-1">Descrição</Form.Label><CustomInput type="text" value={novoRegistro.descricao} onChange={(e) => setNovoRegistro({...novoRegistro, descricao: e.target.value})} placeholder="Descreva o uso deste código..." /></Col>
+                        <Col md={12}><Form.Label className="az-field-label mb-1">Código</Form.Label><CustomInput type="text" value={novoRegistro.codigo} onChange={(e) => setNovoRegistro({...novoRegistro, codigo: e.target.value})} placeholder="Ex: 5102" /></Col>
+                        <Col md={12}><Form.Label className="az-field-label mb-1">Descrição</Form.Label><CustomInput type="text" value={novoRegistro.descricao} onChange={(e) => setNovoRegistro({...novoRegistro, descricao: e.target.value})} placeholder="Descreva o uso deste código..." /></Col>
                         {modalInfo.tipo === 'cfop' && (
-                            <><Col md={6}><Form.Label className="fw-semibold small text-dark mb-1">Tipo da Operação</Form.Label><Form.Select style={flatSelectStyle} value={novoRegistro.tipo_operacao} onChange={(e) => setNovoRegistro({...novoRegistro, tipo_operacao: e.target.value})}><option value="SAIDA">Saída</option><option value="ENTRADA">Entrada</option></Form.Select></Col><Col md={6}><Form.Label className="fw-semibold small text-dark mb-1">Aplicação</Form.Label><Form.Select style={flatSelectStyle} value={novoRegistro.aplicacao} onChange={(e) => setNovoRegistro({...novoRegistro, aplicacao: e.target.value})}><option value="INTERNA">Interna (Estadual)</option><option value="INTERESTADUAL">Interestadual</option><option value="EXTERIOR">Exterior</option></Form.Select></Col></>
+                            <><Col md={6}><Form.Label className="az-field-label mb-1">Tipo da Operação</Form.Label><Form.Select style={flatSelectStyle} value={novoRegistro.tipo_operacao} onChange={(e) => setNovoRegistro({...novoRegistro, tipo_operacao: e.target.value})}><option value="SAIDA">Saída</option><option value="ENTRADA">Entrada</option></Form.Select></Col><Col md={6}><Form.Label className="az-field-label mb-1">Aplicação</Form.Label><Form.Select style={flatSelectStyle} value={novoRegistro.aplicacao} onChange={(e) => setNovoRegistro({...novoRegistro, aplicacao: e.target.value})}><option value="INTERNA">Interna (Estadual)</option><option value="INTERESTADUAL">Interestadual</option><option value="EXTERIOR">Exterior</option></Form.Select></Col></>
                         )}
                     </Row>
                 </Modal.Body>

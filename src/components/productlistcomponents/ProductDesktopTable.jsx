@@ -142,7 +142,7 @@ const ProductDesktopTable = ({
                                             <div className="d-flex flex-wrap gap-2 small mt-1" style={{ color: 'var(--text-secondary)', fontSize: '12px' }}>
                                                 <span>SKU: {p.id_produto}</span>
                                                 <span className="d-none d-sm-inline">•</span>
-                                                <span style={{ color: '#0A84FF', fontWeight: 500 }}>{categoryName}</span>
+                                                <span style={{ color: 'var(--az-primary)', fontWeight: 500 }}>{categoryName}</span>
                                             </div>
                                         </div>
                                     </div>
@@ -218,7 +218,7 @@ const ProductDesktopTable = ({
                                                 <SquareButton 
                                                     as={Link} 
                                                     to={`/admin/product/${p.id_produto}/edit`} 
-                                                    color="var(--bg-sidebar, #F4F6FA)"
+                                                    color="var(--bg-sidebar, var(--az-surface-2))"
                                                     style={{ color: 'var(--text-secondary)' }}
                                                 >
                                                     <i className="bi bi-eye-fill"></i>
@@ -240,7 +240,7 @@ const ProductDesktopTable = ({
                                                     
                                                     {p.tipo_produto !== 'INSUMO' && (
                                                         <Dropdown.Item onClick={() => onShowCraft(p)} className="rounded-3 py-2 d-flex align-items-center">
-                                                            <i className="bi bi-hammer me-2" style={{ color: '#0A84FF' }}></i> <span className="fw-medium" style={{ fontSize: '13px' }}>Fabricar Item</span>
+                                                            <i className="bi bi-hammer me-2" style={{ color: 'var(--az-primary)' }}></i> <span className="fw-medium" style={{ fontSize: '13px' }}>Fabricar Item</span>
                                                         </Dropdown.Item>
                                                     )}
                                                     <Dropdown.Item onClick={() => onShowComposition(p)} className="rounded-3 py-2 d-flex align-items-center">
@@ -361,7 +361,7 @@ const ProductDesktopTable = ({
                     height: 50px;
                     border-radius: 14px;
                     background-color: transparent;
-                    color: var(--text-secondary, #64748b);
+                    color: var(--text-secondary, var(--az-text-2));
                     transition: all 0.2s ease;
                 }
                 .flat-dropdown-toggle:hover {

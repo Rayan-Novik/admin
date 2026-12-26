@@ -840,7 +840,7 @@ const MapaEntregasPage = () => {
                                             {p.endereco?.logradouro}, {p.endereco?.numero}
                                         </p>
                                         {p.delivery_pin && (
-                                            <div className="alert py-1 px-2 small fw-bold mb-2 text-center" style={{ backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', color: '#1d4ed8' }}>
+                                            <div className="alert py-1 px-2 small fw-bold mb-2 text-center" style={{ backgroundColor: 'var(--az-primary-soft)', border: '1px solid var(--az-border)', color: 'var(--az-primary)' }}>
                                                 PIN Cliente: <span className="text-danger fs-6">{p.delivery_pin}</span>
                                             </div>
                                         )}
@@ -911,7 +911,7 @@ const MapaEntregasPage = () => {
                                 lineJoin="round"
                             >
                                 <Tooltip sticky>
-                                    <div style={{ fontSize: '11px', fontWeight: 700, color: '#0284c7' }}>
+                                    <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--az-primary)' }}>
                                         <i className="bi bi-bicycle me-1"></i> Rota de Coleta: Entregador ➔ Loja ({pickupStats?.distanceKm || '~'} km)
                                     </div>
                                 </Tooltip>
@@ -941,7 +941,7 @@ const MapaEntregasPage = () => {
                                 lineJoin="round"
                             >
                                 <Tooltip sticky>
-                                    <div style={{ fontSize: '11px', fontWeight: 700, color: '#0084fb' }}>
+                                    <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--az-primary)' }}>
                                         <i className="bi bi-geo-alt-fill me-1"></i> Rota de Entrega: Loja ➔ Cliente ({routeStats?.distanceKm || '~'} km)
                                     </div>
                                 </Tooltip>
@@ -968,9 +968,9 @@ const MapaEntregasPage = () => {
                             width: '42px',
                             height: '42px',
                             borderRadius: '50%',
-                            backgroundColor: '#ffffff',
+                            backgroundColor: 'var(--az-surface)',
                             boxShadow: '0 6px 20px rgba(0, 132, 251, 0.12)',
-                            color: '#0084fb',
+                            color: 'var(--az-primary)',
                             border: '1px solid #e0f0fe'
                         }}
                         title={sidebarOpen ? "Ocultar Painel" : "Mostrar Painel"}
@@ -986,9 +986,9 @@ const MapaEntregasPage = () => {
                             width: '42px',
                             height: '42px',
                             borderRadius: '50%',
-                            backgroundColor: '#ffffff',
+                            backgroundColor: 'var(--az-surface)',
                             boxShadow: '0 6px 20px rgba(0, 132, 251, 0.12)',
-                            color: '#0084fb',
+                            color: 'var(--az-primary)',
                             border: '1px solid #e0f0fe'
                         }}
                         title="Centralizar na Loja"
@@ -1004,9 +1004,9 @@ const MapaEntregasPage = () => {
                             width: '42px',
                             height: '42px',
                             borderRadius: '50%',
-                            backgroundColor: '#ffffff',
+                            backgroundColor: 'var(--az-surface)',
                             boxShadow: '0 6px 20px rgba(0, 132, 251, 0.12)',
-                            color: '#0084fb',
+                            color: 'var(--az-primary)',
                             border: '1px solid #e0f0fe'
                         }}
                         title={mapStyle === 'uber' ? "Modo Minimalista (Clique para Cores Padrão)" : "Modo Cores Padrão (Clique para Modo Minimalista)"}
@@ -1022,9 +1022,9 @@ const MapaEntregasPage = () => {
                             width: '42px',
                             height: '42px',
                             borderRadius: '50%',
-                            backgroundColor: '#ffffff',
+                            backgroundColor: 'var(--az-surface)',
                             boxShadow: '0 6px 20px rgba(0, 132, 251, 0.12)',
-                            color: '#0084fb',
+                            color: 'var(--az-primary)',
                             border: '1px solid #e0f0fe'
                         }}
                         title="Configurações de Logística & Repasse"
@@ -1034,7 +1034,7 @@ const MapaEntregasPage = () => {
 
                     {/* Pill de Status Live Radar */}
                     <div style={{
-                        backgroundColor: '#ffffff',
+                        backgroundColor: 'var(--az-surface)',
                         padding: '6px 14px',
                         borderRadius: '9999px',
                         boxShadow: '0 6px 20px rgba(0,0,0,0.08)',
@@ -1072,7 +1072,7 @@ const MapaEntregasPage = () => {
                         width: '380px',
                         maxWidth: 'calc(100% - 36px)',
                         zIndex: 1000,
-                        backgroundColor: 'rgba(255, 255, 255, 0.94)',
+                        backgroundColor: 'var(--az-surface)',
                         backdropFilter: 'blur(18px)',
                         borderRadius: '20px',
                         boxShadow: '0 20px 45px rgba(0, 0, 0, 0.12)',
@@ -1127,8 +1127,8 @@ const MapaEntregasPage = () => {
                                         fontWeight: 700,
                                         padding: '3px 8px',
                                         borderRadius: '8px',
-                                        backgroundColor: deliverySettings.distribution_mode === 'QUEUE' ? '#eff6ff' : '#f0f7ff',
-                                        color: deliverySettings.distribution_mode === 'QUEUE' ? '#0084fb' : '#0284c7',
+                                        backgroundColor: deliverySettings.distribution_mode === 'QUEUE' ? 'var(--az-primary-soft)' : 'var(--az-primary-soft)',
+                                        color: deliverySettings.distribution_mode === 'QUEUE' ? 'var(--az-primary)' : 'var(--az-primary)',
                                         border: '1px solid #bae0fd',
                                         display: 'inline-flex',
                                         alignItems: 'center',
@@ -1148,9 +1148,9 @@ const MapaEntregasPage = () => {
                                         fontWeight: 700,
                                         padding: '3px 8px',
                                         borderRadius: '8px',
-                                        backgroundColor: deliverySettings.payment_type === 'NONE' ? '#f8fafc' : '#fef3c7',
-                                        color: deliverySettings.payment_type === 'NONE' ? '#64748b' : '#b45309',
-                                        border: deliverySettings.payment_type === 'NONE' ? '1px solid #e2e8f0' : '1px solid #fde68a',
+                                        backgroundColor: deliverySettings.payment_type === 'NONE' ? 'var(--az-surface-2)' : '#fef3c7',
+                                        color: deliverySettings.payment_type === 'NONE' ? 'var(--az-text-2)' : '#b45309',
+                                        border: deliverySettings.payment_type === 'NONE' ? '1px solid var(--az-border)' : '1px solid #fde68a',
                                         display: 'inline-flex',
                                         alignItems: 'center',
                                         gap: '5px',
@@ -1168,7 +1168,7 @@ const MapaEntregasPage = () => {
 
                             {/* ABAS ESTILO UBER (PILL SWITCHER AZUL & BRANCO) */}
                             <div style={{
-                                backgroundColor: '#f0f7ff',
+                                backgroundColor: 'var(--az-primary-soft)',
                                 padding: '3px',
                                 borderRadius: '12px',
                                 display: 'flex',
@@ -1185,7 +1185,7 @@ const MapaEntregasPage = () => {
                                         fontSize: '12px',
                                         fontWeight: 700,
                                         backgroundColor: activeTab === 'em_rota' ? '#0084fb' : 'transparent',
-                                        color: activeTab === 'em_rota' ? '#ffffff' : '#0284c7',
+                                        color: activeTab === 'em_rota' ? '#ffffff' : 'var(--az-primary)',
                                         boxShadow: activeTab === 'em_rota' ? '0 2px 8px rgba(0, 132, 251, 0.35)' : 'none',
                                         transition: 'all 0.15s ease',
                                         display: 'flex',
@@ -1196,8 +1196,8 @@ const MapaEntregasPage = () => {
                                 >
                                     <i className="bi bi-bicycle"></i> Em Rota
                                     <span style={{
-                                        backgroundColor: activeTab === 'em_rota' ? '#ffffff' : '#bae0fd',
-                                        color: activeTab === 'em_rota' ? '#0084fb' : '#0369a1',
+                                        backgroundColor: activeTab === 'em_rota' ? 'var(--az-surface)' : 'var(--az-primary-soft)',
+                                        color: activeTab === 'em_rota' ? 'var(--az-primary)' : '#0369a1',
                                         fontWeight: 800,
                                         borderRadius: '9999px',
                                         fontSize: '10px',
@@ -1215,7 +1215,7 @@ const MapaEntregasPage = () => {
                                         fontSize: '12px',
                                         fontWeight: 700,
                                         backgroundColor: activeTab === 'a_despachar' ? '#0084fb' : 'transparent',
-                                        color: activeTab === 'a_despachar' ? '#ffffff' : '#0284c7',
+                                        color: activeTab === 'a_despachar' ? '#ffffff' : 'var(--az-primary)',
                                         boxShadow: activeTab === 'a_despachar' ? '0 2px 8px rgba(0, 132, 251, 0.35)' : 'none',
                                         transition: 'all 0.15s ease',
                                         display: 'flex',
@@ -1226,8 +1226,8 @@ const MapaEntregasPage = () => {
                                 >
                                     <i className="bi bi-box-seam"></i> A Despachar
                                     <span style={{
-                                        backgroundColor: activeTab === 'a_despachar' ? '#ffffff' : '#bae0fd',
-                                        color: activeTab === 'a_despachar' ? '#0084fb' : '#0369a1',
+                                        backgroundColor: activeTab === 'a_despachar' ? 'var(--az-surface)' : 'var(--az-primary-soft)',
+                                        color: activeTab === 'a_despachar' ? 'var(--az-primary)' : '#0369a1',
                                         fontWeight: 800,
                                         borderRadius: '9999px',
                                         fontSize: '10px',
@@ -1239,7 +1239,7 @@ const MapaEntregasPage = () => {
                             {/* BUSCADOR MINIMALISTA */}
                             <div className="mt-2.5">
                                 <div style={{
-                                    backgroundColor: '#ffffff',
+                                    backgroundColor: 'var(--az-surface)',
                                     borderRadius: '12px',
                                     border: '1.5px solid #e0f0fe',
                                     display: 'flex',
@@ -1259,13 +1259,13 @@ const MapaEntregasPage = () => {
                                             outline: 'none',
                                             fontSize: '12px',
                                             width: '100%',
-                                            color: '#0f172a'
+                                            color: 'var(--az-text)'
                                         }}
                                     />
                                     {filtroTexto && (
                                         <button
                                             onClick={() => setFiltroTexto('')}
-                                            style={{ border: 'none', background: 'none', color: '#94a3b8', padding: 0 }}
+                                            style={{ border: 'none', background: 'none', color: 'var(--az-text-3)', padding: 0 }}
                                         >
                                             <i className="bi bi-x"></i>
                                         </button>
@@ -1286,13 +1286,13 @@ const MapaEntregasPage = () => {
                                     <div style={{
                                         width: '44px',
                                         height: '44px',
-                                        backgroundColor: '#f1f5f9',
+                                        backgroundColor: 'var(--az-surface-2)',
                                         borderRadius: '50%',
                                         display: 'flex',
                                         alignItems: 'center',
                                         justifyContent: 'center',
                                         margin: '0 auto 10px auto',
-                                        color: '#94a3b8'
+                                        color: 'var(--az-text-3)'
                                     }}>
                                         <i className={`bi ${activeTab === 'em_rota' ? 'bi-bicycle' : 'bi-check2'}`} style={{ fontSize: '20px' }}></i>
                                     </div>
@@ -1313,11 +1313,11 @@ const MapaEntregasPage = () => {
                                             key={p.id_pedido}
                                             onClick={() => handleFocusOrder(p)}
                                             style={{
-                                                backgroundColor: '#ffffff',
+                                                backgroundColor: 'var(--az-surface)',
                                                 borderRadius: '14px',
                                                 padding: '12px',
                                                 marginBottom: '8px',
-                                                border: isSelected ? '2px solid #0084fb' : '1px solid #f1f5f9',
+                                                border: isSelected ? '2px solid var(--az-primary)' : '1px solid var(--az-border)',
                                                 boxShadow: isSelected ? '0 8px 24px rgba(0, 132, 251, 0.16)' : '0 2px 6px rgba(0,0,0,0.02)',
                                                 cursor: 'pointer',
                                                 transition: 'all 0.15s ease'
@@ -1362,8 +1362,8 @@ const MapaEntregasPage = () => {
                                                         fontWeight: 700,
                                                         padding: '2px 8px',
                                                         borderRadius: '9999px',
-                                                        backgroundColor: '#f1f5f9',
-                                                        color: '#475569'
+                                                        backgroundColor: 'var(--az-surface-2)',
+                                                        color: 'var(--az-text-2)'
                                                     }}>
                                                         {p.status_entrega}
                                                     </span>
@@ -1411,11 +1411,11 @@ const MapaEntregasPage = () => {
                                                                 flex: 1,
                                                                 padding: '6px 0',
                                                                 borderRadius: '8px',
-                                                                backgroundColor: '#f0f7ff',
+                                                                backgroundColor: 'var(--az-primary-soft)',
                                                                 border: '1px solid #bae0fd',
                                                                 fontSize: '11px',
                                                                 fontWeight: 700,
-                                                                color: '#0084fb',
+                                                                color: 'var(--az-primary)',
                                                                 display: 'flex',
                                                                 alignItems: 'center',
                                                                 justifyContent: 'center',
@@ -1493,9 +1493,9 @@ const MapaEntregasPage = () => {
                         left: '50%',
                         transform: 'translateX(-50%)',
                         zIndex: 1000,
-                        backgroundColor: 'rgba(255, 255, 255, 0.98)',
+                        backgroundColor: 'var(--az-surface)',
                         backdropFilter: 'blur(16px)',
-                        color: '#0f172a',
+                        color: 'var(--az-text)',
                         padding: '10px 18px',
                         borderRadius: '18px',
                         boxShadow: '0 16px 36px rgba(0, 132, 251, 0.22)',
@@ -1522,7 +1522,7 @@ const MapaEntregasPage = () => {
                                 <i className="bi bi-cursor-fill" style={{ fontSize: '15px' }}></i>
                             </div>
                             <div>
-                                <div style={{ fontSize: '10px', color: '#0084fb', textTransform: 'uppercase', fontWeight: 800, letterSpacing: '0.4px' }}>
+                                <div style={{ fontSize: '10px', color: 'var(--az-primary)', textTransform: 'uppercase', fontWeight: 800, letterSpacing: '0.4px' }}>
                                     Trajeto #{selectedOrder.id_pedido}
                                 </div>
                                 <div className="fw-bold text-dark text-truncate" style={{ fontSize: '13px', maxWidth: '170px' }}>
@@ -1538,8 +1538,8 @@ const MapaEntregasPage = () => {
                                     width: '26px',
                                     height: '26px',
                                     borderRadius: '8px',
-                                    backgroundColor: '#e0f2fe',
-                                    color: '#0284c7',
+                                    backgroundColor: 'var(--az-primary-soft)',
+                                    color: 'var(--az-primary)',
                                     display: 'flex',
                                     alignItems: 'center',
                                     justifyContent: 'center',
@@ -1548,11 +1548,11 @@ const MapaEntregasPage = () => {
                                     <i className="bi bi-bicycle"></i>
                                 </div>
                                 <div>
-                                    <div style={{ fontSize: '9px', color: '#0284c7', fontWeight: 800, textTransform: 'uppercase' }}>
+                                    <div style={{ fontSize: '9px', color: 'var(--az-primary)', fontWeight: 800, textTransform: 'uppercase' }}>
                                         1. Buscar na Loja
                                     </div>
                                     <div className="d-flex align-items-baseline gap-1">
-                                        <span className="fw-bold" style={{ fontSize: '13px', color: '#0284c7' }}>
+                                        <span className="fw-bold" style={{ fontSize: '13px', color: 'var(--az-primary)' }}>
                                             {pickupStats.distanceKm} km
                                         </span>
                                         <span className="text-muted" style={{ fontSize: '10px' }}>
@@ -1570,8 +1570,8 @@ const MapaEntregasPage = () => {
                                     width: '26px',
                                     height: '26px',
                                     borderRadius: '8px',
-                                    backgroundColor: '#eff6ff',
-                                    color: '#0084fb',
+                                    backgroundColor: 'var(--az-primary-soft)',
+                                    color: 'var(--az-primary)',
                                     display: 'flex',
                                     alignItems: 'center',
                                     justifyContent: 'center',
@@ -1580,11 +1580,11 @@ const MapaEntregasPage = () => {
                                     <i className="bi bi-geo-alt-fill"></i>
                                 </div>
                                 <div>
-                                    <div style={{ fontSize: '9px', color: '#0084fb', fontWeight: 800, textTransform: 'uppercase' }}>
+                                    <div style={{ fontSize: '9px', color: 'var(--az-primary)', fontWeight: 800, textTransform: 'uppercase' }}>
                                         2. Levar ao Cliente
                                     </div>
                                     <div className="d-flex align-items-baseline gap-1">
-                                        <span className="fw-bold" style={{ fontSize: '13px', color: '#0084fb' }}>
+                                        <span className="fw-bold" style={{ fontSize: '13px', color: 'var(--az-primary)' }}>
                                             {routeStats.distanceKm} km
                                         </span>
                                         <span className="text-muted" style={{ fontSize: '10px' }}>
@@ -1600,15 +1600,15 @@ const MapaEntregasPage = () => {
                             <div className="d-flex align-items-center gap-3 border-start border-light ps-3">
                                 {pickupStats && (
                                     <div>
-                                        <div style={{ fontSize: '9px', color: '#64748b', fontWeight: 700 }}>CIRCUITO TOTAL</div>
-                                        <div className="fw-bold" style={{ fontSize: '13px', color: '#0f172a' }}>
+                                        <div style={{ fontSize: '9px', color: 'var(--az-text-2)', fontWeight: 700 }}>CIRCUITO TOTAL</div>
+                                        <div className="fw-bold" style={{ fontSize: '13px', color: 'var(--az-text)' }}>
                                             {(parseFloat(pickupStats.distanceKm) + parseFloat(routeStats.distanceKm)).toFixed(1)} km
                                         </div>
                                     </div>
                                 )}
                                 {calculateDriverPayout(routeStats.distanceKm) !== null && (
                                     <div>
-                                        <div style={{ fontSize: '9px', color: '#64748b', fontWeight: 700 }}>REPASSE</div>
+                                        <div style={{ fontSize: '9px', color: 'var(--az-text-2)', fontWeight: 700 }}>REPASSE</div>
                                         <div className="fw-bold" style={{ fontSize: '14px', color: '#10b981' }}>
                                             R$ {calculateDriverPayout(routeStats.distanceKm).toFixed(2)}
                                         </div>
@@ -1620,7 +1620,7 @@ const MapaEntregasPage = () => {
                         {loadingRoute && (
                             <div className="d-flex align-items-center gap-2 border-start border-light ps-3">
                                 <Spinner size="sm" animation="border" variant="primary" />
-                                <span style={{ fontSize: '11px', color: '#0084fb' }}>Calculando ruas...</span>
+                                <span style={{ fontSize: '11px', color: 'var(--az-primary)' }}>Calculando ruas...</span>
                             </div>
                         )}
 
@@ -1659,7 +1659,7 @@ const MapaEntregasPage = () => {
                     bottom: '18px',
                     right: '18px',
                     zIndex: 1000,
-                    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+                    backgroundColor: 'var(--az-surface)',
                     backdropFilter: 'blur(10px)',
                     padding: '6px 14px',
                     borderRadius: '9999px',
@@ -1669,7 +1669,7 @@ const MapaEntregasPage = () => {
                     alignItems: 'center',
                     gap: '12px',
                     fontSize: '11px',
-                    color: '#475569'
+                    color: 'var(--az-text-2)'
                 }}>
                     <div className="d-flex align-items-center gap-1.5">
                         <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#1e3a8a' }}></span>
@@ -1681,7 +1681,7 @@ const MapaEntregasPage = () => {
                     </div>
                     <div className="d-flex align-items-center gap-1.5">
                         <span style={{ width: '12px', height: '2px', borderTop: '2px dashed #0284c7' }}></span>
-                        <span className="fw-semibold text-info" style={{ color: '#0284c7' }}>Rota Buscar</span>
+                        <span className="fw-semibold text-info" style={{ color: 'var(--az-primary)' }}>Rota Buscar</span>
                     </div>
                     <div className="d-flex align-items-center gap-1.5">
                         <span style={{ width: '12px', height: '2.5px', backgroundColor: '#0084fb', borderRadius: '1px' }}></span>
@@ -1728,7 +1728,7 @@ const MapaEntregasPage = () => {
                             </p>
 
                             {/* Resumo do Pedido & Endereço de Entrega */}
-                            <div style={{ backgroundColor: '#f0f7ff', padding: '12px', borderRadius: '12px', border: '1px solid #bae0fd' }} className="mb-3">
+                            <div style={{ backgroundColor: 'var(--az-primary-soft)', padding: '12px', borderRadius: '12px', border: '1px solid #bae0fd' }} className="mb-3">
                                 <div className="d-flex justify-content-between mb-1" style={{ fontSize: '12px' }}>
                                     <span className="text-muted">Cliente:</span>
                                     <span className="fw-bold text-dark">{selectedOrder?.cliente?.nome || 'Cliente'}</span>
@@ -1743,8 +1743,8 @@ const MapaEntregasPage = () => {
                                         style={{
                                             fontSize: '11px',
                                             borderRadius: '6px',
-                                            backgroundColor: editingAddress ? '#fee2e2' : '#ffffff',
-                                            color: editingAddress ? '#dc2626' : '#0084fb',
+                                            backgroundColor: editingAddress ? '#fee2e2' : 'var(--az-surface)',
+                                            color: editingAddress ? '#dc2626' : 'var(--az-primary)',
                                             border: editingAddress ? '1px solid #fecaca' : '1px solid #bae0fd'
                                         }}
                                     >
@@ -1934,8 +1934,8 @@ const MapaEntregasPage = () => {
                                         Quem vai realizar a entrega?
                                     </Form.Label>
                                     <span className="badge rounded-pill" style={{
-                                        backgroundColor: deliverySettings.distribution_mode === 'MANUAL' ? '#e0f2fe' : '#f1f5f9',
-                                        color: deliverySettings.distribution_mode === 'MANUAL' ? '#0284c7' : '#64748b',
+                                        backgroundColor: deliverySettings.distribution_mode === 'MANUAL' ? 'var(--az-primary-soft)' : 'var(--az-surface-2)',
+                                        color: deliverySettings.distribution_mode === 'MANUAL' ? 'var(--az-primary)' : 'var(--az-text-2)',
                                         fontSize: '10px',
                                         fontWeight: '700'
                                     }}>
@@ -1948,7 +1948,7 @@ const MapaEntregasPage = () => {
                                     onChange={(e) => setSelectedEntregadorId(e.target.value)}
                                     className="form-select shadow-none"
                                     style={{
-                                        borderColor: '#0084fb',
+                                        borderColor: 'var(--az-primary)',
                                         fontSize: '13px',
                                         borderRadius: '10px',
                                         padding: '9px 12px'
@@ -1973,8 +1973,8 @@ const MapaEntregasPage = () => {
 
                                 {selectedEntregadorId ? (
                                     <div style={{
-                                        backgroundColor: '#eff6ff',
-                                        border: '1px solid #bfdbfe',
+                                        backgroundColor: 'var(--az-primary-soft)',
+                                        border: '1px solid var(--az-border)',
                                         borderRadius: '10px',
                                         padding: '9px 12px',
                                         marginTop: '8px'
@@ -1986,14 +1986,14 @@ const MapaEntregasPage = () => {
                                     </div>
                                 ) : (
                                     <div style={{
-                                        backgroundColor: '#f8fafc',
-                                        border: '1px solid #e2e8f0',
+                                        backgroundColor: 'var(--az-surface-2)',
+                                        border: '1px solid var(--az-border)',
                                         borderRadius: '10px',
                                         padding: '9px 12px',
                                         marginTop: '8px'
                                     }} className="d-flex align-items-center gap-2">
                                         <i className="bi bi-link-45deg text-secondary fs-5"></i>
-                                        <div style={{ fontSize: '11.5px', color: '#475569', lineHeight: '1.3' }}>
+                                        <div style={{ fontSize: '11.5px', color: 'var(--az-text-2)', lineHeight: '1.3' }}>
                                             Despacho avulso: você poderá <strong>copiar o link de GPS web</strong> ou enviar pelo WhatsApp.
                                         </div>
                                     </div>
@@ -2091,7 +2091,7 @@ const MapaEntregasPage = () => {
                                     />
                                     <Button
                                         variant="primary"
-                                        style={{ backgroundColor: '#0084fb', borderColor: '#0084fb' }}
+                                        style={{ backgroundColor: '#0084fb', borderColor: 'var(--az-primary)' }}
                                         onClick={() => handleCopyLink(dispatchedData.driverToken)}
                                     >
                                         <i className="bi bi-clipboard me-1"></i> Copiar
@@ -2192,8 +2192,8 @@ const MapaEntregasPage = () => {
                                         cursor: 'pointer',
                                         borderRadius: '14px',
                                         padding: '14px',
-                                        border: deliverySettings.distribution_mode === 'MANUAL' ? '2px solid #0084fb' : '1px solid #e2e8f0',
-                                        backgroundColor: deliverySettings.distribution_mode === 'MANUAL' ? '#f0f7ff' : '#ffffff',
+                                        border: deliverySettings.distribution_mode === 'MANUAL' ? '2px solid var(--az-primary)' : '1px solid var(--az-border)',
+                                        backgroundColor: deliverySettings.distribution_mode === 'MANUAL' ? 'var(--az-primary-soft)' : 'var(--az-surface)',
                                         transition: 'all 0.2s ease',
                                         height: '100%'
                                     }}
@@ -2204,8 +2204,8 @@ const MapaEntregasPage = () => {
                                                 width: '32px',
                                                 height: '32px',
                                                 borderRadius: '8px',
-                                                backgroundColor: deliverySettings.distribution_mode === 'MANUAL' ? '#0084fb' : '#f1f5f9',
-                                                color: deliverySettings.distribution_mode === 'MANUAL' ? '#ffffff' : '#64748b',
+                                                backgroundColor: deliverySettings.distribution_mode === 'MANUAL' ? '#0084fb' : 'var(--az-surface-2)',
+                                                color: deliverySettings.distribution_mode === 'MANUAL' ? '#ffffff' : 'var(--az-text-2)',
                                                 display: 'flex',
                                                 alignItems: 'center',
                                                 justifyContent: 'center'
@@ -2235,8 +2235,8 @@ const MapaEntregasPage = () => {
                                         cursor: 'pointer',
                                         borderRadius: '14px',
                                         padding: '14px',
-                                        border: deliverySettings.distribution_mode === 'QUEUE' ? '2px solid #0084fb' : '1px solid #e2e8f0',
-                                        backgroundColor: deliverySettings.distribution_mode === 'QUEUE' ? '#f0f7ff' : '#ffffff',
+                                        border: deliverySettings.distribution_mode === 'QUEUE' ? '2px solid var(--az-primary)' : '1px solid var(--az-border)',
+                                        backgroundColor: deliverySettings.distribution_mode === 'QUEUE' ? 'var(--az-primary-soft)' : 'var(--az-surface)',
                                         transition: 'all 0.2s ease',
                                         height: '100%'
                                     }}
@@ -2247,8 +2247,8 @@ const MapaEntregasPage = () => {
                                                 width: '32px',
                                                 height: '32px',
                                                 borderRadius: '8px',
-                                                backgroundColor: deliverySettings.distribution_mode === 'QUEUE' ? '#0084fb' : '#f1f5f9',
-                                                color: deliverySettings.distribution_mode === 'QUEUE' ? '#ffffff' : '#64748b',
+                                                backgroundColor: deliverySettings.distribution_mode === 'QUEUE' ? '#0084fb' : 'var(--az-surface-2)',
+                                                color: deliverySettings.distribution_mode === 'QUEUE' ? '#ffffff' : 'var(--az-text-2)',
                                                 display: 'flex',
                                                 alignItems: 'center',
                                                 justifyContent: 'center'
@@ -2287,8 +2287,8 @@ const MapaEntregasPage = () => {
                                         cursor: 'pointer',
                                         borderRadius: '12px',
                                         padding: '12px',
-                                        border: deliverySettings.payment_type === 'NONE' ? '2px solid #0084fb' : '1px solid #e2e8f0',
-                                        backgroundColor: deliverySettings.payment_type === 'NONE' ? '#f0f7ff' : '#ffffff',
+                                        border: deliverySettings.payment_type === 'NONE' ? '2px solid var(--az-primary)' : '1px solid var(--az-border)',
+                                        backgroundColor: deliverySettings.payment_type === 'NONE' ? 'var(--az-primary-soft)' : 'var(--az-surface)',
                                         height: '100%',
                                         display: 'flex',
                                         flexDirection: 'column'
@@ -2317,8 +2317,8 @@ const MapaEntregasPage = () => {
                                         cursor: 'pointer',
                                         borderRadius: '12px',
                                         padding: '12px',
-                                        border: deliverySettings.payment_type === 'FIXED' ? '2px solid #0084fb' : '1px solid #e2e8f0',
-                                        backgroundColor: deliverySettings.payment_type === 'FIXED' ? '#f0f7ff' : '#ffffff',
+                                        border: deliverySettings.payment_type === 'FIXED' ? '2px solid var(--az-primary)' : '1px solid var(--az-border)',
+                                        backgroundColor: deliverySettings.payment_type === 'FIXED' ? 'var(--az-primary-soft)' : 'var(--az-surface)',
                                         height: '100%',
                                         display: 'flex',
                                         flexDirection: 'column'
@@ -2347,8 +2347,8 @@ const MapaEntregasPage = () => {
                                         cursor: 'pointer',
                                         borderRadius: '12px',
                                         padding: '12px',
-                                        border: deliverySettings.payment_type === 'DISTANCE' ? '2px solid #0084fb' : '1px solid #e2e8f0',
-                                        backgroundColor: deliverySettings.payment_type === 'DISTANCE' ? '#f0f7ff' : '#ffffff',
+                                        border: deliverySettings.payment_type === 'DISTANCE' ? '2px solid var(--az-primary)' : '1px solid var(--az-border)',
+                                        backgroundColor: deliverySettings.payment_type === 'DISTANCE' ? 'var(--az-primary-soft)' : 'var(--az-surface)',
                                         height: '100%',
                                         display: 'flex',
                                         flexDirection: 'column'
@@ -2377,8 +2377,8 @@ const MapaEntregasPage = () => {
                                         cursor: 'pointer',
                                         borderRadius: '12px',
                                         padding: '12px',
-                                        border: deliverySettings.payment_type === 'HYBRID' ? '2px solid #0084fb' : '1px solid #e2e8f0',
-                                        backgroundColor: deliverySettings.payment_type === 'HYBRID' ? '#f0f7ff' : '#ffffff',
+                                        border: deliverySettings.payment_type === 'HYBRID' ? '2px solid var(--az-primary)' : '1px solid var(--az-border)',
+                                        backgroundColor: deliverySettings.payment_type === 'HYBRID' ? 'var(--az-primary-soft)' : 'var(--az-surface)',
                                         height: '100%',
                                         display: 'flex',
                                         flexDirection: 'column'
@@ -2401,7 +2401,7 @@ const MapaEntregasPage = () => {
                         </div>
 
                         {/* INPUTS DE VALORES DEPENDENDO DO TIPO ESCOLHIDO */}
-                        <div style={{ backgroundColor: '#f8fafc', borderRadius: '14px', padding: '16px', border: '1px solid #e2e8f0' }}>
+                        <div style={{ backgroundColor: 'var(--az-surface-2)', borderRadius: '14px', padding: '16px', border: '1px solid var(--az-border)' }}>
                             <div className="row g-3">
                                 {deliverySettings.payment_type === 'FIXED' && (
                                     <div className="col-12 col-md-6">
@@ -2507,7 +2507,7 @@ const MapaEntregasPage = () => {
                                 {/* PREVIEW DA SIMULAÇÃO */}
                                 {deliverySettings.payment_type !== 'NONE' && (
                                     <div className="col-12 col-md-6 mt-3 pt-2 border-top">
-                                        <div style={{ backgroundColor: '#ffffff', borderRadius: '10px', padding: '10px', border: '1px solid #e0f0fe', boxShadow: '0 2px 8px rgba(0, 132, 251, 0.05)' }}>
+                                        <div style={{ backgroundColor: 'var(--az-surface)', borderRadius: '10px', padding: '10px', border: '1px solid #e0f0fe', boxShadow: '0 2px 8px rgba(0, 132, 251, 0.05)' }}>
                                             <span className="small text-muted d-block" style={{ fontSize: '10px', fontWeight: 700 }}>SIMULAÇÃO DE CORRIDA (5.0 KM):</span>
                                             <span className="fs-5 fw-bold text-primary">
                                                 R$ {getSimulationAmount(5.0).toFixed(2)}

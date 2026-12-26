@@ -793,8 +793,8 @@ export default function PaymentModal({
                                         }`}
                                         style={{
                                             fontSize: '12.5px',
-                                            backgroundColor: modoEmissao === 'NFE' ? '#2563eb' : '#f8fafc',
-                                            borderColor: modoEmissao === 'NFE' ? '#2563eb' : '#e2e8f0',
+                                            backgroundColor: modoEmissao === 'NFE' ? 'var(--az-primary)' : '#f8fafc',
+                                            borderColor: modoEmissao === 'NFE' ? 'var(--az-primary)' : '#e2e8f0',
                                             color: modoEmissao === 'NFE' ? '#ffffff' : '#0f172a'
                                         }}
                                     >
@@ -958,8 +958,8 @@ export default function PaymentModal({
                                                 onClick={() => handleSelecionarForma(forma)}
                                                 className="btn w-100 py-3 rounded-4 d-flex flex-column align-items-center gap-1 shadow-sm border transition-all text-center position-relative"
                                                 style={{
-                                                    backgroundColor: active ? '#2563eb' : '#f8fafc',
-                                                    borderColor: active ? '#2563eb' : '#e2e8f0',
+                                                    backgroundColor: active ? 'var(--az-primary)' : '#f8fafc',
+                                                    borderColor: active ? 'var(--az-primary)' : '#e2e8f0',
                                                     color: active ? '#ffffff' : '#0f172a'
                                                 }}
                                             >

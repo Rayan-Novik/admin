@@ -93,8 +93,8 @@ const ProductRecipe = ({ allProducts, composition, setComposition, onUpdateCalcu
     };
 
     const flatSelectStyle = {
-        height: '50px', border: '1px solid rgba(100, 116, 139, 0.2)', borderRadius: '14px',
-        backgroundColor: 'var(--bg-sidebar, #F4F6FA)', color: 'var(--text-secondary, #64748B)',
+        height: '44px', border: '1px solid var(--az-input-border)', borderRadius: 'var(--az-radius)',
+        backgroundColor: 'var(--az-surface)', color: 'var(--az-text)',
         fontSize: '14px', boxShadow: 'none'
     };
 

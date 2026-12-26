@@ -11,6 +11,9 @@ import AppRoutes from './routes';
 
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap-icons/font/bootstrap-icons.css';
+// 🎨 Tema global estilo Mercado Pago (precisa vir DEPOIS do Bootstrap)
+import './styles/theme-mp.css';
+import { loadAdminTheme } from './theme/adminTheme';
 
 // Remove sufixo /api para o Socket.IO conectar no namespace raiz "/" (evita Invalid namespace)
 const SOCKET_URL = (process.env.REACT_APP_API_URL || 'http://localhost:5000').replace(/\/api\/?$/i, '');
@@ -48,6 +51,11 @@ function App() {
         const savedNotifs = localStorage.getItem('notifications');
         return savedNotifs ? JSON.parse(savedNotifs) : [];
     });
+
+    // 🎨 Aplica as cores da loja (Customizer) no painel
+    useEffect(() => {
+        loadAdminTheme();
+    }, [adminInfo]);
 
     useEffect(() => {
         const storedAdminInfo = localStorage.getItem('adminInfo');

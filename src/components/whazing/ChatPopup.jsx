@@ -27,11 +27,11 @@ const ChatPopup = ({ show, onHide, card }) => {
 
     const theme = {
         primary: '#038bfe',
-        bgSidebar: '#F4F6FA',
+        bgSidebar: 'var(--az-surface-2)',
         bgWhite: '#ffffff',
-        textMain: '#0F172A',
-        textMuted: '#64748B',
-        borderColor: 'rgba(100, 116, 139, 0.15)'
+        textMain: 'var(--az-text)',
+        textMuted: 'var(--az-text-2)',
+        borderColor: 'var(--az-border)'
     };
 
     // --- DETECÇÃO DE TELA MOBILE ---

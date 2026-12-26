@@ -75,7 +75,7 @@ const TaxManagerModal = ({ show, onHide }) => {
                     <div className="text-center py-5"><Spinner animation="border" variant="primary" /></div>
                 ) : (
                     <>
-                        <h6 className="fw-bold text-uppercase mb-3 ls-1" style={{ fontSize: '11px', color: '#64748b' }}>Pagamento Presencial (Maquininha)</h6>
+                        <h6 className="fw-bold text-uppercase mb-3 ls-1" style={{ fontSize: '11px', color: 'var(--az-text-2)' }}>Pagamento Presencial (Maquininha)</h6>
                         {['MAQUININHA_CREDITO', 'MAQUININHA_DEBITO', 'MAQUININHA_PIX'].map(gw => (
                             <Row key={gw} className="align-items-center mb-3">
                                 <Col sm={4} className="fw-medium text-dark">{gw.replace('MAQUININHA_', 'Cartão de ').replace('PIX', 'PIX na Máquina')}</Col>
@@ -96,7 +96,7 @@ const TaxManagerModal = ({ show, onHide }) => {
 
                         <hr className="my-4 opacity-25" />
 
-                        <h6 className="fw-bold text-uppercase mb-3 ls-1" style={{ fontSize: '11px', color: '#64748b' }}>Gateways Online</h6>
+                        <h6 className="fw-bold text-uppercase mb-3 ls-1" style={{ fontSize: '11px', color: 'var(--az-text-2)' }}>Gateways Online</h6>
                         {['MERCADOPAGO', 'STRIPE', 'ASAAS', 'ABACATEPAY'].map(gw => (
                             <Row key={gw} className="align-items-center mb-3">
                                 <Col sm={4} className="fw-medium text-dark">{gw}</Col>

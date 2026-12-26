@@ -178,8 +178,8 @@ const MarketingPage = () => {
                 .no-scrollbar::-webkit-scrollbar { display: none; }
                 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
                 .nav-pills .nav-link { color: #6c757d; font-weight: 600; transition: all 0.3s ease; border: 1px solid transparent; font-size: 0.85rem; }
-                .nav-pills .nav-link.active { background-color: #0d6efd; color: white !important; box-shadow: 0 4px 10px rgba(13, 110, 253, 0.2); }
-                .nav-pills .nav-link:hover:not(.active) { background-color: #e9ecef; color: #0d6efd; }
+                .nav-pills .nav-link.active { background-color: var(--az-primary); color: var(--az-on-primary) !important; box-shadow: none; }
+                .nav-pills .nav-link:hover:not(.active) { background-color: #e9ecef; color: var(--az-primary); }
             `}</style>
         </Container>
     );

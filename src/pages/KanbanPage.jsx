@@ -495,7 +495,7 @@ const KanbanPage = () => {
     const getInitials = (name) => name ? name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() : 'RC';
 
     return (
-        <Container fluid className="p-4 d-flex flex-column h-100" style={{ backgroundColor: '#f4f5f7' }}>
+        <Container fluid className="p-4 d-flex flex-column h-100" style={{ backgroundColor: 'var(--az-bg)' }}>
             
             <ChatPopup 
                 show={showChatModal} 
@@ -635,7 +635,7 @@ const KanbanPage = () => {
 
             {/* MODAL DE EDIÇÃO */}
             <Modal show={showEditModal} onHide={() => setShowEditModal(false)} centered size="lg" backdrop="static">
-                <Modal.Header closeButton closeVariant="white" style={{ backgroundColor: '#0052cc', color: 'white', borderBottom: 'none' }}>
+                <Modal.Header closeButton className="az-modal-head-bs">
                     <Modal.Title className="fw-bold fs-5">
                         {editingCard?.title || 'Detalhes do Card'}
                         <div className="fw-normal" style={{ fontSize: '0.75rem', marginTop: '4px', opacity: 0.8 }}><i className="bi bi-kanban me-1"></i> em <Badge bg="light" text="dark" className="ms-1">{columns.find(c => c.id === Number(editingCard?.columnId))?.name || 'Etapa'}</Badge></div>

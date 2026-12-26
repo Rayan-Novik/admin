@@ -45,8 +45,8 @@ const ProductComplements = ({ allProducts, groups, setGroups }) => {
     };
 
     const flatSelectStyle = {
-        height: '42px', border: '1px solid rgba(100, 116, 139, 0.2)', borderRadius: '10px',
-        backgroundColor: 'var(--bg-sidebar, #F4F6FA)', color: 'var(--text-secondary, #64748B)',
+        height: '42px', border: '1px solid var(--az-input-border)', borderRadius: 'var(--az-radius)',
+        backgroundColor: 'var(--az-surface)', color: 'var(--az-text)',
         fontSize: '14px', boxShadow: 'none'
     };
 
@@ -61,9 +61,9 @@ const ProductComplements = ({ allProducts, groups, setGroups }) => {
                         Crie grupos de escolhas para o cliente montar o pedido (Ex: Escolha o Pão, Adicionais, Retirar Ingredientes).
                     </p>
                 </div>
-                <GreenSquareButton onClick={handleAddGroup} className="flex-shrink-0">
-                    <i className="bi bi-plus-lg fs-6"></i> Novo Grupo
-                </GreenSquareButton>
+                <button type="button" onClick={handleAddGroup} className="btn btn-outline-primary flex-shrink-0 d-inline-flex align-items-center gap-2" style={{ minHeight: 40 }}>
+                    <i className="bi bi-plus-lg"></i> Novo grupo
+                </button>
             </div>
 
             {groups.length === 0 ? (
@@ -147,13 +147,13 @@ const ProductComplements = ({ allProducts, groups, setGroups }) => {
                                                     <div className="d-flex flex-column">
                                                         <span className="text-muted" style={{fontSize: '9px', fontWeight: 'bold'}}>PREÇO ADICIONAL</span>
                                                         <InputGroup style={{ height: '42px' }}>
-                                                            <InputGroup.Text className="bg-white text-muted border-end-0 px-2" style={{ borderRadius: '10px 0 0 10px', borderColor: 'rgba(100, 116, 139, 0.2)' }}>R$</InputGroup.Text>
+                                                            <InputGroup.Text className="bg-white text-muted border-end-0 px-2" style={{ borderRadius: '10px 0 0 10px', borderColor: 'var(--az-border)' }}>R$</InputGroup.Text>
                                                             <Form.Control 
                                                                 type="number" min="0" step="0.01" placeholder="0.00"
                                                                 value={option.preco_adicional} 
                                                                 onChange={(e) => handleOptionChange(gIndex, oIndex, 'preco_adicional', e.target.value)}
                                                                 className="border-start-0 px-1"
-                                                                style={{ borderRadius: '0 10px 10px 0', borderColor: 'rgba(100, 116, 139, 0.2)' }}
+                                                                style={{ borderRadius: '0 10px 10px 0', borderColor: 'var(--az-border)' }}
                                                             />
                                                         </InputGroup>
                                                     </div>

@@ -19,6 +19,7 @@ import StockAuditModal from './sections/StockAuditModal';
 import CategoryBrowser from './CategoryBrowser';
 import CategoryManagerModal from '../common/CategoryManagerModal';
 import BrandManagerModal from '../common/BrandManagerModal';
+import ProductFormShell from './ProductFormShell';
 
 const ProductEditForm = () => {
     const { id: productId } = useParams();
@@ -354,7 +355,7 @@ const ProductEditForm = () => {
                         <ProductMedia formData={formData} setFormData={setFormData} subImages={subImages} setSubImages={setSubImages} podeEditar={podeEditar} />
 
                         <div className=" mb-4 mt-4">
-                            <h6 className="text-uppercase fw-bold mb-4 ls-1" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>1. Detalhes Essenciais</h6>
+                            <h6 className="text-uppercase fw-bold mb-4 ls-1" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}><i className="bi bi-card-text me-2"></i>Detalhes essenciais</h6>
                             <UiField label="Nome do Produto" name="nome" value={formData.nome} onChange={handleChange} placeholder="Ex: Smartphone XYZ..." disabled={!podeEditar} />
                             <UiField label="Descrição Completa" type="textarea" rows={5} name="descricao" value={formData.descricao} onChange={handleChange} placeholder="Descreva as características e benefícios..." hint="Uma boa descrição melhora o SEO e as vendas." disabled={!podeEditar} />
                         </div>
@@ -443,85 +444,36 @@ const ProductEditForm = () => {
 
     return (
         <Fragment>
-            <div style={{ backgroundColor: 'var(--bg-main, #f8fafc)', minHeight: '100vh', transition: 'background-color 0.2s ease', paddingBottom: '2rem' }}>
-                <div className="container-fluid pt-4 px-md-4">
-
-                    {!podeEditar && (
-                        <Alert variant="warning" className="mb-4 rounded-3 border-0 shadow-sm d-flex align-items-center">
-                            <i className="bi bi-info-circle-fill me-3 fs-4"></i>
-                            <div>
-                                <h6 className="fw-bold mb-1">Modo de Leitura</h6>
-                                <p className="mb-0 small">Você tem permissão apenas para visualizar os dados deste produto. Suas alterações não poderão ser salvas.</p>
-                            </div>
-                        </Alert>
-                    )}
-
-                    <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-5 mt-3 gap-3">
+            <ProductFormShell
+                title={podeEditar ? 'Editar produto' : 'Visualizar produto'}
+                idLabel={`ID #${productId}`}
+                subtitle={formData.nome || null}
+                creationMode={creationMode}
+                onModeChange={(mode) => { if (podeEditar) setFormData(p => ({ ...p, tipo_produto: mode === 'crafting' ? 'MISTO' : 'FINAL' })); }}
+                modeDisabled={!podeEditar}
+                cancelLabel={podeEditar ? 'Cancelar' : 'Voltar para a lista'}
+                topAlert={!podeEditar && (
+                    <Alert variant="warning" className="mb-4 d-flex align-items-center gap-3">
+                        <i className="bi bi-eye fs-5"></i>
                         <div>
-                            <div className="d-flex align-items-center gap-2 mb-1">
-                                <h4 className="fw-bold m-0" style={{ color: 'var(--text-primary)' }}>{podeEditar ? 'Editar Produto' : 'Visualizar Produto'}</h4>
-                                <Badge bg="secondary" className="bg-opacity-10 text-secondary border fw-normal" style={{ borderColor: 'var(--border-color)' }}>ID #{productId}</Badge>
-                            </div>
-                            <div className="d-flex align-items-center mt-2">
-                                <ButtonGroup size="sm" className="rounded-pill p-1 border shadow-sm" style={{ backgroundColor: 'var(--bg-sidebar)', borderColor: 'var(--border-color)' }}>
-                                    <Button variant={creationMode === 'manual' ? 'primary' : 'link'} className={`rounded-pill px-3 fw-medium border-0 ${creationMode === 'manual' ? 'text-white' : 'text-muted text-decoration-none'}`} style={{ fontSize: '11px' }} onClick={() => { podeEditar && setFormData(p => ({ ...p, tipo_produto: 'FINAL' })); }}>
-                                        Manual
-                                    </Button>
-                                    <Button variant={creationMode === 'crafting' ? 'primary' : 'link'} className={`rounded-pill px-3 fw-medium border-0 ${creationMode === 'crafting' ? 'text-white' : 'text-muted text-decoration-none'}`} style={{ fontSize: '11px' }} onClick={() => { podeEditar && setFormData(p => ({ ...p, tipo_produto: 'MISTO' })); }}>
-                                        Ficha Técnica
-                                    </Button>
-                                </ButtonGroup>
-                            </div>
+                            <strong>Modo de leitura.</strong> Você pode ver os dados deste produto, mas não pode salvar alterações.
                         </div>
-
-                        <div className="d-flex gap-2">
-                            <Button variant="light" size="sm" className="border fw-medium px-3 rounded-3" as={Link} to="/products" style={{ backgroundColor: 'var(--bg-sidebar)', color: 'var(--text-primary)', borderColor: 'var(--border-color)' }}>
-                                {podeEditar ? 'Cancelar' : 'Voltar para Lista'}
-                            </Button>
-                        </div>
-                    </div>
-
-                    {error && <Alert variant="danger" className="mb-4 shadow-sm rounded-3 border-0">{error}</Alert>}
-
-                    <Row className="justify-content-center">
-                        <Col lg={9}>
-                            <div className="p-4 p-md-5 mb-5 rounded-4 shadow-sm" style={{ backgroundColor: 'var(--bg-sidebar)', border: '1px solid var(--border-color)' }}>
-
-                                <div className="stepper-wrapper mb-5 px-3">
-                                    {steps.map((step, index) => (
-                                        <div key={step.id} className={`step-item ${index <= currentStep ? 'active' : ''}`}>
-                                            <div className="step-counter">{index + 1}</div>
-                                            <div className="step-name">{step.label}</div>
-                                        </div>
-                                    ))}
-                                </div>
-
-                                <div className="form-content-wrapper">
-                                    {renderStepContent()}
-                                </div>
-
-                                <div className="d-flex justify-content-between mt-5 pt-4" style={{ borderTop: '1px solid var(--border-color)' }}>
-                                    <Button variant="light" className="border fw-medium px-4 rounded-pill" onClick={prevStep} disabled={currentStep === 0}>
-                                        <i className="bi bi-arrow-left me-2"></i> Voltar
-                                    </Button>
-
-                                    {currentStep < steps.length - 1 ? (
-                                        <Button variant="primary" className="fw-medium px-4 text-white rounded-pill" onClick={nextStep}>
-                                            Próximo <i className="bi bi-arrow-right ms-2"></i>
-                                        </Button>
-                                    ) : (
-                                        podeEditar && (
-                                            <Button variant="dark" onClick={submitHandler} disabled={loadingUpdate} className="px-4 fw-medium border-0 shadow-sm rounded-pill" style={{ backgroundColor: 'var(--text-primary)', color: 'var(--bg-sidebar)' }}>
-                                                {loadingUpdate ? <Spinner size="sm" animation="border" /> : <><i className="bi bi-check2 me-1"></i> Finalizar Edição</>}
-                                            </Button>
-                                        )
-                                    )}
-                                </div>
-                            </div>
-                        </Col>
-                    </Row>
-                </div>
-            </div>
+                    </Alert>
+                )}
+                error={error}
+                steps={steps}
+                currentStep={currentStep}
+                onStepClick={setCurrentStep}
+                onPrev={prevStep}
+                onNext={nextStep}
+                onSubmit={submitHandler}
+                submitLabel="Salvar alterações"
+                submitting={loadingUpdate}
+                canSubmit={podeEditar}
+                headerSubmit
+            >
+                {renderStepContent()}
+            </ProductFormShell>
 
             <StockAuditModal show={showStockModal} onHide={() => setShowStockModal(false)} onSubmit={submitHandler} estoqueOriginal={estoqueOriginal} novoEstoque={formData.estoque} motivo={auditData.motivo} setMotivo={(v) => setAuditData(prev => ({ ...prev, motivo: v }))} origem={auditData.origem} setOrigem={(v) => setAuditData(prev => ({ ...prev, origem: v }))} loading={loadingUpdate} />
             <CategoryBrowser show={modals.browser} onHide={() => setModals(prev => ({ ...prev, browser: false }))} onCategorySelect={handleCategorySelectedFromBrowser} />
@@ -529,28 +481,20 @@ const ProductEditForm = () => {
             <BrandManagerModal show={modals.brand} handleClose={() => setModals(prev => ({ ...prev, brand: false }))} initialBrands={marcas} onUpdate={refreshBrands} />
 
             <style>{`
-                .clean-card { background: var(--bg-sidebar, #ffffff); border: 1px solid var(--border-color, #e2e8f0); border-radius: 12px; box-shadow: none; overflow: hidden; }
+                .clean-card { background: var(--az-surface); border: 1px solid var(--az-border); border-radius: var(--az-radius); box-shadow: none; overflow: hidden; }
                 
-                .stepper-wrapper { display: flex; justify-content: space-between; position: relative; }
-                .stepper-wrapper::before { content: ''; position: absolute; top: 15px; left: 10%; width: 80%; height: 2px; background: var(--border-color, #e2e8f0); z-index: 0; }
-                .step-item { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; flex: 1; opacity: 0.5; transition: opacity 0.3s ease; }
-                .step-item.active { opacity: 1; }
-                .step-counter { width: 32px; height: 32px; border-radius: 50%; background: var(--bg-sidebar, #fff); border: 2px solid var(--border-color, #e2e8f0); display: flex; align-items: center; justify-content: center; font-weight: bold; color: var(--text-secondary); margin-bottom: 8px; transition: all 0.3s; }
-                .step-item.active .step-counter { background: var(--text-primary, #0f172a); border-color: var(--text-primary, #0f172a); color: var(--bg-sidebar, #fff); }
-                .step-name { font-size: 12px; font-weight: 600; color: var(--text-secondary); text-align: center; }
-                .step-item.active .step-name { color: var(--text-primary, #0f172a); }
 
                 .fade-in { animation: fadeIn 0.3s ease-in-out; }
                 @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
                 .cursor-pointer { cursor: pointer; }
 
-                .form-dark-input { background-color: var(--bg-main) !important; border-color: var(--border-color) !important; color: var(--text-primary) !important; }
-                .form-dark-input:focus { border-color: var(--text-active) !important; box-shadow: none !important; }
-                .form-dark-input:disabled, .form-dark-input[readonly] { opacity: 0.6; background-color: var(--bg-sidebar) !important; cursor: not-allowed; }
+                .form-dark-input { background-color: transparent !important; color: var(--text-primary) !important; }
+                .form-dark-input:focus { box-shadow: none !important; }
+                .form-dark-input:disabled, .form-dark-input[readonly] { opacity: 0.6; background-color: var(--az-hover) !important; cursor: not-allowed; }
                 .form-dark-input::placeholder { color: var(--text-secondary); opacity: 0.6; }
                 body.dark-mode select.form-dark-input { background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e"); }
                 body.dark-mode .modal-dark-fix { background-color: var(--bg-sidebar); border-color: var(--border-color); }
-                body.dark-mode .modal-dark-header { background-color: #0f172a; color: white; border-bottom: none; }
+                body.dark-mode .modal-dark-header { background-color: var(--az-surface); color: white; border-bottom: none; }
                 body.dark-mode .btn-close-white { filter: invert(1); }
                 .ls-1 { letter-spacing: 0.5px; }
             `}</style>

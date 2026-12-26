@@ -1,19 +1,19 @@
 import React from 'react';
 import { Button, Spinner } from 'react-bootstrap';
 
-// variant pode ser 'primary' ou 'secondary'
-const UiButton = ({ children, variant = 'primary', loading = false, icon, ...props }) => {
+// variant: 'primary' (cheio, cor principal) ou 'secondary' (fundo claro estilo Mercado Pago)
+const UiButton = ({ children, variant = 'primary', loading = false, icon, className = '', ...props }) => {
     const isPrimary = variant === 'primary';
-    
-    // Define as classes com base na variante escolhida
-    const btnClass = isPrimary 
-        ? "d-flex align-items-center gap-2 px-4 fw-medium shadow-sm rounded-3" 
-        : "d-flex align-items-center gap-2 px-3 fw-medium border-secondary border-opacity-25 rounded-3";
-
-    const bsVariant = isPrimary ? "primary" : "outline-secondary";
+    const bsVariant = isPrimary ? 'primary' : 'outline-primary';
 
     return (
-        <Button variant={bsVariant} className={btnClass} disabled={loading || props.disabled} {...props}>
+        <Button
+            variant={bsVariant}
+            className={`d-flex align-items-center justify-content-center gap-2 px-3 ${className}`}
+            style={{ minHeight: 40 }}
+            disabled={loading || props.disabled}
+            {...props}
+        >
             {loading ? (
                 <Spinner size="sm" animation="border" />
             ) : (

@@ -205,7 +205,7 @@ const ProductListPage = () => {
                         <AnimatePresence mode='wait'>
                             {loading ? (
                                 <div className="d-flex justify-content-center align-items-center py-5" style={{ minHeight: '300px' }}>
-                                    <Spinner animation="border" style={{ color: '#0A84FF' }} />
+                                    <Spinner animation="border" style={{ color: 'var(--az-primary)' }} />
                                 </div>
                             ) : error ? (
                                 <Alert variant="danger" className="text-center border-0 rounded-4 shadow-sm">{error}</Alert>

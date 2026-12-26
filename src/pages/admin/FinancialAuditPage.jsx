@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Container, Row, Col, Card, Table, Form, Badge, Spinner, Button, Modal, Alert, Tabs, Tab } from 'react-bootstrap';
 import { 
-    FaSync, FaReceipt, FaPrint, FaCashRegister, FaFileInvoiceDollar, FaFilePdf, FaFileExcel
+    FaReceipt, FaPrint, FaCashRegister, FaFileInvoiceDollar, FaFilePdf, FaFileExcel
 } from 'react-icons/fa';
 import { Calculator } from 'lucide-react';
 import api from '../../services/api';
@@ -362,13 +362,10 @@ const FinancialAuditPage = () => {
                 
                 {/* --- CABEÇALHO E BOTÕES DE EXPORTAÇÃO --- */}
                 <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
-                    <h4 className="fw-bold m-0 d-flex align-items-center" style={{ fontSize: '1.25rem', color: 'var(--text-primary)' }}>
-                        <FaFileInvoiceDollar className="me-2 opacity-75" size={24} />
-                        Gestão Financeira e DRE
-                        <Badge bg="success" className="ms-3 small" style={{fontSize: '0.5em', verticalAlign: 'middle'}}>
-                            <FaSync className="me-1 fa-spin" /> TEMPO REAL
-                        </Badge>
-                    </h4>
+                    <div>
+                        <h4 className="fw-bold mb-1">Auditoria financeira</h4>
+                        <p className="text-muted mb-0">Confira cada venda, as taxas e o resultado (DRE). Os números se atualizam sozinhos.</p>
+                    </div>
 
                     {/* 🟢 BOTÕES DE EXPORTAÇÃO */}
                     <div className="d-flex gap-2">

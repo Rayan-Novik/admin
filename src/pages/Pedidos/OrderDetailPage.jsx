@@ -568,7 +568,7 @@ const OrderDetailPage = () => {
                                                 
                                                 {/* 🟢 Renderização dos Detalhes, Variações, Complementos e Observações */}
                                                 {(item.cor || item.tamanho || comps.length > 0 || item.observacao) && (
-                                                    <div className="d-flex flex-column mt-1" style={{ fontSize: '11px', color: '#64748b' }}>
+                                                    <div className="d-flex flex-column mt-1" style={{ fontSize: '11px', color: 'var(--az-text-2)' }}>
                                                         {item.cor && <span>Cor: {item.cor}</span>}
                                                         {item.tamanho && <span>Tam: {item.tamanho}</span>}
                                                         {comps.map((c, i) => {

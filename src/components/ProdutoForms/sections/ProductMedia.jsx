@@ -22,20 +22,21 @@ const ProductMedia = ({ formData, setFormData, subImages, setSubImages, podeEdit
     };
 
     return (
-        <div className="mt-4">
-            <hr className="opacity-25 my-4" style={{ borderColor: 'var(--border-color)' }} />
+        <div className="az-media">
             
             {/* 🟢 CABEÇALHO DA SESSÃO PADRONIZADO */}
             <h6 className="text-uppercase fw-bold mb-3 ls-1" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
                 <i className="bi bi-images me-2"></i>Mídia e Galeria
             </h6>
             
+            <Row className="g-4">
+            <Col md={5} lg={4}>
             {/* 🟢 IMAGEM PRINCIPAL */}
             <Form.Group className="mb-4">
-                <Form.Label className="fw-semibold small text-dark mb-1">Imagem Principal</Form.Label>
+                <Form.Label className="az-field-label mb-1">Imagem Principal</Form.Label>
                 <div 
-                    className="p-3 d-flex flex-column align-items-center rounded-4 flat-border" 
-                    style={{ backgroundColor: 'var(--bg-sidebar, #F4F6FA)' }}
+                    className="az-main-img p-3 d-flex flex-column align-items-center rounded-3 flat-border" 
+                    style={{ backgroundColor: 'var(--bg-sidebar, var(--az-surface-2))' }}
                 >
                     <ImageUploader 
                         label="Principal" 
@@ -45,16 +46,18 @@ const ProductMedia = ({ formData, setFormData, subImages, setSubImages, podeEdit
                     />
                 </div>
             </Form.Group>
+            </Col>
 
             {/* 🟢 GALERIA ADICIONAL */}
+            <Col md={7} lg={8}>
             <Form.Group className="mb-3">
-                <Form.Label className="fw-semibold small text-dark mb-1">Galeria Adicional</Form.Label>
+                <Form.Label className="az-field-label mb-1">Galeria Adicional</Form.Label>
                 <Row className="g-3">
                     {subImages.map((url, index) => (
-                        <Col key={index} xs={6} sm={4} md={3}>
+                        <Col key={index} xs={6} sm={4} lg={3}>
                             <div 
-                                className="p-2 rounded-4 text-center h-100 d-flex flex-column justify-content-between flat-border" 
-                                style={{ backgroundColor: 'var(--bg-sidebar, #F4F6FA)' }}
+                                className="p-2 rounded-3 text-center h-100 d-flex flex-column justify-content-between flat-border" 
+                                style={{ backgroundColor: 'var(--bg-sidebar, var(--az-surface-2))' }}
                             >
                                 <ImageUploader 
                                     imageUrl={url} 
@@ -80,11 +83,11 @@ const ProductMedia = ({ formData, setFormData, subImages, setSubImages, podeEdit
                     
                     {/* Botão Adicionar Tracejado Flat */}
                     {podeEditar && subImages.length < 11 && (
-                        <Col xs={6} sm={4} md={3}>
+                        <Col xs={6} sm={4} lg={3}>
                             <button 
                                 type="button"
                                 onClick={addField} 
-                                className="w-100 h-100 d-flex flex-column justify-content-center align-items-center rounded-4 add-gallery-btn" 
+                                className="w-100 h-100 d-flex flex-column justify-content-center align-items-center rounded-3 add-gallery-btn" 
                             >
                                 <i className="bi bi-plus-circle fs-3 mb-1"></i>
                                 <small className="fw-bold">Adicionar</small>
@@ -93,26 +96,30 @@ const ProductMedia = ({ formData, setFormData, subImages, setSubImages, podeEdit
                     )}
                 </Row>
             </Form.Group>
+            </Col>
+            </Row>
 
             {/* ====== ESTILOS FLAT ====== */}
             <style>{`
                 /* Borda universal suave */
-                .flat-border {
-                    border: 1px solid rgba(100, 116, 139, 0.2);
-                }
+                .flat-border { border: 1px solid var(--az-border); }
+                .az-media .az-main-img .uploader-box { height: 240px !important; max-height: 240px !important; }
+                .az-media .az-main-img .uploader-box img { max-height: 100%; object-fit: contain; }
+                .az-media .az-main-img > label, .az-media .az-main-img label.text-uppercase { display: none !important; }
+                .az-media .az-main-img > * { width: 100%; }
 
                 /* Botão de adicionar imagem (Tracejado limpo) */
                 .add-gallery-btn {
                     min-height: 120px;
                     background-color: transparent;
-                    border: 2px dashed rgba(100, 116, 139, 0.3);
-                    color: var(--text-secondary, #64748B);
+                    border: 1px dashed var(--az-input-border);
+                    color: var(--text-secondary, var(--az-text-2));
                     transition: all 0.2s ease;
                 }
                 .add-gallery-btn:hover {
-                    border-color: rgba(10, 132, 255, 0.5);
-                    color: #0A84FF;
-                    background-color: rgba(10, 132, 255, 0.05);
+                    border-color: rgba(var(--az-primary-rgb), 0.5);
+                    color: var(--az-primary);
+                    background-color: rgba(var(--az-primary-rgb), 0.05);
                 }
 
                 /* Efeito suave no botão de remover */

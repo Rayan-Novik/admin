@@ -1,8 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Nav, OverlayTrigger, Tooltip, Badge } from 'react-bootstrap';
 import { LinkContainer } from 'react-router-bootstrap';
 import { useLocation } from 'react-router-dom';
 
+// =============================================================================
+// Menu lateral (desktop) — visual estilo Mercado Pago.
+// Cores vêm do tema global (src/styles/theme-mp.css + cores da loja).
+// =============================================================================
 const DesktopMenu = ({
     filteredMenuGroups,
     isCollapsed,
@@ -18,37 +22,35 @@ const DesktopMenu = ({
     requestNotificationPermissionManually
 }) => {
     const location = useLocation();
+    const [menuQuery, setMenuQuery] = useState('');
 
-    // 🟢 Componente Interno Limpo para os Itens de Navegação
-    const NavItem = ({ to, icon, text }) => {
-        const isActive = to === '/' ? location.pathname === '/' : location.pathname.startsWith(to);
-        const isWhatsappItem = to === '/admin/chat'; 
-        const isOrdersItem = to === '/orders'; 
+    // Busca no menu (ignora acentos e maiúsculas)
+    const normalize = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const q = normalize(menuQuery.trim());
+    const searchResults = q
+        ? filteredMenuGroups.flatMap((g) => g.items
+            .filter((i) => normalize(i.text).includes(q) || normalize(g.title).includes(q))
+            .map((i) => ({ ...i, groupTitle: g.items.length > 1 ? g.title : null })))
+        : [];
+
+    const isPathActive = (to) => (to === '/' ? location.pathname === '/' : location.pathname.startsWith(to));
+
+    const NavItem = ({ to, icon, text, nested = false }) => {
+        const isActive = isPathActive(to);
+        const isWhatsappItem = to === '/admin/chat';
+        const isOrdersItem = to === '/orders';
         const notifCount = isWhatsappItem ? totalUnreadWhatsapp : (isOrdersItem ? totalNewOrders : 0);
 
         const content = (
             <LinkContainer to={to}>
-                <Nav.Link className={`saas-nav-item d-flex align-items-center ${isCollapsed ? "collapsed-item justify-content-center" : "justify-content-between"} ${isActive ? "active" : ""}`}>
-                    <div className="d-flex align-items-center">
-                        <i className={`${icon} saas-icon position-relative`}>
-                            {isCollapsed && isWhatsappItem && totalUnreadWhatsapp > 0 && (
-                                <span className="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle" style={{ width: '8px', height: '8px' }}></span>
-                            )}
-                            {isCollapsed && isOrdersItem && totalNewOrders > 0 && (
-                                <span className="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle" style={{ width: '8px', height: '8px' }}></span>
-                            )}
-                        </i>
-                        {!isCollapsed && <span className="saas-nav-text text-truncate">{text}</span>}
-                    </div>
-                    
-                    {!isCollapsed && isWhatsappItem && totalUnreadWhatsapp > 0 && (
-                        <Badge bg="danger" pill className="shadow-sm ms-2" style={{ fontSize: '0.65rem' }}>
-                            {totalUnreadWhatsapp}
-                        </Badge>
-                    )}
-                    {!isCollapsed && isOrdersItem && totalNewOrders > 0 && (
-                        <Badge bg="danger" pill className="shadow-sm ms-2" style={{ fontSize: '0.65rem' }}>
-                            {totalNewOrders}
+                <Nav.Link className={`az-nav-item ${nested ? 'nested' : ''} ${isCollapsed ? 'collapsed-item' : ''} ${isActive ? 'active' : ''}`}>
+                    <i className={`${icon} az-nav-icon position-relative`}>
+                        {isCollapsed && notifCount > 0 && <span className="az-nav-dot"></span>}
+                    </i>
+                    {!isCollapsed && <span className="az-nav-text text-truncate">{text}</span>}
+                    {!isCollapsed && notifCount > 0 && (
+                        <Badge bg="danger" pill className="ms-auto" style={{ fontSize: '0.65rem' }}>
+                            {notifCount}
                         </Badge>
                     )}
                 </Nav.Link>
@@ -57,7 +59,7 @@ const DesktopMenu = ({
 
         if (isCollapsed) {
             return (
-                <OverlayTrigger placement="right" overlay={<Tooltip className="saas-tooltip border-0">{text}</Tooltip>}>
+                <OverlayTrigger placement="right" overlay={<Tooltip className="saas-tooltip">{text}</Tooltip>}>
                     {content}
                 </OverlayTrigger>
             );
@@ -65,268 +67,240 @@ const DesktopMenu = ({
         return content;
     };
 
+    const FooterButton = ({ icon, label, onClick, tone = 'neutral' }) => {
+        const btn = (
+            <button type="button" className={`az-nav-item az-footer-btn tone-${tone} ${isCollapsed ? 'collapsed-item' : ''}`} onClick={onClick}>
+                <i className={`${icon} az-nav-icon`}></i>
+                {!isCollapsed && <span className="az-nav-text">{label}</span>}
+            </button>
+        );
+        if (isCollapsed) {
+            return (
+                <OverlayTrigger placement="right" overlay={<Tooltip className="saas-tooltip">{label}</Tooltip>}>
+                    {btn}
+                </OverlayTrigger>
+            );
+        }
+        return btn;
+    };
+
     return (
         <>
-            {/* 🟢 LÓGICA DO MODO ESCURO DE VOLTA - NENHUMA ALTERAÇÃO NO SEU HTML */}
             <style>{`
-                :root {
-                    --bg-sidebar: #ffffff;
-                    --bg-main: #f8fafc;
-                    --border-color: #e2e8f0;
-                    --text-primary: #0f172a;
-                    --text-secondary: #64748b;
-                    --bg-hover: #f8fafc;
-                    --bg-active: #eff6ff;
-                    --text-active: #2563eb;
-                    --bg-tooltip: #0f172a;
-                    --text-tooltip: #ffffff;
-                }
-
-                body.dark-mode {
-                    --bg-sidebar: #0f172a;
-                    --bg-main: #020617;
-                    --border-color: #1e293b;
-                    --text-primary: #f8fafc;
-                    --text-secondary: #94a3b8;
-                    --bg-hover: #1e293b;
-                    --bg-active: #1d4ed8;
-                    --text-active: #ffffff;
-                    --bg-tooltip: #ffffff;
-                    --text-tooltip: #0f172a;
-                    
-                    background-color: var(--bg-main) !important;
-                    color: var(--text-primary);
-                }
-
-                body.dark-mode .clean-card, 
-                body.dark-mode .card,
-                body.dark-mode .bg-white {
-                    background-color: #0f172a !important;
-                    border-color: #1e293b !important;
-                    color: #f8fafc !important;
-                }
-                body.dark-mode .text-dark { color: #f8fafc !important; }
-                body.dark-mode .text-muted { color: #94a3b8 !important; }
-                body.dark-mode .bg-light { background-color: #1e293b !important; }
-                body.dark-mode .border { border-color: #1e293b !important; }
-                body.dark-mode .table { color: #f8fafc !important; }
-
-                .sidebar-lite {
-                    background-color: var(--bg-sidebar);
-                    border-right: 1px solid var(--border-color);
-                    transition: width 0.2s ease-in-out;
-                    width: 260px;
+                .az-sidebar {
+                    background-color: var(--az-surface);
+                    box-shadow: 1px 0 0 var(--az-border);
+                    transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
                     z-index: 1000;
                 }
-                .sidebar-lite.collapsed { width: 72px; }
 
-                .sidebar-brand { height: 72px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; }
-                .brand-title { color: var(--text-primary); font-weight: 800; font-size: 18px; letter-spacing: -0.5px; line-height: 1; }
-                .brand-sub { color: var(--text-secondary); font-size: 10px; text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px; }
+                .az-sidebar-brand {
+                    height: 56px;
+                    border-bottom: 1px solid var(--az-border);
+                    padding: 0 16px;
+                    gap: 10px;
+                }
+                .az-sidebar-brand img { width: 36px; height: 36px; object-fit: contain; }
+                .az-brand-name { font-weight: 700; font-size: 16px; color: var(--az-text); line-height: 1.1; }
+                .az-brand-sub { font-size: 11px; color: var(--az-text-2); }
 
-                .saas-nav-item {
-                    color: var(--text-secondary);
-                    font-size: 13px;
-                    font-weight: 500;
-                    border-radius: 6px;
-                    margin: 2px 12px;
-                    padding: 8px 12px;
+                .az-nav-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+                .az-nav-scroll::-webkit-scrollbar { display: none; }
+
+                .az-nav-item {
+                    position: relative;
+                    display: flex !important;
+                    align-items: center;
+                    gap: 12px;
+                    width: 100%;
+                    min-height: 40px;
+                    padding: 8px 12px !important;
+                    margin: 1px 0;
+                    border: 0;
+                    border-radius: var(--az-radius);
+                    background: transparent;
+                    color: var(--az-text) !important;
+                    font-size: 14px;
+                    font-weight: 400;
+                    text-align: left;
                     text-decoration: none;
                     cursor: pointer;
+                    transition: background-color .15s ease, color .15s ease;
                 }
-                .saas-nav-item:hover { background-color: var(--bg-hover); color: var(--text-primary); }
-                .saas-nav-item.active { background-color: var(--bg-active); color: var(--text-active); font-weight: 600; }
-                
-                .saas-icon { font-size: 16px; width: 24px; text-align: center; margin-right: 10px; }
-                
-                .saas-nav-item.collapsed-item { margin: 4px 12px; padding: 10px 0; justify-content: center; }
-                .saas-nav-item.collapsed-item .saas-icon { margin-right: 0; font-size: 18px; }
-
-                .saas-group-header {
-                    color: var(--text-secondary);
-                    font-size: 13px;
+                .az-nav-item:hover { background-color: var(--az-hover); }
+                .az-nav-item.active {
+                    background-color: var(--az-primary-soft);
+                    color: var(--az-primary) !important;
                     font-weight: 600;
-                    border-radius: 6px;
-                    margin: 4px 12px 0 12px;
-                    padding: 8px 12px;
-                    cursor: pointer;
-                    display: flex;
-                    align-items: center;
-                    justify-content: space-between;
                 }
-                .saas-group-header:hover { background-color: var(--bg-hover); color: var(--text-primary); }
-                .saas-group-header.active-group { color: var(--text-primary); }
-                
-                .submenu-lite {
-                    margin-left: 24px;
-                    border-left: 1px solid var(--border-color);
-                    padding-left: 4px;
-                    margin-top: 2px;
-                    display: none;
+                .az-nav-item.active::before {
+                    content: "";
+                    position: absolute;
+                    left: -12px;
+                    top: 8px;
+                    bottom: 8px;
+                    width: 4px;
+                    border-radius: 0 4px 4px 0;
+                    background: var(--az-primary);
                 }
-                .submenu-lite.open { display: block; }
-                .submenu-lite .saas-nav-item { font-size: 12px; padding: 6px 10px; margin: 2px 0; }
-                .submenu-lite .saas-icon { font-size: 14px; width: 20px; }
+                .az-nav-item.nested { min-height: 36px; padding: 6px 12px 6px 44px !important; font-size: 13px; }
+                .az-nav-item.nested .az-nav-icon { display: none; }
+                .az-nav-item.collapsed-item { justify-content: center; padding: 10px 0 !important; gap: 0; }
+                .az-nav-item.collapsed-item.active::before { left: -12px; }
 
-                .chevron-icon { transition: transform 0.2s ease; font-size: 10px; opacity: 0.5; }
-                .chevron-icon.open { transform: rotate(180deg); }
+                .az-nav-icon { font-size: 18px; width: 20px; min-width: 20px; text-align: center; line-height: 1; color: inherit; }
+                .az-nav-item:not(.active) .az-nav-icon { color: var(--az-text-2); }
+                .az-nav-text { flex: 1; min-width: 0; }
 
-                .sidebar-footer { border-top: 1px solid var(--border-color); padding: 12px; background-color: var(--bg-sidebar); }
-                .btn-sidebar-action { background: var(--bg-hover); color: var(--text-secondary); border: 1px solid var(--border-color); width: 100%; border-radius: 6px; padding: 6px; cursor: pointer; transition: 0.2s; margin-bottom: 4px;}
-                .btn-sidebar-action:hover { background: var(--border-color); color: var(--text-primary); }
-                
-                .btn-logout { color: #ef4444; width: 100%; text-align: left; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600; border: none; background: transparent; margin-top: 4px; }
-                .btn-logout:hover { background: #fef2f2; }
+                .az-nav-dot {
+                    position: absolute; top: -2px; right: -4px;
+                    width: 8px; height: 8px; border-radius: 50%;
+                    background: var(--az-danger); box-shadow: 0 0 0 2px var(--az-surface);
+                }
 
-                .no-scroll::-webkit-scrollbar { display: none; }
-                .no-scroll { -ms-overflow-style: none; scrollbar-width: none; }
-                
-                .saas-tooltip .tooltip-inner { background-color: var(--bg-tooltip); color: var(--text-tooltip); font-size: 11px; padding: 4px 8px; border-radius: 4px; }
+                .az-group-header .az-chevron { font-size: 11px; color: var(--az-text-2); transition: transform .2s ease; }
+                .az-group-header .az-chevron.open { transform: rotate(180deg); }
+                .az-group-header.has-active { font-weight: 600; }
+                .az-group-header.has-active .az-nav-icon { color: var(--az-primary); }
+
+                .az-submenu { display: none; }
+                .az-submenu.open { display: block; }
+
+                .az-sidebar-footer { border-top: 1px solid var(--az-border); padding: 8px 12px 12px; }
+                .az-footer-btn.tone-danger { color: var(--az-danger) !important; }
+                .az-footer-btn.tone-danger .az-nav-icon { color: var(--az-danger) !important; }
+                .az-footer-btn.tone-danger:hover { background-color: rgba(var(--az-danger-rgb), 0.08); }
+                .az-footer-btn.tone-success { color: var(--az-success) !important; }
+                .az-footer-btn.tone-success .az-nav-icon { color: var(--az-success) !important; }
+
+                .az-menu-search { position: relative; margin: 12px 12px 4px; }
+                .az-menu-search i.bi-search { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--az-text-2); font-size: 13px; pointer-events: none; }
+                .az-menu-search input { width: 100%; height: 34px; border: 1px solid var(--az-input-border); border-radius: var(--az-radius); background: var(--az-surface); color: var(--az-text); font-size: 13px; padding: 0 28px 0 30px; outline: none; transition: border-color .15s, box-shadow .15s; }
+                .az-menu-search input:focus { border-color: var(--az-primary); box-shadow: 0 0 0 1px var(--az-primary); }
+                .az-menu-search .clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: var(--az-text-2); padding: 2px 4px; }
+                .az-result-group { font-size: 11px; color: var(--az-text-2); margin-left: auto; padding-left: 8px; }
+                .az-empty { font-size: 13px; color: var(--az-text-2); padding: 12px; text-align: center; }
+                .saas-tooltip .tooltip-inner { background-color: var(--bg-tooltip); color: var(--text-tooltip); font-size: 12px; padding: 4px 8px; border-radius: 4px; }
                 .saas-tooltip .tooltip-arrow::before { border-right-color: var(--bg-tooltip) !important; }
             `}</style>
 
-            <div 
-                className="d-none d-lg-flex flex-column vh-100 position-sticky top-0 flex-shrink-0" 
-                style={{ 
-                    width: isCollapsed ? '88px' : '260px', 
-                    transition: 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1)', 
-                    backgroundColor: 'var(--bg-sidebar, #ffffff)', 
-                    borderRight: '1px solid var(--border-color, #e2e8f0)',
-                    zIndex: 1000 
-                }}
+            <aside
+                className="az-sidebar d-none d-lg-flex flex-column vh-100 position-sticky top-0 flex-shrink-0"
+                style={{ width: isCollapsed ? '72px' : '256px' }}
             >
-                
-                {/* 🟢 BRAND / LOGO (Centralizado e Fonte Personalizada) */}
-                <div 
-                    className="d-flex align-items-center justify-content-center w-100" 
-                    style={{ height: '76px', borderBottom: '1px solid var(--border-color, #e2e8f0)' }}
-                >
-                    <img 
-                        src="/logologin.png" 
-                        alt="Logo" 
-                        style={{ width: '48px', height: '48px',}} 
-                        className={isCollapsed ? '' : 'me-2'} 
-                    />
+                {/* Marca */}
+                <div className={`az-sidebar-brand d-flex align-items-center ${isCollapsed ? 'justify-content-center px-0' : ''}`}>
+                    <img src="/logologin.png" alt="Logo" />
+                    {!isCollapsed && (
+                        <div className="d-flex flex-column overflow-hidden">
+                            <span className="az-brand-name text-truncate">Azun</span>
+                            <span className="az-brand-sub">Painel de gestão</span>
+                        </div>
+                    )}
                 </div>
 
-                {/* 🟢 LISTA DE MENUS (Scroll Invisível) */}
-                <div 
-                    className="flex-grow-1 py-3 overflow-auto" 
-                    style={{ msOverflowStyle: 'none', scrollbarWidth: 'none' }}
-                >
-                    {filteredMenuGroups.map((group) => {
-                        const hasActiveChild = group.items.some(item => location.pathname.startsWith(item.to));
-                        
+                {/* Busca no menu */}
+                {!isCollapsed && (
+                    <div className="az-menu-search">
+                        <i className="bi bi-search"></i>
+                        <input
+                            type="text"
+                            placeholder="Buscar no menu..."
+                            value={menuQuery}
+                            onChange={(e) => setMenuQuery(e.target.value)}
+                            onKeyDown={(e) => { if (e.key === 'Escape') setMenuQuery(''); }}
+                            aria-label="Buscar no menu"
+                        />
+                        {menuQuery && (
+                            <button type="button" className="clear" onClick={() => setMenuQuery('')} aria-label="Limpar busca">
+                                <i className="bi bi-x-lg" style={{ fontSize: 11 }}></i>
+                            </button>
+                        )}
+                    </div>
+                )}
+
+                {/* Lista de menus */}
+                <nav className="az-nav-scroll flex-grow-1 overflow-auto py-2 px-3">
+                    {q && !isCollapsed && (
+                        searchResults.length === 0
+                            ? <div className="az-empty">Nada encontrado para "{menuQuery}"</div>
+                            : searchResults.map((item) => (
+                                <div key={item.to} onClick={() => setMenuQuery('')}>
+                                    <NavItem {...item} />
+                                </div>
+                            ))
+                    )}
+
+                    {!(q && !isCollapsed) && filteredMenuGroups.map((group) => {
+                        const hasActiveChild = group.items.some(item => isPathActive(item.to));
+
                         let groupNotifCount = 0;
                         if (group.id === 'atendimento') groupNotifCount = totalUnreadWhatsapp;
                         if (group.id === 'ecommerce') groupNotifCount = totalNewOrders;
 
-                        return (
-                            <div key={group.id} className="mb-2 px-3">
-                                {group.items.length === 1 ? (
-                                    <NavItem {...group.items[0]} />
-                                ) : (
-                                    <>
-                                        {/* Menu Pai Expansível */}
-                                        {isCollapsed ? (
-                                            <OverlayTrigger placement="right" overlay={<Tooltip className="saas-tooltip border-0">{group.title}</Tooltip>}>
-                                                <div className="d-flex justify-content-center align-items-center py-2 mb-1 text-secondary position-relative" style={{ cursor: 'pointer', opacity: 0.6 }}>
-                                                    <i className={`${group.icon} fs-5`}></i>
-                                                    {groupNotifCount > 0 && (
-                                                        <span className="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-white rounded-circle shadow-sm" style={{ width: '10px', height: '10px' }}></span>
-                                                    )}
-                                                </div>
-                                            </OverlayTrigger>
-                                        ) : (
-                                            <div 
-                                                className={`d-flex align-items-center justify-content-between py-2 px-3 mb-1 rounded-3 ${hasActiveChild ? 'text-primary fw-bold' : 'text-secondary fw-semibold'}`}
-                                                style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.5px', cursor: 'pointer', transition: 'background-color 0.2s' }}
-                                                onClick={() => toggleMenu(group.id)}
-                                                onMouseOver={(e) => { e.currentTarget.style.backgroundColor = 'var(--bg-hover, #f8fafc)'; e.currentTarget.style.color = 'var(--text-primary, #0f172a)'; }}
-                                                onMouseOut={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = hasActiveChild ? 'var(--text-primary)' : 'var(--text-secondary)'; }}
-                                            >
-                                                <div className="d-flex align-items-center">
-                                                    <i className={`${group.icon} fs-5 me-2 ${hasActiveChild ? 'text-primary' : ''}`}></i>
-                                                    <span>{group.title}</span>
-                                                </div>
-                                                <div className="d-flex align-items-center">
-                                                    {groupNotifCount > 0 && !openMenus[group.id] && (
-                                                        <span className="bg-danger text-white rounded-pill me-2 d-flex align-items-center justify-content-center shadow-sm fw-bold" style={{ fontSize: '10px', padding: '2px 6px' }}>{groupNotifCount}</span>
-                                                    )}
-                                                    <i className="bi bi-chevron-down" style={{ fontSize: '12px', transition: 'transform 0.2s', transform: openMenus[group.id] ? 'rotate(180deg)' : 'none' }}></i>
-                                                </div>
-                                            </div>
-                                        )}
+                        if (group.items.length === 1) {
+                            return <NavItem key={group.id} {...group.items[0]} />;
+                        }
 
-                                        {/* Filhos (Submenus) */}
-                                        <div 
-                                            className={`ms-3 ps-2 border-start border-2 ${openMenus[group.id] && !isCollapsed ? 'd-block' : 'd-none'}`} 
-                                            style={{ borderColor: 'var(--border-color, #e2e8f0)' }}
-                                        >
-                                            {group.items.map(item => <NavItem key={item.to} {...item} />)}
-                                        </div>
-                                    </>
-                                )}
+                        if (isCollapsed) {
+                            return (
+                                <OverlayTrigger key={group.id} placement="right" overlay={<Tooltip className="saas-tooltip">{group.title}</Tooltip>}>
+                                    <button
+                                        type="button"
+                                        className={`az-nav-item collapsed-item ${hasActiveChild ? 'active' : ''}`}
+                                        onClick={() => setIsCollapsed(false)}
+                                    >
+                                        <i className={`${group.icon} az-nav-icon position-relative`}>
+                                            {groupNotifCount > 0 && <span className="az-nav-dot"></span>}
+                                        </i>
+                                    </button>
+                                </OverlayTrigger>
+                            );
+                        }
+
+                        const isOpen = !!openMenus[group.id];
+                        return (
+                            <div key={group.id}>
+                                <button
+                                    type="button"
+                                    className={`az-nav-item az-group-header ${hasActiveChild ? 'has-active' : ''}`}
+                                    onClick={() => toggleMenu(group.id)}
+                                    aria-expanded={isOpen}
+                                >
+                                    <i className={`${group.icon} az-nav-icon`}></i>
+                                    <span className="az-nav-text text-truncate">{group.title}</span>
+                                    {groupNotifCount > 0 && !isOpen && (
+                                        <Badge bg="danger" pill style={{ fontSize: '0.65rem' }}>{groupNotifCount}</Badge>
+                                    )}
+                                    <i className={`bi bi-chevron-down az-chevron ${isOpen ? 'open' : ''}`}></i>
+                                </button>
+
+                                <div className={`az-submenu ${isOpen ? 'open' : ''}`}>
+                                    {group.items.map(item => <NavItem key={item.to} {...item} nested />)}
+                                </div>
                             </div>
                         );
                     })}
-                </div>
+                </nav>
 
-                {/* 🟢 RODAPÉ DE AÇÕES */}
-                <div className="mt-auto p-3 d-flex flex-column gap-2 border-top" style={{ borderColor: 'var(--border-color, #e2e8f0)', backgroundColor: 'var(--bg-sidebar, #ffffff)' }}>
-                    
+                {/* Rodapé de ações */}
+                <div className="az-sidebar-footer d-flex flex-column">
                     {!hasNotificationPermission && (
-                        <button 
-                            className={`btn d-flex align-items-center text-success border-0 rounded-3 ${isCollapsed ? 'justify-content-center p-2' : 'px-3 py-2'}`}
-                            style={{ backgroundColor: 'rgba(16, 185, 129, 0.1)', transition: 'transform 0.2s' }}
-                            onClick={requestNotificationPermissionManually}
-                            title="Ativar Alertas"
-                            onMouseOver={(e) => e.currentTarget.style.transform = 'scale(1.02)'}
-                            onMouseOut={(e) => e.currentTarget.style.transform = 'scale(1)'}
-                        >
-                            <i className="bi bi-bell-fill fs-5"></i>
-                            {!isCollapsed && <span className="ms-3 fw-bold" style={{ fontSize: '13px' }}>Ativar Alertas</span>}
-                        </button>
+                        <FooterButton icon="bi bi-bell" label="Ativar alertas" onClick={requestNotificationPermissionManually} tone="success" />
                     )}
-
-                    <button 
-                        className={`btn d-flex align-items-center text-secondary border-0 rounded-3 ${isCollapsed ? 'justify-content-center p-2' : 'px-3 py-2'}`}
-                        style={{ backgroundColor: 'var(--bg-main, #f8fafc)', transition: 'background-color 0.2s' }}
+                    <FooterButton
+                        icon={`bi ${isDarkMode ? 'bi-sun' : 'bi-moon-stars'}`}
+                        label={isDarkMode ? 'Modo claro' : 'Modo escuro'}
                         onClick={toggleTheme}
-                        title={isDarkMode ? "Modo Claro" : "Modo Escuro"}
-                        onMouseOver={(e) => e.currentTarget.style.backgroundColor = 'var(--border-color, #e2e8f0)'}
-                        onMouseOut={(e) => e.currentTarget.style.backgroundColor = 'var(--bg-main, #f8fafc)'}
-                    >
-                        <i className={`bi ${isDarkMode ? 'bi-sun-fill text-warning' : 'bi-moon-stars-fill'} fs-5`}></i>
-                        {!isCollapsed && <span className="ms-3 fw-semibold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>{isDarkMode ? 'Modo Claro' : 'Modo Escuro'}</span>}
-                    </button>
-
-                    <button 
-                        className={`btn d-flex align-items-center text-secondary border-0 rounded-3 ${isCollapsed ? 'justify-content-center p-2' : 'px-3 py-2'}`}
-                        style={{ backgroundColor: 'var(--bg-main, #f8fafc)', transition: 'background-color 0.2s' }}
+                    />
+                    <FooterButton
+                        icon={`bi bi-chevron-double-${isCollapsed ? 'right' : 'left'}`}
+                        label={isCollapsed ? 'Expandir menu' : 'Recolher menu'}
                         onClick={() => setIsCollapsed(!isCollapsed)}
-                        title={isCollapsed ? "Expandir" : "Recolher"}
-                        onMouseOver={(e) => e.currentTarget.style.backgroundColor = 'var(--border-color, #e2e8f0)'}
-                        onMouseOut={(e) => e.currentTarget.style.backgroundColor = 'var(--bg-main, #f8fafc)'}
-                    >
-                        <i className={`bi bi-chevron-double-${isCollapsed ? 'right' : 'left'} fs-5`}></i>
-                        {!isCollapsed && <span className="ms-3 fw-semibold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>Recolher Menu</span>}
-                    </button>
-
-                    <button 
-                        className={`btn d-flex align-items-center text-danger border-0 rounded-3 mt-1 ${isCollapsed ? 'justify-content-center p-2' : 'px-3 py-2'}`}
-                        style={{ backgroundColor: 'rgba(239, 68, 68, 0.05)', transition: 'background-color 0.2s' }}
-                        onClick={onLogout}
-                        title="Sair"
-                        onMouseOver={(e) => e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.1)'}
-                        onMouseOut={(e) => e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.05)'}
-                    >
-                        <i className="bi bi-box-arrow-right fs-5"></i>
-                        {!isCollapsed && <span className="ms-3 fw-bold" style={{ fontSize: '13px' }}>Sair da Conta</span>}
-                    </button>
+                    />
+                    <FooterButton icon="bi bi-box-arrow-right" label="Sair da conta" onClick={onLogout} tone="danger" />
                 </div>
-                
-            </div>
+            </aside>
         </>
     );
 };

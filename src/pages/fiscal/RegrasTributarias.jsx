@@ -6,7 +6,6 @@ import { CustomInput } from '../../components/ui/SearchInput/SearchInput';
 import { CtaButton, LightButton, RedButton } from '../../components/ui/buttons/CtaButton';
 import { Plus, Edit, Trash2, Calculator, ShieldCheck, RefreshCw, Sparkles, HelpCircle } from 'lucide-react';
 import {
-    ScreenHelpCard,
     CollapsibleAdvanced,
     FriendlyFieldHelp,
     HumanCodeDisplay,
@@ -15,6 +14,7 @@ import {
     explainClassTrib
 } from '../../components/fiscal/FiscalHelper';
 import CalculadoraFiscal from '../../components/fiscal/CalculadoraFiscal';
+import FiscalSaudeCard from '../../components/fiscal/FiscalSaudeCard';
 
 const UFS = [
     'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA',
@@ -76,9 +76,9 @@ const RegrasTributarias = () => {
 
     const flatSelectStyle = {
         height: '48px',
-        border: '1px solid rgba(100, 116, 139, 0.2)',
-        borderRadius: '14px',
-        backgroundColor: 'var(--bg-sidebar, #F4F6FA)'
+        border: '1px solid var(--az-border)',
+        borderRadius: 'var(--az-radius-lg)',
+        backgroundColor: 'var(--bg-sidebar, var(--az-surface-2))'
     };
 
     const fetchRegras = async () => {
@@ -258,17 +258,19 @@ const RegrasTributarias = () => {
 
     return (
         <div className="container-fluid mt-4 pb-5">
-            {/* Top Hero Card com explicação para o Dono da Loja */}
-            <ScreenHelpCard
-                title="Impostos dos Produtos"
-                description="Configure como o sistema calcula os tributos das suas vendas (ICMS, PIS, COFINS e o novo IBS/CBS da Reforma Tributária). Você também pode simular cálculos em tempo real."
-                status="ok"
-                statusText="Regras tributárias ativas"
-                actionLabel="Simulador de Impostos"
-                onAction={() => setAbaAtiva('simulador')}
+            {/* Modo simples: "Posso vender?" + configuração recomendada */}
+            <FiscalSaudeCard
+                onAbrirAba={(aba) => setAbaAtiva(aba)}
+                onConfigurado={fetchRegras}
             />
 
-            {/* Cabeçalho de Navegação de Abas */}
+            {/* Regras detalhadas (para o contador) */}
+            <div id="regras-detalhadas" className="mb-2">
+                <h6 className="fw-bold mb-1">Regras detalhadas</h6>
+                <p className="small text-muted mb-3">
+                    Para casos especiais (outro estado, substituição tributária, produto com imposto diferente). Se você não sabe o que mudar aqui, deixe como está e fale com seu contador.
+                </p>
+            </div>
             <div className="d-flex justify-content-between align-items-center mb-3">
                 <div className="d-flex flex-wrap gap-2">
                     {tabs.map(t => (

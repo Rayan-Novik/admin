@@ -379,17 +379,17 @@ const WhatsAppModal = ({ show, onHide, onUpdateSuccess }) => {
 
             <style>{`
                 /* Adaptações para o Modo Escuro no Modal */
-                body.dark-mode .modal-content { background-color: #0f172a; border-color: #1e293b; color: #f8fafc; }
+                body.dark-mode .modal-content { background-color: var(--az-surface); border-color: #1e293b; color: #f8fafc; }
                 body.dark-mode .mode-btn-container { background-color: #1e293b !important; }
                 body.dark-mode .pairing-code-box,
                 body.dark-mode .phone-input { background-color: #1e293b !important; color: #f8fafc !important; border-color: #334155 !important; }
-                body.dark-mode .phone-input::placeholder { color: #64748b !important; }
+                body.dark-mode .phone-input::placeholder { color: var(--az-text-2) !important; }
                 body.dark-mode .mode-btn.bg-white { background-color: #334155 !important; color: #f8fafc !important; }
                 body.dark-mode .mode-btn.text-muted { color: #94a3b8 !important; }
                 body.dark-mode .qr-box { background-color: #ffffff !important; padding: 10px; }
                 body.dark-mode .btn-cancel-custom { background-color: #1e293b !important; color: #f8fafc !important; border-color: #334155 !important; }
                 body.dark-mode .btn-cancel-custom:hover { background-color: #334155 !important; }
-                body.dark-mode .clean-card { background-color: #0f172a !important; }
+                body.dark-mode .clean-card { background-color: var(--az-surface) !important; }
             `}</style>
         </Modal>
     );

@@ -205,13 +205,13 @@ const DashboardPage = () => {
                 }
 
                 .kpi-title {
-                    color: var(--text-secondary, #64748b);
+                    color: var(--text-secondary, var(--az-text-2));
                     font-size: 13px;
                     font-weight: 500;
                     margin-bottom: 6px;
                 }
                 .kpi-value {
-                    color: var(--text-primary, #0f172a);
+                    color: var(--text-primary, var(--az-text));
                     font-size: 28px;
                     font-weight: 700;
                     line-height: 1;
@@ -219,7 +219,7 @@ const DashboardPage = () => {
                 .section-title {
                     font-size: 14px;
                     font-weight: 600;
-                    color: var(--text-primary, #0f172a);
+                    color: var(--text-primary, var(--az-text));
                     display: flex;
                     align-items: center;
                 }

@@ -64,8 +64,8 @@ const CustomizerPage = () => {
                     onClick={() => setActiveTab('appearance')}
                     className={`btn rounded-0 border-0 pb-3 px-1 transition-colors position-relative ${activeTab === 'appearance' ? 'fw-bold' : 'bg-transparent'}`}
                     style={{
-                        color: activeTab === 'appearance' ? 'var(--text-primary)' : 'var(--text-secondary)',
-                        boxShadow: activeTab === 'appearance' ? 'inset 0 -3px 0 0 #1b1b1b' : 'none'
+                        color: activeTab === 'appearance' ? 'var(--az-primary)' : 'var(--text-secondary)',
+                        boxShadow: activeTab === 'appearance' ? 'inset 0 -2px 0 0 var(--az-primary)' : 'none'
                     }}
                 >
                     <i className="bi bi-palette2 me-2"></i> Aparência e Rodapé
@@ -75,8 +75,8 @@ const CustomizerPage = () => {
                     onClick={() => setActiveTab('layout')}
                     className={`btn rounded-0 border-0 pb-3 px-1 transition-colors position-relative ${activeTab === 'layout' ? 'fw-bold' : 'bg-transparent'}`}
                     style={{
-                        color: activeTab === 'layout' ? 'var(--text-primary)' : 'var(--text-secondary)',
-                        boxShadow: activeTab === 'layout' ? 'inset 0 -3px 0 0 #2563eb' : 'none'
+                        color: activeTab === 'layout' ? 'var(--az-primary)' : 'var(--text-secondary)',
+                        boxShadow: activeTab === 'layout' ? 'inset 0 -2px 0 0 var(--az-primary)' : 'none'
                     }}
                 >
                     <i className="bi bi-layout-sidebar me-2"></i> Estrutura da Home

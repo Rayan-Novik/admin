@@ -345,7 +345,7 @@ const GerenciarCargos = () => {
                                                 className="py-3" 
                                                 style={{ 
                                                     backgroundColor: isMaster ? 'rgba(245, 158, 11, 0.05)' : 'var(--bg-main, #FFFFFF)',
-                                                    borderColor: isMaster ? 'rgba(245, 158, 11, 0.2)' : 'rgba(100, 116, 139, 0.15)' 
+                                                    borderColor: isMaster ? 'rgba(245, 158, 11, 0.2)' : 'var(--az-border)' 
                                                 }}
                                             >
                                                 <div className="row w-100 m-0 align-items-center">
@@ -386,7 +386,7 @@ const GerenciarCargos = () => {
                                                                 </span>
                                                             ) : (
                                                                 <>
-                                                                    <SquareButton onClick={() => handleEditClick(cargo)} color="var(--bg-sidebar, #F4F6FA)">
+                                                                    <SquareButton onClick={() => handleEditClick(cargo)} color="var(--bg-sidebar, var(--az-surface-2))">
                                                                         <i className="bi bi-pencil text-primary"></i>
                                                                     </SquareButton>
                                                                     <RedSquareButton onClick={() => handleDeleteClick(cargo.id_cargo)} disabled={cargo._count?.funcionarios > 0} title={cargo._count?.funcionarios > 0 ? "Remova os funcionários deste cargo primeiro" : "Excluir"}>
@@ -412,7 +412,7 @@ const GerenciarCargos = () => {
             {/* ========================================================= */}
             {podeEditar && (
                 <Modal show={showModal} onHide={() => setShowModal(false)} centered backdrop="static" size="lg" contentClassName="border-0 rounded-4 shadow-lg overflow-hidden">
-                    <div className="p-4 text-white position-relative" style={{ backgroundColor: '#0f172a' }}>
+                    <div className="az-modal-head position-relative">
                         <button onClick={() => setShowModal(false)} className="position-absolute top-0 end-0 m-3 bg-white rounded-circle d-flex align-items-center justify-content-center shadow-sm" style={{ width: '32px', height: '32px', zIndex: 10, border: 'none' }}>
                             <i className="bi bi-x-lg text-dark" style={{ fontSize: '14px' }}></i>
                         </button>
@@ -460,8 +460,8 @@ const GerenciarCargos = () => {
                                                             className="form-check form-switch m-0 d-flex align-items-center p-3 rounded-4 border" 
                                                             style={{ 
                                                                 cursor: 'pointer',
-                                                                borderColor: isChecked ? '#0A84FF' : 'rgba(100, 116, 139, 0.2)',
-                                                                backgroundColor: isChecked ? 'rgba(10, 132, 255, 0.05)' : 'var(--bg-main, #FFFFFF)',
+                                                                borderColor: isChecked ? 'var(--az-primary)' : 'var(--az-border)',
+                                                                backgroundColor: isChecked ? 'rgba(var(--az-primary-rgb), 0.05)' : 'var(--bg-main, #FFFFFF)',
                                                                 transition: 'all 0.2s ease'
                                                             }} 
                                                             onClick={() => handleCheckboxToggle(perm.id)}

@@ -25,6 +25,7 @@ import { CtaButton, LightButton } from '../ui/buttons/CtaButton';
 import CategoryBrowser from './CategoryBrowser';
 import CategoryManagerModal from '../common/CategoryManagerModal';
 import BrandManagerModal from '../common/BrandManagerModal';
+import ProductFormShell from './ProductFormShell';
 
 const ProductAddForm = () => {
     const navigate = useNavigate();
@@ -163,7 +164,7 @@ const ProductAddForm = () => {
 
     const steps = [
         { id: 'essenciais', label: 'Essenciais e Preço' },
-        { id: 'config', label: 'Logística' },
+        { id: 'config', label: 'Configuração e Logística' },
         { id: 'fiscal', label: 'Tributação (NF)' },
     ];
     if (creationMode === 'crafting') steps.push({ id: 'receita', label: 'Ficha Técnica' });
@@ -184,7 +185,7 @@ const ProductAddForm = () => {
         );
     }
 
-    if (loading) return <div className="d-flex justify-content-center py-5 mt-5"><Spinner animation="border" style={{ color: '#0A84FF' }} /></div>;
+    if (loading) return <div className="d-flex justify-content-center py-5 mt-5"><Spinner animation="border" style={{ color: 'var(--az-primary)' }} /></div>;
 
     const renderStepContent = () => {
         switch (steps[currentStep].id) {
@@ -194,14 +195,14 @@ const ProductAddForm = () => {
                         <ProductMedia formData={formData} setFormData={setFormData} subImages={subImages} setSubImages={setSubImages} podeEditar={podeEditar} />
 
                         <div className="mt-4 mb-4">
-                            <h6 className="text-uppercase fw-bold mb-3 ls-1" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>1. Detalhes Essenciais</h6>
+                            <h6 className="text-uppercase fw-bold mb-3 ls-1" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}><i className="bi bi-card-text me-2"></i>Detalhes essenciais</h6>
                             <Row className="g-3">
                                 <Col md={12}>
-                                    <Form.Label className="small fw-semibold text-secondary mb-1">Nome do Produto</Form.Label>
+                                    <Form.Label className="az-field-label mb-1">Nome do Produto</Form.Label>
                                     <CustomInput name="nome" value={formData.nome} onChange={handleChange} placeholder="Ex: Smartphone XYZ..." />
                                 </Col>
                                 <Col md={12}>
-                                    <Form.Label className="small fw-semibold text-secondary mb-1">Descrição Completa</Form.Label>
+                                    <Form.Label className="az-field-label mb-1">Descrição Completa</Form.Label>
                                     <Form.Control as="textarea" rows={4} name="descricao" value={formData.descricao} onChange={handleChange} placeholder="Descreva as características e benefícios..." className="flat-textarea shadow-none p-3" />
                                 </Col>
                             </Row>
@@ -233,15 +234,15 @@ const ProductAddForm = () => {
                                 <i className="bi bi-truck me-2"></i>Logística (Embalagem)
                             </h6>
                             <Row className="g-2">
-                                <Col xs={6} md={3}><Form.Label className="small fw-semibold text-secondary mb-1">Peso (kg)</Form.Label><CustomInput type='number' step="0.001" name="peso" placeholder="0.3" value={formData.peso} onChange={handleChange} /></Col>
-                                <Col xs={6} md={3}><Form.Label className="small fw-semibold text-secondary mb-1">Largura (cm)</Form.Label><CustomInput type='number' name="largura" placeholder="11" value={formData.largura} onChange={handleChange} /></Col>
-                                <Col xs={6} md={3}><Form.Label className="small fw-semibold text-secondary mb-1">Altura (cm)</Form.Label><CustomInput type='number' name="altura" placeholder="2" value={formData.altura} onChange={handleChange} /></Col>
-                                <Col xs={6} md={3}><Form.Label className="small fw-semibold text-secondary mb-1">Comp. (cm)</Form.Label><CustomInput type='number' name="comprimento" placeholder="16" value={formData.comprimento} onChange={handleChange} /></Col>
+                                <Col xs={6} md={3}><Form.Label className="az-field-label mb-1">Peso (kg)</Form.Label><CustomInput type='number' step="0.001" name="peso" placeholder="0.3" value={formData.peso} onChange={handleChange} /></Col>
+                                <Col xs={6} md={3}><Form.Label className="az-field-label mb-1">Largura (cm)</Form.Label><CustomInput type='number' name="largura" placeholder="11" value={formData.largura} onChange={handleChange} /></Col>
+                                <Col xs={6} md={3}><Form.Label className="az-field-label mb-1">Altura (cm)</Form.Label><CustomInput type='number' name="altura" placeholder="2" value={formData.altura} onChange={handleChange} /></Col>
+                                <Col xs={6} md={3}><Form.Label className="az-field-label mb-1">Comp. (cm)</Form.Label><CustomInput type='number' name="comprimento" placeholder="16" value={formData.comprimento} onChange={handleChange} /></Col>
                             </Row>
                         </div>
 
                         {isMlConfigured && (
-                            <div className="p-3 rounded-4 mb-4" style={{ backgroundColor: showMlAttributes ? 'rgba(10, 132, 255, 0.05)' : 'var(--bg-sidebar)', border: '1px solid rgba(100, 116, 139, 0.15)' }}>
+                            <div className="p-3 rounded-4 mb-4" style={{ backgroundColor: showMlAttributes ? 'rgba(var(--az-primary-rgb), 0.05)' : 'var(--bg-sidebar)', border: '1px solid var(--az-border)' }}>
                                 <div className="d-flex justify-content-between align-items-center">
                                     <div>
                                         <h6 className="fw-bold mb-1"><i className="bi bi-box-seam me-2 text-warning"></i>Mercado Livre</h6>
@@ -270,80 +271,31 @@ const ProductAddForm = () => {
     };
 
     return (
-        <div style={{ backgroundColor: 'var(--bg-main, #f8fafc)', minHeight: '100vh', paddingBottom: '2rem' }}>
-            <div className="container-fluid pt-4 px-md-4">
-                
-                {/* 🟢 CABEÇALHO */}
-                <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 mt-2 gap-3">
-                    <div>
-                        <div className="d-flex align-items-center gap-2 mb-1">
-                            <h4 className="fw-bold m-0" style={{ color: 'var(--text-primary)' }}>Novo Produto</h4>
-                            <Badge bg="success" className="bg-opacity-10 text-success border border-success border-opacity-25 fw-normal rounded-pill">Criação</Badge>
-                        </div>
-                        <small style={{ color: 'var(--text-secondary)' }}>Defina como este produto funciona no sistema.</small>
-                    </div>
-
-                    <div className="d-flex gap-2">
-                        {/* Botão Tipo de Produto (Fica no Header para economia de espaço) */}
-                        <div className="bg-white p-1 rounded-pill d-flex border" style={{ borderColor: 'var(--border-color)' }}>
-                            <button className={`btn btn-sm rounded-pill border-0 px-3 fw-bold ${creationMode === 'manual' ? 'btn-primary' : 'bg-transparent text-secondary'}`} onClick={() => setFormData(p => ({ ...p, tipo_produto: 'FINAL' }))}>Manual</button>
-                            <button className={`btn btn-sm rounded-pill border-0 px-3 fw-bold ${creationMode === 'crafting' ? 'btn-primary' : 'bg-transparent text-secondary'}`} onClick={() => setFormData(p => ({ ...p, tipo_produto: 'MISTO' }))}>Ficha Técnica</button>
-                        </div>
-                        <LightButton as={Link} to="/products" className="px-3" >Cancelar</LightButton>
-                    </div>
-                </div>
-
-                {error && <Alert variant="danger" className="mb-4 shadow-sm rounded-4 border-0">{error}</Alert>}
-
-                <Row className="justify-content-center">
-                    <Col lg={9}>
-                        {/* 🟢 STEPPER */}
-                        <div className="stepper-wrapper mb-5 mt-2 px-2">
-                            {steps.map((step, index) => (
-                                <div key={step.id} className={`step-item ${index <= currentStep ? 'active' : ''}`}>
-                                    <div className="step-counter">{index + 1}</div>
-                                    <div className="step-name">{step.label}</div>
-                                </div>
-                            ))}
-                        </div>
-
-                        {/* 🟢 CONTEÚDO DO WIZARD */}
-                        {renderStepContent()}
-
-                        {/* 🟢 CONTROLES DE NAVEGAÇÃO */}
-                        <div className="d-flex justify-content-between mt-5 gap-2 pt-3 border-top" style={{ borderColor: 'rgba(100,116,139,0.1)' }}>
-                            <LightButton onClick={prevStep} disabled={currentStep === 0} className="px-4">
-                                <i className="bi bi-arrow-left me-2"></i> Voltar
-                            </LightButton>
-
-                            {currentStep < steps.length - 1 ? (
-                                <CtaButton onClick={nextStep} className="px-5">
-                                    Próximo <i className="bi bi-arrow-right ms-2"></i>
-                                </CtaButton>
-                            ) : (
-                                <CtaButton onClick={submitHandler} disabled={loading}>
-                                    {loading ? <Spinner size="sm" /> : <><i className="bi bi-check2-circle me-2"></i> Finalizar Cadastro</>}
-                                </CtaButton>
-                            )}
-                        </div>
-                    </Col>
-                </Row>
-            </div>
+        <div>
+            <ProductFormShell
+                title="Novo produto"
+                idLabel="Cadastro"
+                subtitle="Preencha as etapas abaixo. Você pode navegar entre elas a qualquer momento."
+                creationMode={creationMode}
+                onModeChange={(mode) => setFormData(p => ({ ...p, tipo_produto: mode === 'crafting' ? 'MISTO' : 'FINAL' }))}
+                error={error}
+                steps={steps}
+                currentStep={currentStep}
+                onStepClick={setCurrentStep}
+                onPrev={prevStep}
+                onNext={nextStep}
+                onSubmit={submitHandler}
+                submitLabel="Cadastrar produto"
+                submitting={loading}
+            >
+                {renderStepContent()}
+            </ProductFormShell>
 
             <CategoryBrowser show={modals.browser} onHide={() => setModals(prev => ({ ...prev, browser: false }))} onCategorySelect={handleCategorySelectedFromBrowser} />
             <CategoryManagerModal show={modals.category} handleClose={() => setModals(prev => ({ ...prev, category: false }))} initialCategories={categorias} onUpdate={refreshCategories} />
             <BrandManagerModal show={modals.brand} handleClose={() => setModals(prev => ({ ...prev, brand: false }))} initialBrands={marcas} onUpdate={refreshBrands} />
 
             <style>{`
-                /* WIZARD CSS MANTIDO E OTIMIZADO */
-                .stepper-wrapper { display: flex; justify-content: space-between; position: relative; }
-                .stepper-wrapper::before { content: ''; position: absolute; top: 15px; left: 10%; width: 80%; height: 2px; background: rgba(100, 116, 139, 0.15); z-index: 0; }
-                .step-item { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; flex: 1; opacity: 0.4; transition: opacity 0.3s ease; }
-                .step-item.active { opacity: 1; }
-                .step-counter { width: 32px; height: 32px; border-radius: 50%; background: var(--bg-sidebar, #fff); border: 2px solid rgba(100, 116, 139, 0.2); display: flex; align-items: center; justify-content: center; font-weight: bold; color: var(--text-secondary); margin-bottom: 8px; transition: all 0.3s; }
-                .step-item.active .step-counter { background: #0A84FF; border-color: #0A84FF; color: #fff; }
-                .step-name { font-size: 11px; font-weight: 700; color: var(--text-secondary); text-align: center; text-transform: uppercase; letter-spacing: 0.5px;}
-                .step-item.active .step-name { color: var(--text-primary, #0f172a); }
 
                 /* ANIMAÇÕES GERAIS */
                 .fade-in { animation: fadeIn 0.3s ease-in-out; }
@@ -351,10 +303,10 @@ const ProductAddForm = () => {
 
                 /* TEXTAREA PLANA */
                 .flat-textarea {
-                    border: 1px solid rgba(100, 116, 139, 0.2);
+                    border: 1px solid var(--az-border);
                     border-radius: 14px;
-                    background-color: var(--bg-sidebar, #F4F6FA);
-                    color: var(--text-primary, #0F172A);
+                    background-color: var(--bg-sidebar, var(--az-surface-2));
+                    color: var(--text-primary, var(--az-text));
                     transition: all 0.2s ease;
                 }
                 .flat-textarea:focus {

@@ -58,7 +58,7 @@ const MobileMenu = ({
 
     // 🟢 QUADRADINHOS FIXOS INICIAIS
     const baseQuickItems = [
-        { name: 'Copiar Url', action: 'COPY_URL', icon: 'bi-link-45deg' },
+        { name: 'Copiar link', action: 'COPY_URL', icon: 'bi-link-45deg' },
         { name: 'Dados', to: '/admin/perfil-loja', icon: 'bi-person-vcard' },
         { name: 'Unidade', to: '/admin/stores', icon: 'bi-shop-window' },
         { name: 'Caixa', to: '/admin/financeiro', icon: 'bi-cash-coin' },
@@ -70,9 +70,9 @@ const MobileMenu = ({
         { name: 'Fornecedores', to: '/admin/suppliers', icon: 'bi-truck' },
         { name: 'Aparência', to: '/admin/customizer', icon: 'bi-palette' },
         { name: 'Gateways', to: '/settings/gateways', icon: 'bi-credit-card' },
-        { name: 'Usuarios', to: '/admin/users', icon: 'bi-people' },
+        { name: 'Usuários', to: '/admin/users', icon: 'bi-people' },
         { name: 'Permissões', to: '/admin/permissoes', icon: 'bi-shield-lock' },
-        { name: 'Whatsapp', to: '/admin/chat', icon: 'bi-whatsapp', badge: totalUnreadWhatsapp },
+        { name: 'WhatsApp', to: '/admin/chat', icon: 'bi-whatsapp', badge: totalUnreadWhatsapp },
     ];
 
     // Puxa as permissões do Sidebar para mostrar só o que o usuário pode ver
@@ -141,16 +141,16 @@ const MobileMenu = ({
                 .mobile-sheet {
                     position: fixed;
                     bottom: 0; left: 0; width: 100%;
-                    background-color: var(--bg-main, #ffffff);
+                    background-color: var(--az-surface);
                     z-index: 1040;
-                    border-top-left-radius: 35px;
-                    border-top-right-radius: 35px;
+                    border-top-left-radius: 16px;
+                    border-top-right-radius: 16px;
                     transform: translateY(100%);
                     transition: transform 0.4s cubic-bezier(0.33, 1, 0.68, 1);
-                    padding: 15px 20px 100px 20px;
+                    padding: 8px 16px calc(84px + env(safe-area-inset-bottom)) 16px;
                     max-height: 85vh;
                     overflow-y: auto;
-                    box-shadow: 0 -5px 15px rgba(0,0,0,0.15);
+                    box-shadow: var(--az-shadow-lg);
                 }
 
                 .mobile-sheet.open { transform: translateY(0); }
@@ -158,8 +158,8 @@ const MobileMenu = ({
                 /* SETA PARA BAIXO E PUXADOR */
                 .sheet-handle {
                     display: flex; justify-content: center; align-items: center;
-                    margin-bottom: 15px; cursor: pointer;
-                    color: var(--text-secondary, #999); font-size: 26px;
+                    margin-bottom: 12px; cursor: pointer;
+                    color: var(--az-text-3); font-size: 26px;
                 }
                 .sheet-handle:active { color: var(--text-primary, #666); }
 
@@ -167,8 +167,8 @@ const MobileMenu = ({
                 .grid-menu {
                     display: grid;
                     grid-template-columns: repeat(4, 1fr);
-                    gap: 15px 10px;
-                    margin-bottom: 30px;
+                    gap: 18px 8px;
+                    margin-bottom: 24px;
                 }
 
                 .grid-item {
@@ -177,65 +177,70 @@ const MobileMenu = ({
                 }
 
                 .grid-icon-box {
-                    width: 55px; height: 55px;
-                    background-color: var(--bg-hover, #f0f0f0);
-                    border-radius: 14px; margin-bottom: 8px;
+                    width: 52px; height: 52px;
+                    background-color: var(--az-primary-soft);
+                    border-radius: 50%; margin-bottom: 6px;
                     display: flex; align-items: center; justify-content: center;
-                    color: var(--text-secondary, #555); font-size: 24px;
+                    color: var(--az-primary); font-size: 22px;
                     transition: background-color 0.2s;
                 }
                 
                 .grid-item:active .grid-icon-box { filter: brightness(0.9); }
                 
                 .grid-item span { 
-                    font-size: 10px; font-weight: 600; 
-                    color: var(--text-primary, #333); 
+                    font-size: 12px; font-weight: 500; 
+                    color: var(--az-text); 
                     text-align: center;
                     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; 
                     max-width: 100%; padding: 0 4px;
                 }
 
                 /* BANNER DE INFORMAÇÕES */
-                .info-banner-title { font-weight: bold; font-size: 14px; margin-bottom: 10px; color: var(--text-primary, #000); }
-                .info-banner-box { width: 100%; height: 100px; background-color: #2196f3; border-radius: 20px; }
+                .info-banner-title { font-weight: bold; font-size: 14px; margin-bottom: 10px; color: var(--az-text); }
+                .info-banner-box { width: 100%; height: 100px; background-color: var(--az-primary); border-radius: var(--az-radius-lg); }
 
-                /* BARRA DE NAVEGAÇÃO INFERIOR FIXA */
-                .bottom-nav-bar {
-                    position: fixed; bottom: 0; left: 0; width: 100%; height: 80px;
-                    background: transparent; display: flex; justify-content: space-between;
-                    align-items: center; padding: 0 20px; z-index: 1050; pointer-events: none; 
+                /* BARRA DE NAVEGAÇÃO INFERIOR (estilo Mercado Pago: ícone + nome) */
+                .az-tabbar {
+                    position: fixed; bottom: 0; left: 0; right: 0;
+                    z-index: 1050;
+                    display: grid; grid-template-columns: repeat(5, 1fr);
+                    background: var(--az-surface);
+                    border-top: 1px solid var(--az-border);
+                    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.06);
+                    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
                 }
-
-                .bottom-nav-bg {
-                    position: absolute; bottom: 0; left: 0; width: 100%; height: 70px;
-                    background: var(--bg-sidebar, white); border-top: 1px solid var(--border-color, #f0f0f0);
-                    z-index: -1; pointer-events: auto;
+                .az-tab {
+                    background: none; border: 0;
+                    display: flex; flex-direction: column; align-items: center; gap: 2px;
+                    padding: 4px 0;
+                    color: var(--az-text-2);
+                    font-family: var(--az-font);
+                    font-size: 11px; font-weight: 500;
+                    position: relative;
+                    -webkit-tap-highlight-color: transparent;
                 }
-
-                .nav-circle {
-                    width: 45px; height: 45px; background-color: var(--border-color, #e2e8f0);
-                    border-radius: 50%; pointer-events: auto; cursor: pointer;
+                .az-tab .bi { font-size: 22px; line-height: 1; }
+                .az-tab.active { color: var(--az-primary); font-weight: 600; }
+                .az-tab.active::before {
+                    content: ""; position: absolute; top: -7px; left: 30%; right: 30%;
+                    height: 3px; border-radius: 0 0 3px 3px; background: var(--az-primary);
+                }
+                .az-tab-ponto {
+                    position: absolute; top: 2px; left: calc(50% + 8px);
+                    min-width: 16px; height: 16px; padding: 0 4px;
+                    border-radius: 8px; background: var(--az-danger); color: #fff;
+                    font-size: 10px; font-weight: 700; line-height: 16px; text-align: center;
+                    border: 2px solid var(--az-surface); box-sizing: content-box;
+                }
+                .az-tab-menu-icone {
+                    width: 30px; height: 30px; border-radius: 50%;
                     display: flex; align-items: center; justify-content: center;
-                    color: var(--text-secondary, #64748b); font-size: 20px;
-                    position: relative; transition: all 0.2s;
+                    background: var(--az-primary); color: var(--az-on-primary);
+                    margin-top: -4px;
                 }
-
-                .nav-circle.active {
-                    background-color: #2196f3; color: white;
-                    box-shadow: 0 4px 8px rgba(33, 150, 243, 0.3);
-                }
-
-                .center-btn-wrapper {
-                    position: absolute; left: 50%; bottom: 15px; transform: translateX(-50%); pointer-events: auto;
-                }
-
-                .center-float-btn {
-                    width: 65px; height: 65px; background-color: #2196f3; border-radius: 50%;
-                    display: flex; align-items: center; justify-content: center;
-                    color: white; font-size: 28px; box-shadow: 0 4px 10px rgba(33, 150, 243, 0.3);
-                    cursor: pointer; transition: transform 0.2s; border: 5px solid white;
-                }
-                .center-float-btn:active { transform: scale(0.95); }
+                .az-tab-menu-icone .bi { font-size: 15px; }
+                .az-tab.aberto .az-tab-menu-icone { background: var(--az-text); color: var(--az-surface); }
+                .az-tab.aberto { color: var(--az-text); }
 
             `}</style>
 
@@ -269,38 +274,25 @@ const MobileMenu = ({
                 </div>
 
                 {/* BARRA INFERIOR FIXA */}
-                <div className="bottom-nav-bar">
-                    <div className="bottom-nav-bg"></div>
-                    
-                    {/* Atalhos Rápidos */}
-                    <div className={`nav-circle ${location.pathname === '/' ? 'active' : ''}`} onClick={() => handleNavigation('/')}>
-                        <i className="bi bi-house-door-fill"></i>
-                    </div>
-
-                    <div className={`nav-circle ${location.pathname.startsWith('/orders') ? 'active' : ''}`} onClick={() => handleNavigation('/orders')}>
-                        <i className="bi bi-cart-fill"></i>
-                        {totalNewOrders > 0 && (
-                            <span className="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle" style={{ width: '10px', height: '10px' }}></span>
-                        )}
-                    </div>
-                    
-                    <div style={{ width: '65px' }}></div>
-                    
-                    <div className={`nav-circle ${location.pathname === '/admin/comandas' ? 'active' : ''}`} onClick={() => handleNavigation('/admin/comandas')}>
-                        <i className="bi bi-phone-vibrate-fill"></i>
-                    </div>
-
-                    <div className={`nav-circle ${location.pathname === '/admin/pdv' ? 'active' : ''}`} onClick={() => handleNavigation('/admin/pdv')}>
-                        <i className="bi bi-pc-display"></i>
-                    </div>
-                    
-                    {/* BOTÃO CENTRAL AZUL */}
-                    <div className="center-btn-wrapper">
-                        <div className="center-float-btn" onClick={toggleMenu}>
-                            <i className={isOpen ? "bi bi-x-lg" : "bi bi-grid-fill"}></i>
-                        </div>
-                    </div>
-                </div>
+                <nav className="az-tabbar" aria-label="Navegação principal">
+                    <button type="button" className={`az-tab ${location.pathname === '/' ? 'active' : ''}`} onClick={() => handleNavigation('/')}>
+                        <i className="bi bi-house-door"></i>Início
+                    </button>
+                    <button type="button" className={`az-tab ${location.pathname.startsWith('/orders') ? 'active' : ''}`} onClick={() => handleNavigation('/orders')}>
+                        <i className="bi bi-bag"></i>Pedidos
+                        {totalNewOrders > 0 && <span className="az-tab-ponto">{totalNewOrders > 99 ? '99+' : totalNewOrders}</span>}
+                    </button>
+                    <button type="button" className={`az-tab ${isOpen ? 'aberto' : ''}`} onClick={toggleMenu} aria-expanded={isOpen}>
+                        <span className="az-tab-menu-icone"><i className={isOpen ? 'bi bi-x-lg' : 'bi bi-grid-fill'}></i></span>
+                        {isOpen ? 'Fechar' : 'Menu'}
+                    </button>
+                    <button type="button" className={`az-tab ${location.pathname === '/admin/comandas' ? 'active' : ''}`} onClick={() => handleNavigation('/admin/comandas')}>
+                        <i className="bi bi-receipt"></i>Comandas
+                    </button>
+                    <button type="button" className={`az-tab ${location.pathname === '/admin/pdv' ? 'active' : ''}`} onClick={() => handleNavigation('/admin/pdv')}>
+                        <i className="bi bi-shop"></i>PDV
+                    </button>
+                </nav>
             </div>
         </>
     );

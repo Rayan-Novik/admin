@@ -106,11 +106,11 @@ const LoginPage = ({ onLogin }) => {
 
   /* ---------- ESTILOS INLINE ---------- */
   const palette = {
-    brand: '#0A84FF',
+    brand: 'var(--az-primary)',
     brandDeep: '#0066CC',
     brandSoft: '#3DA9FC',
-    ink: '#0F172A',
-    sub: '#64748B',
+    ink: 'var(--az-text)',
+    sub: 'var(--az-text-2)',
     line: '#E5EAF1',
     bg: '#F7F9FC',
     surface: '#FFFFFF',

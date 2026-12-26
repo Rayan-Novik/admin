@@ -36,10 +36,10 @@ export default function PdvHelpModal({ isOpen, onClose }) {
                         <HelpCircle size={24} />
                     </div>
                     <div>
-                        <h5 className="fw-bold mb-0" style={{ color: 'var(--text-primary, #0f172a)' }}>
+                        <h5 className="fw-bold mb-0" style={{ color: 'var(--text-primary, var(--az-text))' }}>
                             Ajuda & Atalhos do PDV
                         </h5>
-                        <small style={{ color: 'var(--text-secondary, #64748b)', fontSize: '12px' }}>
+                        <small style={{ color: 'var(--text-secondary, var(--az-text-2))', fontSize: '12px' }}>
                             Guia rápido de teclas de atalho e operação ágil do Caixa
                         </small>
                     </div>
@@ -48,7 +48,7 @@ export default function PdvHelpModal({ isOpen, onClose }) {
                     type="button"
                     className="btn btn-sm btn-light border-0 rounded-circle p-1"
                     onClick={onClose}
-                    style={{ color: 'var(--text-secondary, #64748b)' }}
+                    style={{ color: 'var(--text-secondary, var(--az-text-2))' }}
                 >
                     <X size={20} />
                 </button>
@@ -85,13 +85,13 @@ export default function PdvHelpModal({ isOpen, onClose }) {
                                         fontSize: '13px',
                                         minWidth: '55px',
                                         textAlign: 'center',
-                                        backgroundColor: at.cor === 'primary' ? '#2563eb' : at.cor === 'success' ? '#16a34a' : at.cor === 'danger' ? '#dc2626' : at.cor === 'warning' ? '#d97706' : at.cor === 'info' ? '#0891b2' : at.cor === 'dark' ? '#1e293b' : '#64748b',
+                                        backgroundColor: at.cor === 'primary' ? 'var(--az-primary)' : at.cor === 'success' ? '#16a34a' : at.cor === 'danger' ? '#dc2626' : at.cor === 'warning' ? '#d97706' : at.cor === 'info' ? '#0891b2' : at.cor === 'dark' ? '#1e293b' : 'var(--az-text-2)',
                                         color: '#ffffff'
                                     }}
                                 >
                                     {at.tecla}
                                 </span>
-                                <div className="small fw-semibold" style={{ color: 'var(--text-primary, #0f172a)', fontSize: '12.5px', lineHeight: '1.3' }}>
+                                <div className="small fw-semibold" style={{ color: 'var(--text-primary, var(--az-text))', fontSize: '12.5px', lineHeight: '1.3' }}>
                                     {at.desc}
                                 </div>
                             </div>

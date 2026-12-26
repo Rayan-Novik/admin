@@ -129,11 +129,10 @@ const ReviewListPage = () => {
                 <div className="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center mb-4 px-3 px-lg-0 gap-3">
                     <div>
                         <h4 className="fw-bold m-0 d-flex align-items-center" style={{ fontSize: '1.25rem', color: 'var(--text-primary)' }}>
-                            <i className="bi bi-chat-left-text me-3 opacity-75"></i>
-                            Central de Mensagens
+                            Avaliações
                         </h4>
                         <small className="mt-1 d-block" style={{ color: 'var(--text-secondary)' }}>
-                            Ecommerce {isMlConfigured && '& Mercado Livre'}
+                            O que os clientes acharam dos produtos{isMlConfigured ? ' (loja e Mercado Livre)' : ''}. Responda para mostrar cuidado.
                         </small>
                     </div>
                     
@@ -237,7 +236,7 @@ const ReviewListPage = () => {
                                                     
                                                     {review.resposta_admin && (
                                                         <div className="mt-2 p-2 rounded-3" style={{ fontSize: '12px', backgroundColor: 'var(--bg-sidebar)', borderLeft: '3px solid #3b82f6', color: 'var(--text-primary)' }}>
-                                                            <span className="fw-bold" style={{ color: '#3b82f6' }}>R:</span> {review.resposta_admin}
+                                                            <span className="fw-bold" style={{ color: 'var(--az-primary)' }}>R:</span> {review.resposta_admin}
                                                         </div>
                                                     )}
                                                 </div>
@@ -340,7 +339,7 @@ const ReviewListPage = () => {
                 {/* MODAL DE RESPOSTA */}
                 {/* ========================================================= */}
                 <Modal show={showModal} onHide={() => setShowModal(false)} centered contentClassName="border-0 rounded-4 shadow-lg overflow-hidden">
-                    <div className="p-4 text-white position-relative" style={{ backgroundColor: '#0f172a' }}>
+                    <div className="az-modal-head position-relative">
                         <button onClick={() => setShowModal(false)} className="position-absolute top-0 end-0 m-3 bg-white rounded-circle d-flex align-items-center justify-content-center shadow-sm" style={{ width: '32px', height: '32px', zIndex: 10, border: 'none' }}>
                             <i className="bi bi-x-lg text-dark" style={{ fontSize: '14px' }}></i>
                         </button>
@@ -376,7 +375,7 @@ const ReviewListPage = () => {
                             Cancelar
                         </LightButton>
                         <CtaButton 
-                            color={selectedQuestion ? "#ffc107" : "#0d6efd"} 
+                            color={selectedQuestion ? "#ffc107" : "var(--az-primary)"} 
                             className={`flex-grow-1 ${selectedQuestion ? 'text-dark' : 'text-white'}`}
                             onClick={submitReplyHandler} 
                             disabled={replying || !replyText.trim()}

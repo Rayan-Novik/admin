@@ -51,8 +51,8 @@ const MostViewedProductsChart = ({ dateRange }) => {
                         {
                             label: 'Visualizações',
                             data: data.values,
-                            backgroundColor: '#8b5cf6', 
-                            hoverBackgroundColor: '#7c3aed',
+                            backgroundColor: (getComputedStyle(document.documentElement).getPropertyValue('--az-primary').trim() || '#009ee3'), 
+                            hoverBackgroundColor: (getComputedStyle(document.documentElement).getPropertyValue('--az-primary').trim() || '#009ee3'),
                             borderRadius: 6,
                             borderSkipped: false,
                             barThickness: 20,
@@ -139,7 +139,7 @@ const MostViewedProductsChart = ({ dateRange }) => {
         scales: {
             x: {
                 beginAtZero: true,
-                grid: { color: '#f1f5f9', tickLength: 0 },
+                grid: { color: 'rgba(127,127,127,0.15)', tickLength: 0 },
                 ticks: { font: { size: 10 }, color: '#94a3b8', padding: 10 },
                 border: { display: false, dash: [4, 4] }
             },
@@ -204,7 +204,7 @@ const MostViewedProductsChart = ({ dateRange }) => {
             <Modal show={showModal} onHide={handleCloseModal} centered size="lg" contentClassName="border-0 rounded-4 shadow-lg overflow-hidden">
                 {selectedProduct && (
                     <>
-                        <div className="p-4 text-white position-relative" style={{ backgroundColor: '#0f172a' }}>
+                        <div className="az-modal-head position-relative">
                             <button onClick={handleCloseModal} className="position-absolute top-0 end-0 m-3 btn btn-light rounded-circle d-flex align-items-center justify-content-center shadow-sm" style={{ width: '32px', height: '32px', zIndex: 10, border: 'none' }} title="Fechar">
                                 <i className="bi bi-x-lg text-dark" style={{ fontSize: '14px' }}></i>
                             </button>
@@ -217,7 +217,7 @@ const MostViewedProductsChart = ({ dateRange }) => {
                                     <h4 className="fw-bold mb-1 text-truncate" style={{ maxWidth: '350px' }}>{selectedProduct.nome}</h4>
                                     <small className="opacity-75">Ref/ID: #{selectedProduct.id_produto || selectedProduct.id}</small>
                                 </div>
-                                <div className="text-end d-none d-md-block ps-3 border-start border-white border-opacity-25">
+                                <div className="text-end d-none d-md-block ps-3 border-start">
                                     <div className="d-flex align-items-center justify-content-end mb-1">
                                         <small className="opacity-75 text-uppercase fw-medium me-1" style={{fontSize: '11px'}}>Total Views</small>
                                     </div>
@@ -226,17 +226,17 @@ const MostViewedProductsChart = ({ dateRange }) => {
                             </div>
                         </div>
 
-                        <Modal.Body className="p-4" style={{ backgroundColor: '#f8fafc' }}>
+                        <Modal.Body className="p-4" style={{ backgroundColor: 'var(--az-bg)' }}>
                             <Row className="g-4">
                                 <Col md={8}>
-                                    <div className="bg-white rounded-4 border p-4 h-100 shadow-sm">
+                                    <div className="az-saude-card h-100">
                                         <div className="d-flex justify-content-between align-items-center mb-4">
                                             <h6 className="fw-bold text-dark mb-0" style={{ fontSize: '14px' }}>Histórico de Vendas</h6>
                                             <span className="text-muted" style={{ fontSize: '12px' }}>Últimos registros</span>
                                         </div>
                                         <div className="table-responsive" style={{ maxHeight: '250px', overflowY: 'auto' }}>
                                             <Table className="mb-0 align-middle table-borderless">
-                                                <thead style={{ position: 'sticky', top: 0, zIndex: 1, backgroundColor: '#f8fafc' }}>
+                                                <thead style={{ position: 'sticky', top: 0, zIndex: 1, backgroundColor: 'var(--az-surface-2)' }}>
                                                     <tr>
                                                         <th className="border-bottom ps-2 text-muted fw-semibold text-uppercase" style={{fontSize: '11px'}}>Data da Venda</th>
                                                         <th className="border-bottom text-center text-muted fw-semibold text-uppercase" style={{fontSize: '11px'}}>Qtd</th>
@@ -266,14 +266,14 @@ const MostViewedProductsChart = ({ dateRange }) => {
                                 </Col>
                                 <Col md={4}>
                                     <div className="d-flex flex-column gap-3 h-100">
-                                        <div className="bg-white rounded-4 border p-3 flex-fill d-flex align-items-center shadow-sm">
+                                        <div className="az-saude-card p-3 flex-fill d-flex align-items-center shadow-sm">
                                             <div className="rounded-circle bg-success bg-opacity-10 p-3 me-3 text-success"><i className="bi bi-box-seam fs-4"></i></div>
                                             <div>
                                                 <div className="d-flex align-items-center"><small className="text-muted text-uppercase fw-bold" style={{fontSize: '11px'}}>Total de Itens</small></div>
                                                 <h4 className="fw-bold mb-0 text-dark">{selectedProduct.total_vendido} <span className="fs-6 text-muted fw-normal">un.</span></h4>
                                             </div>
                                         </div>
-                                        <div className="bg-white rounded-4 border p-3 flex-fill d-flex align-items-center shadow-sm">
+                                        <div className="az-saude-card p-3 flex-fill d-flex align-items-center shadow-sm">
                                             <div className="rounded-circle bg-info bg-opacity-10 p-3 me-3 text-info"><i className="bi bi-cart-check fs-4"></i></div>
                                             <div>
                                                 <div className="d-flex align-items-center"><small className="text-muted text-uppercase fw-bold" style={{fontSize: '11px'}}>Pedidos Únicos</small></div>
@@ -293,7 +293,7 @@ const MostViewedProductsChart = ({ dateRange }) => {
             
             <style>{`
                 /* ====== ESTILOS GERAIS ====== */
-                .hover-effect:hover td { background-color: #f8fafc !important; }
+                .hover-effect:hover td { background-color: var(--az-hover) !important; }
                 .btn-link-hover:hover { text-decoration: underline !important; }
                 .table-responsive::-webkit-scrollbar { width: 4px; }
                 .table-responsive::-webkit-scrollbar-track { background: transparent; }

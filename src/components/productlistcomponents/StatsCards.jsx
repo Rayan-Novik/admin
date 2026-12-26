@@ -1,77 +1,37 @@
 import React from 'react';
-import { Row, Col } from 'react-bootstrap';
+import { Button } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
-import { GreenButton } from '../ui/buttons/CtaButton';
 
+// Topo da lista de produtos no padrão do painel: título, botão e números do catálogo
 const StatsCards = ({ stats }) => {
     const navigate = useNavigate();
 
     return (
-        <Row className="align-items-center mb-4 g-3">
-            <Col md={12} lg={5} className="d-none d-lg-block">
-                {/* CABEÇALHO DESKTOP */}
-                <div className="d-none d-lg-flex justify-content-between align-items-center gap-3 px-3 px-lg-0">
-                    <div>
-                        <h4 className="fw-bold m-0 d-flex align-items-center" style={{ fontSize: '1.25rem', color: 'var(--text-primary, #0F172A)' }}>
-                            <i className="bi bi-box-seam me-3 opacity-75"></i>
-                            Gestão de Produtos
-                        </h4>
-                        <small className="mt-1 d-block" style={{ color: 'var(--text-secondary, #64748B)' }}>Catálogo completo e integrações.</small>
-                    </div>
+        <div className="mb-4 px-3 px-lg-0">
+            <div className="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+                <div>
+                    <h4 className="fw-bold mb-1">Produtos</h4>
+                    <p className="text-muted mb-0">Tudo o que a loja vende: preço, estoque e onde cada produto aparece.</p>
                 </div>
-            </Col>
-
-            {/* CABEÇALHO MOBILE */}
-            <Col md={12} className="d-block d-lg-none px-3">
-                <div className="d-flex justify-content-between align-items-center">
-                    <h4 className="fw-bold m-0 d-flex align-items-center" style={{ fontSize: '1.3rem', color: 'var(--text-primary, #0F172A)' }}>
-                        <i className="bi bi-box-seam me-2 opacity-75"></i> Produtos
-                    </h4>
+                <Button variant="primary" className="px-4" onClick={() => navigate('/admin/product/create')}>
+                    <i className="bi bi-plus-lg me-2"></i>Novo produto
+                </Button>
+            </div>
+            <div className="az-forn-kpis az-prod-kpis">
+                <div className="az-forn-kpi">
+                    <span className="az-forn-kpi-icone"><i className="bi bi-box-seam"></i></span>
+                    <span><span className="az-forn-kpi-rotulo">Produtos</span><span className="az-forn-kpi-valor">{stats.total}</span></span>
                 </div>
-            </Col>
-            
-            <Col md={12} lg={7}>
-                {/* 👇 AQUI ESTÁ A MÁGICA: d-flex com gap-2 para grudar os itens 👇 */}
-                <div className="d-flex flex-wrap flex-sm-nowrap justify-content-lg-end gap-2 px-3 px-lg-0">
-                    {[
-                        { label: 'TOTAL', value: stats.total, color: 'var(--text-primary, #0F172A)' },
-                        { label: 'ATIVOS', value: stats.ativos, color: '#10B981' },
-                        { label: 'ML', value: stats.noML, color: '#F59E0B' },
-                    ].map((stat, idx) => (
-                        <div 
-                            key={idx}
-                            className="d-flex flex-column justify-content-center align-items-center flex-grow-1 flex-sm-grow-0"
-                            style={{ 
-                                height: '50px',
-                                minWidth: '85px', // Garante que não fiquem esmagados
-                                borderRadius: '14px',
-                                transition: 'all 0.2s ease'
-                            }}
-                        >
-                            <span className="fw-bolder" style={{ fontSize: '16px', lineHeight: '1', color: stat.color }}>
-                                {stat.value}
-                            </span>
-                            <span className="fw-bold text-uppercase" style={{ fontSize: '9px', letterSpacing: '0.5px', color: 'var(--text-secondary, #64748B)', marginTop: '2px' }}>
-                                {stat.label}
-                            </span>
-                        </div>
-                    ))}
-                    
-                    {/* Botão Novo Produto */}
-                    <div className="flex-grow-1 flex-sm-grow-0 mt-2 mt-sm-0" style={{ minWidth: '120px' }}>
-                        <GreenButton 
-                            onClick={() => navigate('/admin/product/create')}
-                            fullWidth={true}
-                        >
-                            <i className="bi bi-plus-lg"></i>
-                            <span className="fw-bold ms-2" style={{ fontSize: '13px' }}>
-                                NOVO
-                            </span>
-                        </GreenButton>
-                    </div>
+                <div className="az-forn-kpi">
+                    <span className="az-forn-kpi-icone az-icone-ok"><i className="bi bi-check2-circle"></i></span>
+                    <span><span className="az-forn-kpi-rotulo">À venda</span><span className="az-forn-kpi-valor">{stats.ativos}</span></span>
                 </div>
-            </Col>
-        </Row>
+                <div className="az-forn-kpi">
+                    <span className="az-forn-kpi-icone az-icone-aviso"><i className="bi bi-shop"></i></span>
+                    <span><span className="az-forn-kpi-rotulo">No Mercado Livre</span><span className="az-forn-kpi-valor">{stats.noML}</span></span>
+                </div>
+            </div>
+        </div>
     );
 };
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Container, Row, Col, Card, Badge, Button, Spinner, Form, Modal, InputGroup } from 'react-bootstrap';
+import { Row, Col, Button, Spinner, Form, Modal, InputGroup } from 'react-bootstrap';
 import api from '../../services/api'; 
 import { toast } from 'react-toastify';
 
@@ -93,8 +93,11 @@ const PlanosPage = () => {
     };
 
     // 🚀 4. DELETAR PLANO
-    const handleDeletePlano = async (id, nome) => {
-        if (window.confirm(`Tem certeza que deseja apagar o plano "${nome}"? Lojas que usam este plano podem ser afetadas.`)) {
+    const [apagando, setApagando] = useState(null); // { id, nome }
+    const handleDeletePlano = (id, nome) => setApagando({ id, nome });
+    const confirmarApagar = async () => {
+        const { id } = apagando; setApagando(null);
+        {
             try {
                 await api.delete(`/tenants/saas/planos/${id}`);
                 toast.success('Plano removido com sucesso!');
@@ -113,105 +116,76 @@ const PlanosPage = () => {
     if (loading) return <div className="text-center p-5"><Spinner animation="border" variant="primary" /></div>;
 
     return (
-        <Container fluid className="p-4">
-            <div className="d-flex justify-content-between align-items-center mb-5">
+        <div className="container-fluid mt-3 pb-5">
+            <div className="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
                 <div>
-                    <h4 className="fw-bold text-dark mb-1">Gerenciar Planos</h4>
-                    <p className="text-muted mb-0">Crie regras, defina preços e configure os limites do seu SaaS.</p>
+                    <h4 className="fw-bold mb-1">Planos</h4>
+                    <p className="text-muted mb-0">Preço, período de teste e limites de cada plano que as lojas podem contratar.</p>
                 </div>
-                <Button variant="primary" className="fw-bold shadow-sm rounded-pill px-4" onClick={() => handleOpenModal()}>
-                    <i className="bi bi-plus-lg me-2"></i> Criar Novo Plano
+                <Button variant="primary" className="px-4" onClick={() => handleOpenModal()}>
+                    <i className="bi bi-plus-lg me-2"></i>Novo plano
                 </Button>
             </div>
 
-            <Row className="g-4">
+            <div className="az-planos">
                 {planos.map((plano) => (
-                    <Col md={6} lg={4} key={plano.id}>
-                        <Card className={`h-100 border-0 shadow-sm rounded-4 position-relative ${plano.destaque ? 'border-primary border-2' : ''}`} style={plano.destaque ? { borderStyle: 'solid' } : {}}>
-                            
-                            {plano.destaque && (
-                                <div className="position-absolute top-0 start-50 translate-middle badge bg-primary rounded-pill px-3 py-2 text-uppercase" style={{ letterSpacing: '1px', fontSize: '0.7rem' }}>
-                                    Mais Popular
-                                </div>
-                            )}
-
-                            <Card.Body className="p-4 d-flex flex-column">
-                                <div className="d-flex justify-content-between align-items-start mb-3">
-                                    <h5 className="fw-bold text-dark text-uppercase mb-0">{plano.nome}</h5>
-                                    <Badge bg={plano.ativo ? 'success' : 'secondary'} className="rounded-pill">
-                                        {plano.ativo ? 'Ativo' : 'Inativo'}
-                                    </Badge>
-                                </div>
-
-                                <div className="mb-4">
-                                    <span className="fs-6 text-muted fw-bold align-top">R$</span>
-                                    <span className="display-5 fw-bold text-dark">{Number(plano.preco_mensal).toFixed(2).replace('.', ',')}</span>
-                                    <span className="text-muted small">/mês</span>
-                                </div>
-
-                                <div className="bg-light p-3 rounded-3 mb-4 flex-grow-1">
-                                    <ul className="list-unstyled mb-0 small text-muted d-flex flex-column gap-2">
-                                        <li>
-                                            <i className="bi bi-clock-history text-primary me-2"></i> 
-                                            <strong>{plano.dias_teste}</strong> Dias de Teste Grátis
-                                        </li>
-                                        <li>
-                                            <i className="bi bi-box-seam text-primary me-2"></i> 
-                                            Limite de <strong>{plano.limite_produtos === 9999 ? 'Ilimitados' : plano.limite_produtos}</strong> Produtos
-                                        </li>
-                                        <li>
-                                            <i className="bi bi-people text-primary me-2"></i> 
-                                            Até <strong>{plano.limite_usuarios}</strong> Usuários (Staff)
-                                        </li>
-                                        {/* 🟢 ADICIONADO VISUAL DA LOJA NO CARD */}
-                                        <li>
-                                            <i className="bi bi-shop text-primary me-2"></i> 
-                                            Até <strong>{plano.limite_lojas || 1}</strong> Loja(s) / Filiais
-                                        </li>
-                                        <li>
-                                            <i className="bi bi-display text-primary me-2"></i> 
-                                            Até <strong>{plano.limite_caixas || 1}</strong> Caixa(s) PDV
-                                        </li>
-                                        {plano.descricao && (
-                                            <li className="mt-2 pt-2 border-top border-secondary border-opacity-25">
-                                                <i className="bi bi-info-circle text-primary me-2"></i> 
-                                                {plano.descricao}
-                                            </li>
-                                        )}
-                                    </ul>
-                                </div>
-
-                                <div className="d-flex gap-2 mt-auto">
-                                    <Button variant="outline-dark" className="flex-grow-1 rounded-pill fw-bold" onClick={() => handleOpenModal(plano)}>
-                                        <i className="bi bi-pencil-square me-2"></i> Editar
-                                    </Button>
-                                    <Button variant="outline-danger" className="rounded-pill px-3" onClick={() => handleDeletePlano(plano.id, plano.nome)}>
-                                        <i className="bi bi-trash"></i>
-                                    </Button>
-                                </div>
-                            </Card.Body>
-                        </Card>
-                    </Col>
+                    <div key={plano.id} className={`az-saude-card az-plano ${plano.destaque ? 'destaque' : ''}`}>
+                        <div className="d-flex justify-content-between align-items-center gap-2">
+                            <span className="fw-semibold">{plano.nome}</span>
+                            <span className="d-flex gap-1">
+                                {plano.destaque && <span className="az-tag" style={{ color: 'var(--az-primary)' }}>Destaque</span>}
+                                <span className={`az-status ${plano.ativo ? 'az-status-ativa' : 'az-status-bloqueada'}`} style={{ fontSize: 12 }}>{plano.ativo ? 'À venda' : 'Fora de venda'}</span>
+                            </span>
+                        </div>
+                        <div className="az-plano-preco">
+                            {Number(plano.preco_mensal).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} <small>/ mês</small>
+                        </div>
+                        <ul className="az-plano-lista flex-grow-1">
+                            <li><i className="bi bi-clock-history"></i><span><strong>{plano.dias_teste}</strong> dias de teste grátis</span></li>
+                            <li><i className="bi bi-box-seam"></i><span>{plano.limite_produtos === 9999 ? <strong>Produtos ilimitados</strong> : <>Até <strong>{plano.limite_produtos}</strong> produtos</>}</span></li>
+                            <li><i className="bi bi-people"></i><span>Até <strong>{plano.limite_usuarios}</strong> usuários</span></li>
+                            <li><i className="bi bi-shop"></i><span>Até <strong>{plano.limite_lojas || 1}</strong> loja(s)</span></li>
+                            <li><i className="bi bi-display"></i><span>Até <strong>{plano.limite_caixas || 1}</strong> caixa(s) no PDV</span></li>
+                            {plano.descricao && <li><i className="bi bi-info-circle"></i><span>{plano.descricao}</span></li>}
+                        </ul>
+                        <div className="d-flex gap-2">
+                            <Button variant="light" className="flex-grow-1" onClick={() => handleOpenModal(plano)}>
+                                <i className="bi bi-pencil me-2"></i>Editar
+                            </Button>
+                            <Button variant="light" className="az-btn-excluir" title="Apagar plano" onClick={() => handleDeletePlano(plano.id, plano.nome)}>
+                                <i className="bi bi-trash3"></i>
+                            </Button>
+                        </div>
+                    </div>
                 ))}
-            </Row>
+            </div>
+
+            <Modal show={!!apagando} onHide={() => setApagando(null)} centered>
+                <Modal.Header closeButton><Modal.Title className="fs-5 fw-semibold">Apagar plano</Modal.Title></Modal.Header>
+                <Modal.Body>Apagar o plano <strong>{apagando?.nome}</strong>? As lojas que usam este plano podem ser afetadas.</Modal.Body>
+                <Modal.Footer>
+                    <Button variant="light" onClick={() => setApagando(null)}>Cancelar</Button>
+                    <Button variant="danger" className="px-4" onClick={confirmarApagar}>Apagar plano</Button>
+                </Modal.Footer>
+            </Modal>
 
             {/* MODAL CRIAR/EDITAR PLANO */}
             <Modal show={showModal} onHide={() => setShowModal(false)} centered backdrop="static" size="lg">
-                <Modal.Header closeButton className="border-0 pb-0">
-                    <Modal.Title className="fw-bold">{editingId ? 'Editar Plano' : 'Criar Novo Plano'}</Modal.Title>
+                <Modal.Header closeButton>
+                    <Modal.Title className="fs-5 fw-semibold">{editingId ? 'Editar plano' : 'Novo plano'}</Modal.Title>
                 </Modal.Header>
-                <Modal.Body className="p-4">
+                <Modal.Body>
                     <Form onSubmit={handleSavePlano}>
                         <Row className="g-3">
                             <Col md={6}>
                                 <Form.Group>
-                                    <Form.Label className="small fw-bold text-muted">Nome do Plano</Form.Label>
+                                    <Form.Label>Nome do Plano</Form.Label>
                                     <Form.Control required name="nome" value={formData.nome} onChange={handleChange} placeholder="Ex: Básico, Pro, VIP" className="text-uppercase" />
                                 </Form.Group>
                             </Col>
                             <Col md={6}>
                                 <Form.Group>
-                                    <Form.Label className="small fw-bold text-muted">Valor Mensal (R$)</Form.Label>
+                                    <Form.Label>Valor Mensal (R$)</Form.Label>
                                     <InputGroup>
                                         <InputGroup.Text>R$</InputGroup.Text>
                                         <Form.Control required type="number" step="0.01" name="preco_mensal" value={formData.preco_mensal} onChange={handleChange} placeholder="0.00" />
@@ -221,7 +195,7 @@ const PlanosPage = () => {
 
                             <Col md={4}>
                                 <Form.Group>
-                                    <Form.Label className="small fw-bold text-muted">Dias de Teste</Form.Label>
+                                    <Form.Label>Dias de Teste</Form.Label>
                                     <InputGroup>
                                         <Form.Control required type="number" name="dias_teste" value={formData.dias_teste} onChange={handleChange} min="0" />
                                         <InputGroup.Text>Dias</InputGroup.Text>
@@ -230,32 +204,32 @@ const PlanosPage = () => {
                             </Col>
                             <Col md={4}>
                                 <Form.Group>
-                                    <Form.Label className="small fw-bold text-muted">Limite de Produtos</Form.Label>
+                                    <Form.Label>Limite de Produtos</Form.Label>
                                     <Form.Control required type="number" name="limite_produtos" value={formData.limite_produtos} onChange={handleChange} />
                                 </Form.Group>
                             </Col>
                             <Col md={4}>
                                 <Form.Group>
-                                    <Form.Label className="small fw-bold text-muted">Limite Usuários</Form.Label>
+                                    <Form.Label>Limite Usuários</Form.Label>
                                     <Form.Control required type="number" name="limite_usuarios" value={formData.limite_usuarios} onChange={handleChange} min="1"/>
                                 </Form.Group>
                             </Col>
                             <Col md={6}>
                                 <Form.Group>
-                                    <Form.Label className="small fw-bold text-muted">Limite de Lojas</Form.Label>
+                                    <Form.Label>Limite de Lojas</Form.Label>
                                     <Form.Control required type="number" name="limite_lojas" value={formData.limite_lojas} onChange={handleChange} min="1"/>
                                 </Form.Group>
                             </Col>
                             <Col md={6}>
                                 <Form.Group>
-                                    <Form.Label className="small fw-bold text-muted">Limite de Caixas PDV</Form.Label>
+                                    <Form.Label>Limite de Caixas PDV</Form.Label>
                                     <Form.Control required type="number" name="limite_caixas" value={formData.limite_caixas} onChange={handleChange} min="1"/>
                                 </Form.Group>
                             </Col>
 
                             <Col md={12}>
                                 <Form.Group>
-                                    <Form.Label className="small fw-bold text-muted">Descrição Curta (Opcional)</Form.Label>
+                                    <Form.Label>Descrição Curta (Opcional)</Form.Label>
                                     <Form.Control as="textarea" rows={2} name="descricao" value={formData.descricao} onChange={handleChange} placeholder="Ex: O plano perfeito para lojas em crescimento." />
                                 </Form.Group>
                             </Col>
@@ -265,7 +239,7 @@ const PlanosPage = () => {
                                     type="switch"
                                     id="destaque-switch"
                                     name="destaque"
-                                    label={<span className="fw-bold">Destacar este plano na vitrine?</span>}
+                                    label={<span>Destacar este plano na vitrine?</span>}
                                     checked={formData.destaque}
                                     onChange={handleChange}
                                 />
@@ -275,7 +249,7 @@ const PlanosPage = () => {
                                     type="switch"
                                     id="ativo-switch"
                                     name="ativo"
-                                    label={<span className="fw-bold">Plano Ativo (Disponível para vendas)</span>}
+                                    label={<span>Plano Ativo (Disponível para vendas)</span>}
                                     checked={formData.ativo}
                                     onChange={handleChange}
                                 />
@@ -283,15 +257,15 @@ const PlanosPage = () => {
                         </Row>
 
                         <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
-                            <Button variant="light" onClick={() => setShowModal(false)} disabled={saving} className="rounded-pill px-4">Cancelar</Button>
-                            <Button variant="dark" type="submit" disabled={saving} className="rounded-pill px-4 fw-bold shadow-sm">
+                            <Button variant="light" onClick={() => setShowModal(false)} disabled={saving} >Cancelar</Button>
+                            <Button variant="primary" type="submit" disabled={saving} className="px-4">
                                 {saving ? <Spinner size="sm" /> : 'Salvar Plano'}
                             </Button>
                         </div>
                     </Form>
                 </Modal.Body>
             </Modal>
-        </Container>
+        </div>
     );
 };
 

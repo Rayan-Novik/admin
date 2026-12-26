@@ -4,8 +4,18 @@ import { Form } from 'react-bootstrap';
 const ColorSettings = ({ settings, handleChange }) => {
     return (
         <div className="mb-5">
-            <h6 className="fw-bold mb-4">Esquema de Cores</h6>
-            
+            <h6 className="fw-bold mb-3">Esquema de Cores</h6>
+
+            <div className="alert alert-info d-flex gap-2 align-items-start mb-4">
+                <i className="bi bi-palette2 fs-5"></i>
+                <div className="small">
+                    <strong>Estas cores também personalizam este painel.</strong> A <em>Cor do Botão</em> vira a cor
+                    principal do admin (botões, links e menu), o <em>Cabeçalho</em> pinta a barra superior e a
+                    <em> Faixa de Categorias</em> a linha de destaque. Fundo e texto claros/escuros demais são ignorados
+                    no painel para manter a leitura. Você vê a prévia na hora; clique em <strong>Publicar Agora</strong> para salvar.
+                </div>
+            </div>
+
             {/* --- SEÇÃO: GERAL --- */}
             <p className="text-uppercase small fw-bold text-muted mb-2">Geral e Fundo</p>
             

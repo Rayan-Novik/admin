@@ -14,7 +14,7 @@ const ProductSettings = ({ formData, handleChange, isCrafting }) => {
             <Row className="g-3">
                 {isServico ? (
                     <Col md={12}>
-                        <div className="p-3 rounded-4 text-muted small text-center" style={{ backgroundColor: 'var(--bg-sidebar, #F4F6FA)', border: '1px solid rgba(100, 116, 139, 0.2)' }}>
+                        <div className="p-3 rounded-4 text-muted small text-center" style={{ backgroundColor: 'var(--bg-sidebar, var(--az-surface-2))', border: '1px solid var(--az-border)' }}>
                             <i className="bi bi-info-circle me-2"></i>
                             Serviços não possuem controle de estoque mínimo.
                         </div>
@@ -22,7 +22,7 @@ const ProductSettings = ({ formData, handleChange, isCrafting }) => {
                 ) : (
                     <Col md={12}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold small text-dark mb-1">Alerta de Estoque Mínimo</Form.Label>
+                            <Form.Label className="az-field-label mb-1">Alerta de Estoque Mínimo</Form.Label>
                             <CustomInput 
                                 icon="bi-bell"
                                 type="number" 

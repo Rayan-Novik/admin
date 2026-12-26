@@ -7,17 +7,20 @@ import IfoodProductActions from '../../components/ifood/IfoodProductActions';
 import IfoodPromoModal from '../../components/ifood/IfoodPromoModal';        
 import IfoodComboModal from '../../components/ifood/IfoodComboModal';        
 import IfoodEditModal from '../../components/ifood/IfoodEditModal';
-import IfoodOrdersManager from '../../components/ifood/IfoodOrdersManager'; // 🟢 IMPORT DO COMPONENTE SEPARADO
+import IfoodConexao from '../../components/ifood/IfoodConexao';
+import IfoodPedidos from '../../components/ifood/IfoodPedidos';
+import IfoodLoja from '../../components/ifood/IfoodLoja';
+import IfoodAvaliacoes from '../../components/ifood/IfoodAvaliacoes';
+import IfoodFinanceiro from '../../components/ifood/IfoodFinanceiro';
 
 const IfoodDashboard = () => {
-    const [activeTab, setActiveTab] = useState('catalogo');
+    const [activeTab, setActiveTab] = useState('pedidos');
     
     // --- ESTADOS DO CATÁLOGO ---
     const [produtos, setProdutos] = useState([]);
     const [loading, setLoading] = useState(true);
     const [syncingId, setSyncingId] = useState(null); 
     const [isSyncingAll, setIsSyncingAll] = useState(false); 
-    const [isImporting, setIsImporting] = useState(false); 
     const [statusIfood, setStatusIfood] = useState({ connected: false });
     const [searchTerm, setSearchTerm] = useState('');
     
@@ -45,20 +48,6 @@ const IfoodDashboard = () => {
 
     useEffect(() => { fetchData(); }, []);
 
-    const handleImportIfood = async () => {
-        if (!window.confirm("Deseja importar todo o cardápio do iFood para o sistema? Isso trará categorias e produtos automaticamente.")) return;
-        setIsImporting(true);
-        toast.info('Importando catálogo do iFood. Isso pode levar alguns segundos...', { autoClose: 4000 });
-        try {
-            const res = await api.post('/ifood/importar-ifood');
-            toast.success(`🎉 ${res.data.message} ${res.data.detalhes.categorias_novas} categorias e ${res.data.detalhes.produtos_novos} novos produtos salvos.`);
-            fetchData(); 
-        } catch (error) {
-            toast.error(error.response?.data?.message || 'Erro ao importar catálogo do iFood.');
-        } finally {
-            setIsImporting(false);
-        }
-    };
 
     const handleSyncAll = async () => {
         const presidential = produtos.filter(p => p.ifood_id); 
@@ -157,13 +146,14 @@ const IfoodDashboard = () => {
 
     if (!statusIfood.connected) {
         return (
-            <Container className="mt-4 text-center">
-                <div className="p-5 shadow-sm border-0 rounded-4 ifood-product-card">
-                    <i className="bi bi-shop text-danger mb-3" style={{ fontSize: '3rem' }}></i>
-                    <h3 className="fw-bold ifood-text-primary">Seu iFood está Desconectado</h3>
-                    <p className="ifood-text-secondary">Conecte sua loja para gerenciar o catálogo e pedidos por aqui.</p>
+            <div className="container-fluid mt-3 pb-5">
+                <h4 className="fw-bold mb-1">iFood</h4>
+                <p className="text-muted">Conecte sua loja do iFood para receber os pedidos aqui, publicar o cardápio e acompanhar avaliações e repasses.</p>
+                <div className="az-saude-card" style={{ maxWidth: 640 }}>
+                    <h6 className="fw-bold mb-3">Conectar ao iFood</h6>
+                    <IfoodConexao status={statusIfood} onConectado={fetchData} />
                 </div>
-            </Container>
+            </div>
         );
     }
 
@@ -172,10 +162,15 @@ const IfoodDashboard = () => {
             <Container fluid className="p-4">
                 
                 <div className="d-flex justify-content-between align-items-center mb-4">
-                    <h4 className="fw-bold mb-0 ifood-text-primary d-flex align-items-center">
-                        <i className="bi bi-shop me-2 text-danger"></i>
-                        Integração iFood
-                    </h4>
+                    <div>
+                        <h4 className="fw-bold mb-1">iFood</h4>
+                        <p className="text-muted mb-0">Pedidos, cardápio, horários, avaliações e repasses do iFood em um só lugar.</p>
+                        <div className="small mt-1">
+                            <span className="az-status az-status-ativa">Conectado{statusIfood.lojaNome ? ` · ${statusIfood.lojaNome}` : ""}</span>
+                            {statusIfood.ultimoPolling && <span className="text-muted ms-2">última busca às {new Date(statusIfood.ultimoPolling).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>}
+                            {statusIfood.erro && <span className="text-danger ms-2">{statusIfood.erro}</span>}
+                        </div>
+                    </div>
                 </div>
 
                 <Tabs
@@ -184,7 +179,10 @@ const IfoodDashboard = () => {
                     onSelect={(k) => setActiveTab(k)}
                     className="mb-4 custom-ifood-tabs"
                 >
-                    <Tab eventKey="catalogo" title={<span><i className="bi bi-grid me-2"></i>Catálogo</span>}>
+                    <Tab eventKey="pedidos" title={<span><i className="bi bi-receipt me-2"></i>Pedidos</span>}>
+                        <div className="mt-3"><IfoodPedidos /></div>
+                    </Tab>
+                    <Tab eventKey="catalogo" title={<span><i className="bi bi-grid me-2"></i>Cardápio</span>}>
                         <Row className="mb-4 align-items-center mt-3">
                             <Col md={3}>
                                 <InputGroup>
@@ -210,21 +208,12 @@ const IfoodDashboard = () => {
                             </Col>
                             
                             <Col md={7} className="d-flex justify-content-end gap-2">
-                                <Button 
-                                    variant="outline-danger" 
-                                    className="rounded-3 fw-bold d-flex align-items-center gap-2"
-                                    onClick={handleImportIfood}
-                                    disabled={isImporting || isSyncingAll}
-                                >
-                                    {isImporting ? <Spinner size="sm" /> : <i className="bi bi-cloud-arrow-down-fill"></i>}
-                                    {isImporting ? 'Importando...' : 'Importar do iFood'}
-                                </Button>
 
                                 <Button 
                                     variant="primary" 
                                     className="rounded-3 fw-bold shadow-sm d-flex align-items-center gap-2 bg-danger border-danger"
                                     onClick={handleSyncAll}
-                                    disabled={isSyncingAll || isImporting}
+                                    disabled={isSyncingAll}
                                 >
                                     {isSyncingAll ? <Spinner size="sm" /> : <i className="bi bi-arrow-repeat"></i>}
                                     {isSyncingAll ? 'Sincronizando...' : 'Sincronizar Tudo'}
@@ -289,10 +278,14 @@ const IfoodDashboard = () => {
                     </Tab>
 
                     {/* 🟢 ABA DE PEDIDOS RENDERIZA O NOVO COMPONENTE ISOLADO */}
-                    <Tab eventKey="pedidos" title={<span><i className="bi bi-receipt me-2"></i>Pedidos & Chat</span>}>
-                        <div className="mt-3">
-                            <IfoodOrdersManager statusConnected={statusIfood.connected} />
-                        </div>
+                    <Tab eventKey="loja" title={<span><i className="bi bi-shop me-2"></i>Loja e horários</span>}>
+                        <div className="mt-3">{activeTab === "loja" && <IfoodLoja />}</div>
+                    </Tab>
+                    <Tab eventKey="avaliacoes" title={<span><i className="bi bi-star me-2"></i>Avaliações</span>}>
+                        <div className="mt-3">{activeTab === "avaliacoes" && <IfoodAvaliacoes />}</div>
+                    </Tab>
+                    <Tab eventKey="financeiro" title={<span><i className="bi bi-wallet2 me-2"></i>Financeiro</span>}>
+                        <div className="mt-3">{activeTab === "financeiro" && <IfoodFinanceiro />}</div>
                     </Tab>
                 </Tabs>
 

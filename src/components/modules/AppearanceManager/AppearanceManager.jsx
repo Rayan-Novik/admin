@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Form, Button, Alert, Spinner } from 'react-bootstrap';
 import api from '../../../services/api';
+import { applyAdminThemeFromSettings, saveAdminThemeCache } from '../../../theme/adminTheme';
 
 import ColorSettings from './ColorSettings';
 import LogoSettings from './LogoSettings';
@@ -48,6 +49,8 @@ const AppearanceManager = ({ onUpdate }) => {
         const newSettings = { ...settings, [name]: value };
         setSettings(newSettings);
         if (onUpdate) onUpdate(newSettings);
+        // 🎨 Pré-visualiza as cores no próprio painel admin
+        applyAdminThemeFromSettings(newSettings);
     };
 
     // 🟢 Lógica da Logo (Recebe a URL pronta)
@@ -98,6 +101,7 @@ const AppearanceManager = ({ onUpdate }) => {
         setSaving(true);
         try {
             await api.put('/configuracoes/appearance', settings);
+            saveAdminThemeCache(settings);
             setSuccess('Configurações visuais salvas!');
         } catch (err) {
             setError(`Erro ao salvar: ${err.response?.data?.message || err.message}`);

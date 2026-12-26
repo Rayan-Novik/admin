@@ -184,7 +184,7 @@ const InventoryStatus = ({ dateRange }) => {
                             <Tab eventKey="sold" title={<span><i className="bi bi-trophy me-2"></i>Mais Vendidos</span>}>
                                 <div className="table-responsive" style={{ maxHeight: '400px', overflowY: 'auto' }}>
                                     <Table className="mb-0 align-middle table-borderless">
-                                        <thead className="table-header-sticky" style={{ position: 'sticky', top: 0, zIndex: 1, backgroundColor: '#f8fafc' }}>
+                                        <thead className="table-header-sticky" style={{ position: 'sticky', top: 0, zIndex: 1, backgroundColor: 'var(--az-surface-2)' }}>
                                             <tr>
                                                 <th className="border-bottom ps-4 text-muted fw-semibold text-uppercase" style={{fontSize: '11px'}}>#</th>
                                                 <th className="border-bottom text-muted fw-semibold text-uppercase" style={{fontSize: '11px'}}>Img</th>
@@ -207,7 +207,7 @@ const InventoryStatus = ({ dateRange }) => {
                             <Tab eventKey="low" title={<span><i className="bi bi-arrow-down-circle me-2 text-danger"></i>Repor (Baixo)</span>}>
                                 <div className="table-responsive" style={{ maxHeight: '400px', overflowY: 'auto' }}>
                                     <Table className="mb-0 align-middle table-borderless">
-                                        <thead className="table-header-sticky" style={{ position: 'sticky', top: 0, zIndex: 1, backgroundColor: '#f8fafc' }}>
+                                        <thead className="table-header-sticky" style={{ position: 'sticky', top: 0, zIndex: 1, backgroundColor: 'var(--az-surface-2)' }}>
                                             <tr>
                                                 <th className="border-bottom ps-4 text-muted fw-semibold text-uppercase" style={{fontSize: '11px'}}>Img</th>
                                                 <th className="border-bottom text-muted fw-semibold text-uppercase" style={{fontSize: '11px'}}>Produto</th>
@@ -227,7 +227,7 @@ const InventoryStatus = ({ dateRange }) => {
                             <Tab eventKey="high" title={<span><i className="bi bi-arrow-up-circle me-2 text-warning"></i>Excedente</span>}>
                                 <div className="table-responsive" style={{ maxHeight: '400px', overflowY: 'auto' }}>
                                     <Table className="mb-0 align-middle table-borderless">
-                                        <thead className="table-header-sticky" style={{ position: 'sticky', top: 0, zIndex: 1, backgroundColor: '#f8fafc' }}>
+                                        <thead className="table-header-sticky" style={{ position: 'sticky', top: 0, zIndex: 1, backgroundColor: 'var(--az-surface-2)' }}>
                                             <tr>
                                                 <th className="border-bottom ps-4 text-muted fw-semibold text-uppercase" style={{fontSize: '11px'}}>Img</th>
                                                 <th className="border-bottom text-muted fw-semibold text-uppercase" style={{fontSize: '11px'}}>Produto</th>
@@ -253,7 +253,7 @@ const InventoryStatus = ({ dateRange }) => {
             <Modal show={showModal} onHide={handleCloseModal} centered size="lg" contentClassName="border-0 rounded-4 shadow-lg overflow-hidden">
                 {selectedProduct && (
                     <>
-                        <div className="p-4 text-white position-relative" style={{ backgroundColor: '#0f172a' }}>
+                        <div className="az-modal-head position-relative">
                             <button 
                                 onClick={handleCloseModal} 
                                 className="position-absolute top-0 end-0 m-3 btn btn-light rounded-circle d-flex align-items-center justify-content-center shadow-sm"
@@ -280,17 +280,17 @@ const InventoryStatus = ({ dateRange }) => {
                             </div>
                         </div>
 
-                        <Modal.Body className="p-4" style={{ backgroundColor: '#f8fafc' }}>
+                        <Modal.Body className="p-4" style={{ backgroundColor: 'var(--az-bg)' }}>
                             <Row className="g-4">
                                 <Col md={6}>
-                                    <div className="bg-white rounded-4 border p-4 h-100 shadow-sm">
+                                    <div className="az-saude-card h-100">
                                         <h6 className="fw-bold text-dark mb-4" style={{ fontSize: '14px' }}>Financeiro Unitário</h6>
                                         <div className="d-flex flex-column gap-3">
-                                            <div className="d-flex justify-content-between align-items-center p-3 border rounded bg-light">
+                                            <div className="d-flex justify-content-between align-items-center p-3 border rounded" style={{ background: 'var(--az-surface-2)', borderColor: 'var(--az-border)' }}>
                                                 <span className="text-muted fw-semibold text-uppercase" style={{ fontSize: '11px' }}>Custo Base</span>
                                                 <span className="fw-bold text-secondary fs-6">{formatCurrency(selectedProduct.preco_custo_atual || selectedProduct.preco_custo || 0)}</span>
                                             </div>
-                                            <div className="d-flex justify-content-between align-items-center p-3 border rounded bg-light">
+                                            <div className="d-flex justify-content-between align-items-center p-3 border rounded" style={{ background: 'var(--az-surface-2)', borderColor: 'var(--az-border)' }}>
                                                 <span className="text-muted fw-semibold text-uppercase" style={{ fontSize: '11px' }}>Preço de Venda</span>
                                                 <span className="fw-bold text-dark fs-5">{formatCurrency(selectedProduct.preco_venda || selectedProduct.preco || 0)}</span>
                                             </div>
@@ -302,7 +302,7 @@ const InventoryStatus = ({ dateRange }) => {
                                     </div>
                                 </Col>
                                 <Col md={6}>
-                                    <div className="bg-white rounded-4 border p-4 h-100 shadow-sm d-flex flex-column">
+                                    <div className="az-saude-card h-100 d-flex flex-column">
                                         <h6 className="fw-bold text-dark mb-4" style={{ fontSize: '14px' }}>Estoque & Performance</h6>
                                         
                                         <div className="d-flex justify-content-between mb-3 align-items-center px-1">
@@ -339,10 +339,10 @@ const InventoryStatus = ({ dateRange }) => {
             <style>{`
                 /* ====== ESTILOS GERAIS ====== */
                 .custom-tabs { border-bottom: 1px solid #e2e8f0; padding: 0 1.5rem; }
-                .custom-tabs .nav-link { border: none; color: #64748b; font-weight: 500; font-size: 13px; padding: 0.75rem 1rem; margin-bottom: -1px; }
-                .custom-tabs .nav-link:hover { color: #0f172a; background: transparent; }
-                .custom-tabs .nav-link.active { color: #0f172a; border-bottom: 2px solid #0f172a; background: transparent; }
-                .hover-effect:hover td { background-color: #f8fafc !important; }
+                .custom-tabs .nav-link { border: none; color: var(--az-text-2); font-weight: 500; font-size: 13px; padding: 0.75rem 1rem; margin-bottom: -1px; }
+                .custom-tabs .nav-link:hover { color: var(--az-text); background: transparent; }
+                .custom-tabs .nav-link.active { color: var(--az-text); border-bottom: 2px solid var(--az-text); background: transparent; }
+                .hover-effect:hover td { background-color: var(--az-hover) !important; }
                 .table-responsive::-webkit-scrollbar { width: 6px; height: 6px; }
                 .table-responsive::-webkit-scrollbar-track { background: transparent; }
                 .table-responsive::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }

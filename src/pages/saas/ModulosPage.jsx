@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Container, Card, Row, Col, Form, Button, Spinner } from 'react-bootstrap';
+import { Form, Button, Spinner } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import api from '../../services/api';
 
@@ -107,74 +107,43 @@ const ModulosPage = () => {
     }
 
     return (
-        <Container fluid className="py-4">
-            <div className="d-flex justify-content-between align-items-center mb-4">
+        <div className="container-fluid mt-3 pb-5">
+            <div className="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
                 <div>
-                    <h2 className="fw-bold mb-1"><i className="bi bi-puzzle me-2"></i>Gestão de Módulos</h2>
-                    <p className="text-muted mb-0">Ligue ou desligue partes do sistema para manutenção.</p>
+                    <h4 className="fw-bold mb-1">Controle de módulos</h4>
+                    <p className="text-muted mb-0">Ligue ou desligue partes do sistema. Um módulo desligado mostra a mensagem de manutenção para as lojas.</p>
                 </div>
-                <Button 
-                    variant="primary" 
-                    onClick={salvarConfiguracoes} 
-                    disabled={salvando}
-                    className="px-4"
-                >
-                    {salvando ? <Spinner size="sm" className="me-2" /> : <i className="bi bi-save me-2"></i>}
-                    Salvar Alterações
+                <Button variant="primary" onClick={salvarConfiguracoes} disabled={salvando} className="px-4">
+                    {salvando ? <Spinner size="sm" className="me-2" /> : null}
+                    Salvar alterações
                 </Button>
             </div>
 
-            <Row className="g-4">
+            <div className="az-modulos">
                 {MODULOS_DISPONIVEIS.map((modulo) => {
                     const isAtivo = modulosAtivos.includes(modulo.id);
-                    
                     return (
-                        <Col md={6} lg={4} key={modulo.id}>
-                            <Card className={`h-100 shadow-sm border-0 ${!isAtivo ? 'bg-light' : ''}`}>
-                                <Card.Body>
-                                    <div className="d-flex justify-content-between align-items-start mb-3">
-                                        <div className="d-flex align-items-center">
-                                            <div className="bg-white p-2 rounded shadow-sm me-3 border">
-                                                <i className={`bi ${modulo.icone} fs-4`}></i>
-                                            </div>
-                                            <h5 className="fw-bold mb-0">{modulo.nome}</h5>
-                                        </div>
-                                        <Form.Check 
-                                            type="switch"
-                                            id={`switch-${modulo.id}`}
-                                            className="fs-4"
-                                            checked={isAtivo}
-                                            onChange={() => handleToggle(modulo.id)}
-                                        />
-                                    </div>
-                                    <Card.Text className="text-muted small">
-                                        {modulo.descricao}
-                                    </Card.Text>
-
-                                    {!isAtivo && (
-                                        <div className="mt-3 p-3 bg-warning bg-opacity-10 rounded border border-warning">
-                                            <Form.Group>
-                                                <Form.Label className="small fw-bold text-warning-emphasis mb-1">
-                                                    <i className="bi bi-exclamation-triangle me-1"></i>
-                                                    Mensagem de Manutenção
-                                                </Form.Label>
-                                                <Form.Control 
-                                                    size="sm"
-                                                    type="text" 
-                                                    placeholder="Ex: Voltamos às 14h..."
-                                                    value={mensagensErro[modulo.id] || ''}
-                                                    onChange={(e) => handleMessageChange(modulo.id, e.target.value)}
-                                                />
-                                            </Form.Group>
-                                        </div>
-                                    )}
-                                </Card.Body>
-                            </Card>
-                        </Col>
+                        <div key={modulo.id} className="az-saude-card az-modulo">
+                            <div className="az-modulo-topo">
+                                <span className={`az-forn-kpi-icone ${isAtivo ? '' : 'az-icone-aviso'}`}><i className={`bi ${modulo.icone}`}></i></span>
+                                <div className="flex-grow-1 min-w-0">
+                                    <div className="az-modulo-nome">{modulo.nome}</div>
+                                    <span className={`az-status ${isAtivo ? 'az-status-ativa' : 'az-status-vencida'}`} style={{ fontSize: 12 }}>{isAtivo ? 'Ligado' : 'Em manutenção'}</span>
+                                </div>
+                                <Form.Check type="switch" id={`switch-${modulo.id}`} checked={isAtivo} onChange={() => handleToggle(modulo.id)} aria-label={`Ligar ou desligar ${modulo.nome}`} />
+                            </div>
+                            <p className="az-modulo-desc mb-0">{modulo.descricao}</p>
+                            {!isAtivo && (
+                                <Form.Group>
+                                    <Form.Label className="small mb-1">Mensagem que as lojas vão ver</Form.Label>
+                                    <Form.Control size="sm" type="text" placeholder="Ex.: Voltamos às 14h" value={mensagensErro[modulo.id] || ''} onChange={(e) => handleMessageChange(modulo.id, e.target.value)} />
+                                </Form.Group>
+                            )}
+                        </div>
                     );
                 })}
-            </Row>
-        </Container>
+            </div>
+        </div>
     );
 };
 

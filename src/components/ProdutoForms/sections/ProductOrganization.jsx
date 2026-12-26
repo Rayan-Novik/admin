@@ -17,7 +17,7 @@ const ProductOrganization = ({
                 {/* CATEGORIA */}
                 <Col md={6}>
                     <Form.Group>
-                        <Form.Label className="fw-semibold small text-dark mb-1">Categoria</Form.Label>
+                        <Form.Label className="az-field-label mb-1">Categoria</Form.Label>
                         <InputGroup className="flat-input-group">
                             <Form.Select 
                                 name="id_categoria" 
@@ -42,7 +42,7 @@ const ProductOrganization = ({
                 {/* SUBCATEGORIA */}
                 <Col md={6}>
                     <Form.Group>
-                        <Form.Label className="fw-semibold small text-dark mb-1">Subcategoria</Form.Label>
+                        <Form.Label className="az-field-label mb-1">Subcategoria</Form.Label>
                         <InputGroup className="flat-input-group">
                             <Form.Select 
                                 name="id_subcategoria" 
@@ -60,7 +60,7 @@ const ProductOrganization = ({
                 {/* MARCA */}
                 <Col md={6}>
                     <Form.Group>
-                        <Form.Label className="fw-semibold small text-dark mb-1">Marca</Form.Label>
+                        <Form.Label className="az-field-label mb-1">Marca</Form.Label>
                         <InputGroup className="flat-input-group">
                             <Form.Select 
                                 name="id_marca" 
@@ -85,7 +85,7 @@ const ProductOrganization = ({
                 {/* FORNECEDOR */}
                 <Col md={6}>
                     <Form.Group>
-                        <Form.Label className="fw-semibold small text-dark mb-1">Fornecedor</Form.Label>
+                        <Form.Label className="az-field-label mb-1">Fornecedor</Form.Label>
                         <InputGroup className="flat-input-group">
                             <Form.Select 
                                 name="id_fornecedor" 
@@ -109,29 +109,28 @@ const ProductOrganization = ({
                 </Col>
             </Row>
 
-            <hr className="opacity-25 my-4 mt-5" style={{ borderColor: 'var(--border-color)' }} />
 
             <style>{`
                 /* ====== ESTILOS FLAT PARA GRUPOS DE INPUT ====== */
                 .flat-input-group {
-                    height: 50px;
-                    border: 1px solid rgba(100, 116, 139, 0.2);
-                    border-radius: 14px;
-                    background-color: var(--bg-sidebar, #F4F6FA);
+                    height: 44px;
+                    border: 1px solid var(--az-input-border);
+                    border-radius: var(--az-radius);
+                    background-color: var(--az-surface);
                     transition: all 0.2s ease;
                     overflow: hidden;
                     flex-wrap: nowrap;
                 }
                 
                 .flat-input-group:focus-within {
-                    border-color: rgba(100, 116, 139, 0.4);
-                    background-color: var(--bg-main, #FFFFFF);
+                    border-color: var(--az-primary);
+                    box-shadow: 0 0 0 1px var(--az-primary);
                 }
 
                 .flat-input-group .form-select {
                     background-color: transparent !important;
                     border: none !important;
-                    color: var(--text-primary, #0F172A) !important;
+                    color: var(--text-primary, var(--az-text)) !important;
                     font-size: 14px;
                     box-shadow: none !important;
                     cursor: pointer;
@@ -147,7 +146,7 @@ const ProductOrganization = ({
                 .flat-input-group .btn {
                     background-color: transparent;
                     border: none;
-                    color: var(--text-secondary, #64748B);
+                    color: var(--text-secondary, var(--az-text-2));
                     display: flex;
                     align-items: center;
                     justify-content: center;
@@ -156,7 +155,7 @@ const ProductOrganization = ({
                 }
 
                 .flat-input-group .btn:hover {
-                    color: #0A84FF; /* Azul padrão ao passar o mouse */
+                    color: var(--az-primary); /* Azul padrão ao passar o mouse */
                 }
             `}</style>
         </div>

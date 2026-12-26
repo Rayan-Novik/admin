@@ -23,9 +23,9 @@ const UiField = ({ label, type = 'text', options, prefix, suffix, hint, classNam
 
     return (
         <Form.Group className="mb-3">
-            {label && <Form.Label className="fw-semibold mb-1" style={{ fontSize: '11px', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{label}</Form.Label>}
+            {label && <Form.Label className="az-field-label mb-1">{label}</Form.Label>}
             
-            <InputGroup className="border rounded-3 overflow-hidden" style={{ borderColor: 'var(--border-color)', backgroundColor: 'var(--bg-main)' }}>
+            <InputGroup className="az-field overflow-hidden">
                 {prefix && <InputGroup.Text className="border-0 bg-transparent" style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>{prefix}</InputGroup.Text>}
                 
                 {inputElement}

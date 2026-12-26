@@ -161,7 +161,7 @@ const IntegrationApiPage = () => {
         ));
     };
 
-    if (loading) return <div className="text-center d-flex justify-content-center align-items-center" style={{ minHeight: '100vh' }}><Spinner animation="border" style={{ color: '#0A84FF' }} /></div>;
+    if (loading) return <div className="text-center d-flex justify-content-center align-items-center" style={{ minHeight: '100vh' }}><Spinner animation="border" style={{ color: 'var(--az-primary)' }} /></div>;
 
     return (
         <div style={{ backgroundColor: 'var(--bg-main, #f8fafc)', minHeight: '100vh', paddingBottom: '3rem' }}>
@@ -170,12 +170,9 @@ const IntegrationApiPage = () => {
                 {/* CABEÇALHO */}
                 <div className="mb-4">
                     <div className="d-flex align-items-center gap-3">
-                        <div className="d-none d-sm-flex align-items-center justify-content-center bg-dark bg-opacity-10 rounded-circle flex-shrink-0" style={{ width: '56px', height: '56px' }}>
-                            <i className="bi bi-braces-asterisk text-dark fs-4"></i>
-                        </div>
                         <div>
-                            <h4 className="fw-bolder text-dark mb-1" style={{ letterSpacing: '-0.5px' }}>API para Desenvolvedores</h4>
-                            <p className="text-muted mb-0" style={{ fontSize: '0.85rem' }}>
+                            <h4 className="fw-bold mb-1">Chaves de API</h4>
+                            <p className="text-muted mb-0">
                                 Conecte seu ERP ou Agente de IA. Gere chaves de API e configure um Webhook para receber avisos em tempo real.
                             </p>
                         </div>
@@ -217,7 +214,7 @@ const IntegrationApiPage = () => {
                             </div>
                             
                             {apiKeys.length === 0 ? (
-                                <div className="text-center p-5 rounded-4 text-secondary mt-2" style={{ backgroundColor: 'var(--bg-sidebar, #F4F6FA)', border: '2px dashed rgba(100, 116, 139, 0.2)' }}>
+                                <div className="text-center p-5 rounded-4 text-secondary mt-2" style={{ backgroundColor: 'var(--bg-sidebar, var(--az-surface-2))', border: '2px dashed var(--az-border)' }}>
                                     <i className="bi bi-key fs-1 mb-3 d-block opacity-25"></i>
                                     <h6 className="fw-bold text-dark">Nenhuma integração ativa</h6>
                                     <p className="mb-0 small">Você ainda não gerou nenhuma chave de API.</p>
@@ -329,7 +326,7 @@ const IntegrationApiPage = () => {
                 {/* MODAL (Mantido Form.Check para switches pois é complexo criar switches nativos sem CSS extra) */}
                 <Modal show={showModal} onHide={() => setShowModal(false)} centered backdrop="static" size="lg" contentClassName="border-0 rounded-4 shadow-lg overflow-hidden">
                     <form onSubmit={handleCreateKey}>
-                        <div className="p-4 pb-3" style={{ backgroundColor: '#0f172a' }}>
+                        <div className="az-modal-head">
                             <h5 className="fw-bold text-white mb-1">Nova Integração de API</h5>
                             <p className="mb-0 text-white opacity-75 small">Dê um nome para a integração e defina quais dados esse sistema poderá acessar.</p>
                         </div>

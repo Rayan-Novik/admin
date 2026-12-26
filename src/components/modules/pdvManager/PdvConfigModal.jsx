@@ -193,7 +193,7 @@ export default function PdvConfigModal({ isOpen, onClose, initialTab = 'caixas',
         border: '1px solid var(--border-color, #e2e8f0)',
         borderRadius: '12px',
         backgroundColor: 'var(--bg-main, #f8fafc)',
-        color: 'var(--text-primary, #0f172a)',
+        color: 'var(--text-primary, var(--az-text))',
         fontWeight: 500
     };
 

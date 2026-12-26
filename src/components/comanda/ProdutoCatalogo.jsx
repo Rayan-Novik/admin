@@ -272,7 +272,7 @@ export default function ProdutoCatalogo({ carrinho, setCarrinho }) {
                   <div className="p-3 bg-white border-bottom flex-shrink-0">
                       <h3 className="fw-bold mb-1 text-dark" style={{ fontSize: '22px' }}>{produtoModal.nome}</h3>
                       {produtoModal.descricao && <p className="text-secondary mb-2 small" style={{display: '-webkit-box', WebkitLineClamp: '2', WebkitBoxOrient: 'vertical', overflow: 'hidden'}}>{produtoModal.descricao}</p>}
-                      <h5 className="fw-medium text-primary mb-0" style={{ color: '#0d6efd' }}>R$ {Number(produtoModal.preco).toFixed(2)}</h5>
+                      <h5 className="fw-medium text-primary mb-0">R$ {Number(produtoModal.preco).toFixed(2)}</h5>
                   </div>
                   
                   {/* ÁREA DE SELEÇÃO DE GRUPOS E OBSERVAÇÃO */}

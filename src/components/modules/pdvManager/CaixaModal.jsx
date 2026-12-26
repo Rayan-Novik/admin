@@ -112,7 +112,7 @@ export default function CaixaModal({ isOpen, mode, onClose, onSuccess }) {
         if (cod === '04') return { cor: '#8b5cf6', bg: 'rgba(139, 92, 246, 0.1)', icone: 'bi bi-credit-card', label: 'Cartão de Débito' };
         if (cod === '10' || cod === '11') return { cor: '#f59e0b', bg: 'rgba(245, 158, 11, 0.1)', icone: 'bi bi-ticket-perforated', label: 'Vale / Voucher' };
         if (cod === '15') return { cor: '#3b82f6', bg: 'rgba(59, 130, 246, 0.1)', icone: 'bi bi-file-earmark-text', label: 'Boleto Bancário' };
-        return { cor: '#64748b', bg: 'rgba(100, 116, 139, 0.1)', icone: 'bi bi-wallet2', label: 'Outros Meios' };
+        return { cor: 'var(--az-text-2)', bg: 'rgba(100, 116, 139, 0.1)', icone: 'bi bi-wallet2', label: 'Outros Meios' };
     };
 
     const totalInformado = Object.values(valores || {}).reduce((acc, v) => acc + (Number(v) || 0), 0);

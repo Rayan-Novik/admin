@@ -7,10 +7,12 @@ import { ToastContainer } from 'react-toastify';
 import { usePermission } from '../hooks/usePermission';
 
 import Sidebar from '../components/Sidebar';
+import AdminTopbar from '../components/AdminTopbar';
 
 import LoginPage from '../pages/LoginPage';
 import SignupPage from '../pages/SignupPage';
 import DashboardPage from '../pages/DashboardPage';
+import PaginaPadrao from '../components/ui/PaginaPadrao';
 import ProductListPage from '../pages/ProductListPage';
 import GlobalAuditPage from '../pages/GlobalAuditPage';
 import OrderListPage from '../pages/Pedidos/OrderListPage';
@@ -60,6 +62,7 @@ import CenariosFiscais from '../pages/fiscal/CenariosFiscais';
 import EmissaoNfePage from '../pages/fiscal/EmissaoNfePage';
 import RegrasTributarias from '../pages/fiscal/RegrasTributarias';
 import TabelasFiscais from '../pages/fiscal/TabelasFiscais';
+import PacoteContador from '../pages/fiscal/PacoteContador';
 import CadastrosFiscais from '../pages/fiscal/CadastrosFiscais';
 
 // 🟢 PÁGINA DE MANUTENÇÃO ADICIONADA AQUI
@@ -123,7 +126,8 @@ const AdminLayout = ({ children, onLogout }) => {
                 <Sidebar onLogout={onLogout} />
             </div>
 
-            <main className="flex-grow-1 d-flex flex-column main-content-mobile-fix print-main-content" style={{ width: '100%', backgroundColor: 'var(--bg-main, #f8fafc)', transition: 'background-color 0.2s ease' }}>
+            <main className="flex-grow-1 d-flex flex-column main-content-mobile-fix print-main-content" style={{ width: '100%', minWidth: 0, backgroundColor: 'var(--bg-main, #f5f5f5)', transition: 'background-color 0.2s ease' }}>
+                {!isChatPage && <AdminTopbar onLogout={onLogout} />}
                 <Container
                     fluid
                     className={isChatPage ? "h-100 overflow-hidden p-0" : "flex-grow-1 print-container-fix p-0"}
@@ -200,13 +204,14 @@ const AppRoutes = ({ adminInfo, handleLogin, handleLogout }) => {
                             <Route path="/admin/stores" element={<PrivateRoute requiredPermission="CONFIG_UNIDADES"><StoresManager /></PrivateRoute>} />
                             <Route path="/admin/shipping" element={<PrivateRoute requiredPermission="CONFIG_ENVIO"><ShippingManager /></PrivateRoute>} />
                             <Route path="/admin/pix-discount" element={<PrivateRoute requiredPermission="CONFIG_PIX"><PixDiscountModule /></PrivateRoute>} />
-                            <Route path="/admin/email-smtp" element={<PrivateRoute requiredPermission="CONFIG_EMAIL"><EmailSettings /></PrivateRoute>} />
-                            <Route path="/admin/impressoras" element={<PrivateRoute requiredPermission="CONFIG_UNIDADES"><ImpressorasPanel /></PrivateRoute>} />
+                            <Route path="/admin/email-smtp" element={<PrivateRoute requiredPermission="CONFIG_EMAIL"><PaginaPadrao titulo="E-mail de envio" descricao="Servidor que a loja usa para mandar e-mails aos clientes (pedidos, recuperação de senha e avisos)."><EmailSettings /></PaginaPadrao></PrivateRoute>} />
+                            <Route path="/admin/impressoras" element={<PrivateRoute requiredPermission="CONFIG_UNIDADES"><PaginaPadrao titulo="Impressoras" descricao="Impressoras térmicas da loja, o que cada uma imprime e quando imprime sozinha."><ImpressorasPanel /></PaginaPadrao></PrivateRoute>} />
 
                             {/* 🟢 MÓDULO FISCAL COM A NOVA TRAVA requiredModule="FISCAL" */}
                             <Route path="/admin/notas-fiscais" element={<PrivateRoute requiredPermission="FINANCEIRO_VIEW" requiredModule="FISCAL"><NotasFiscaisList /></PrivateRoute>} />
                             <Route path="/admin/cenarios-fiscais" element={<PrivateRoute requiredPermission="CONFIG_INTEGRATIONS" requiredModule="FISCAL"><CenariosFiscais /></PrivateRoute>} />
                             <Route path="/admin/regras-tributarias" element={<PrivateRoute requiredPermission="CONFIG_INTEGRATIONS" requiredModule="FISCAL"><RegrasTributarias /></PrivateRoute>} />
+                            <Route path="/admin/contador" element={<PrivateRoute requiredPermission="FINANCEIRO_VIEW" requiredModule="FISCAL"><PacoteContador /></PrivateRoute>} />
                             <Route path="/admin/tabelas-fiscais" element={<PrivateRoute requiredPermission="CONFIG_INTEGRATIONS" requiredModule="FISCAL"><TabelasFiscais /></PrivateRoute>} />
                             <Route path="/admin/cadastros-fiscais" element={<PrivateRoute requiredPermission="CONFIG_INTEGRATIONS" requiredModule="FISCAL"><CadastrosFiscais /></PrivateRoute>} />
                             <Route path="/admin/notas-entrada" element={<PrivateRoute requiredPermission="ESTOQUE_MANAGE" requiredModule="FISCAL"><ImportadorXml /></PrivateRoute>} />

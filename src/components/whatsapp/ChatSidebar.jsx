@@ -111,7 +111,7 @@ const ChatSidebar = ({ chats, selectedJid, onSelectChat, onSearch }) => {
                                     style={{
                                         backgroundColor: isSelected ? 'var(--bg-active, #e2e8f0)' : 'transparent',
                                         borderBottom: '1px solid var(--border-color)',
-                                        color: isSelected ? 'var(--text-active, #0f172a)' : 'var(--text-primary)'
+                                        color: isSelected ? 'var(--text-active, var(--az-text))' : 'var(--text-primary)'
                                     }}
                                 >
                                     <div className="d-flex w-100 align-items-center">

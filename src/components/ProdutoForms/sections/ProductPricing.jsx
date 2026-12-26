@@ -140,11 +140,11 @@ const ProductPricing = ({ formData, handleChange, setFormData, estoqueOriginal, 
 
     // Estilo comum para Selects nativos acompanharem o visual do CustomInput
     const flatSelectStyle = {
-        height: '50px',
-        border: '1px solid rgba(100, 116, 139, 0.2)',
-        borderRadius: '14px',
-        backgroundColor: 'var(--bg-sidebar, #F4F6FA)',
-        color: 'var(--text-secondary, #64748B)',
+        height: '44px',
+        border: '1px solid var(--az-input-border)',
+        borderRadius: 'var(--az-radius)',
+        backgroundColor: 'var(--az-surface)',
+        color: 'var(--az-text)',
         fontSize: '14px',
         boxShadow: 'none',
         cursor: 'pointer',
@@ -161,7 +161,7 @@ const ProductPricing = ({ formData, handleChange, setFormData, estoqueOriginal, 
                 <Row className="g-3 mb-4">
                     <Col md={isServico ? 6 : 12}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold small text-dark mb-1">O que você está cadastrando?</Form.Label>
+                            <Form.Label className="az-field-label mb-1">O que você está cadastrando?</Form.Label>
                             <Form.Select
                                 name="tipo_produto"
                                 value={formData.tipo_produto}
@@ -181,7 +181,7 @@ const ProductPricing = ({ formData, handleChange, setFormData, estoqueOriginal, 
                     {isServico && (
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold small text-dark mb-1">Duração Estimada (Minutos)</Form.Label>
+                                <Form.Label className="az-field-label mb-1">Duração Estimada (Minutos)</Form.Label>
                                 <CustomInput
                                     icon="bi-clock-history"
                                     type="number"
@@ -205,7 +205,7 @@ const ProductPricing = ({ formData, handleChange, setFormData, estoqueOriginal, 
 
             {!isServico && (
                 <Form.Group className="mb-4">
-                    <Form.Label className="fw-semibold small text-dark mb-1">Código de Barras Principal (EAN / SKU)</Form.Label>
+                    <Form.Label className="az-field-label mb-1">Código de Barras Principal (EAN / SKU)</Form.Label>
                     <div className="d-flex gap-2">
                         <CustomInput
                             icon="bi-upc-scan"
@@ -230,7 +230,7 @@ const ProductPricing = ({ formData, handleChange, setFormData, estoqueOriginal, 
             <Row className="g-3 mb-3">
                 <Col md={12}>
                     <Form.Group>
-                        <Form.Label className="fw-semibold small text-dark mb-1">
+                        <Form.Label className="az-field-label mb-1">
                             {isServico ? "Custo do Serviço (Opcional)" : "Preço de Custo"}
                         </Form.Label>
                         <CustomInput
@@ -253,7 +253,7 @@ const ProductPricing = ({ formData, handleChange, setFormData, estoqueOriginal, 
 
                 <Col md={6}>
                     <Form.Group>
-                        <Form.Label className="fw-semibold small text-dark mb-1">Margem de Lucro (%)</Form.Label>
+                        <Form.Label className="az-field-label mb-1">Margem de Lucro (%)</Form.Label>
                         <CustomInput
                             icon="bi-percent"
                             type="number"
@@ -268,7 +268,7 @@ const ProductPricing = ({ formData, handleChange, setFormData, estoqueOriginal, 
 
                 <Col md={6}>
                     <Form.Group>
-                        <Form.Label className="fw-semibold small text-dark mb-1">
+                        <Form.Label className="az-field-label mb-1">
                             {isServico ? "Preço do Serviço" : "Preço de Venda"}
                         </Form.Label>
                         <CustomInput
@@ -316,7 +316,7 @@ const ProductPricing = ({ formData, handleChange, setFormData, estoqueOriginal, 
                     <Row className="g-3 mb-4">
                         <Col xs={5}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold small text-dark mb-1">Unidade</Form.Label>
+                                <Form.Label className="az-field-label mb-1">Unidade</Form.Label>
                                 <Form.Select
                                     name="unidade"
                                     value={formData.unidade || 'UN'}
@@ -340,7 +340,7 @@ const ProductPricing = ({ formData, handleChange, setFormData, estoqueOriginal, 
                         </Col>
                         <Col xs={7}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold small text-dark mb-1">
+                                <Form.Label className="az-field-label mb-1">
                                     {hasVariacoes ? "Estoque (Soma da Grade)" : "Em Estoque"}
                                 </Form.Label>
                                 <CustomInput
@@ -361,6 +361,56 @@ const ProductPricing = ({ formData, handleChange, setFormData, estoqueOriginal, 
                             </Form.Group>
                         </Col>
                     </Row>
+
+                    {/* EMBALAGEM DE COMPRA: compra em CX/FD/PCT e vende em UN/KG */}
+                    <div className="az-embalagem mb-4">
+                        <div className="fw-semibold mb-1"><i className="bi bi-box2 me-2"></i>Como você compra este produto?</div>
+                        <div className="small mb-3" style={{ color: 'var(--az-text-2)' }}>
+                            Se o fornecedor manda em caixa, fardo ou pacote e você vende por {formData.unidade || 'UN'}, informe aqui. Na entrada da nota o sistema converte sozinho.
+                        </div>
+                        <Row className="g-2 align-items-end">
+                            <Col xs={12} md={5}>
+                                <Form.Label className="az-field-label mb-1">Compra em</Form.Label>
+                                <Form.Select
+                                    value={formData.unidade_compra || ''}
+                                    onChange={(e) => handleChange({ target: { name: 'unidade_compra', value: e.target.value } })}
+                                    style={flatSelectStyle}
+                                >
+                                    <option value="">Mesma unidade da venda</option>
+                                    <option value="CX">CX - Caixa</option>
+                                    <option value="FD">FD - Fardo</option>
+                                    <option value="PCT">PCT - Pacote</option>
+                                    <option value="SC">SC - Saco</option>
+                                    <option value="LT">LT - Lote</option>
+                                    <option value="DZ">DZ - Dúzia</option>
+                                    <option value="GL">GL - Galão</option>
+                                    <option value="KG">KG - Quilo</option>
+                                    <option value="UN">UN - Unidade</option>
+                                </Form.Select>
+                            </Col>
+                            {formData.unidade_compra && (
+                                <Col xs={12} md={7}>
+                                    <Form.Label className="az-field-label mb-1">
+                                        Quantos {formData.unidade || 'UN'} vêm em 1 {formData.unidade_compra}?
+                                    </Form.Label>
+                                    <CustomInput
+                                        type="number"
+                                        step="0.001"
+                                        min="0"
+                                        placeholder="Ex.: 12"
+                                        value={formData.fator_compra ?? ''}
+                                        onChange={(e) => handleChange({ target: { name: 'fator_compra', value: e.target.value } })}
+                                    />
+                                </Col>
+                            )}
+                        </Row>
+                        {formData.unidade_compra && Number(formData.fator_compra) > 0 && (
+                            <div className="small mt-2" style={{ color: 'var(--az-success)' }}>
+                                <i className="bi bi-check2-circle me-1"></i>
+                                1 {formData.unidade_compra} na nota = {Number(formData.fator_compra).toLocaleString('pt-BR')} {formData.unidade || 'UN'} no estoque. O custo é dividido por {Number(formData.fator_compra).toLocaleString('pt-BR')}.
+                            </div>
+                        )}
+                    </div>
 
                     <div>
                         <Form.Label className="fw-bold small text-primary mb-3">

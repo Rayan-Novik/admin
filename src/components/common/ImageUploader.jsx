@@ -212,7 +212,7 @@ const ImageUploader = ({ label, imageUrl, onImageUpload, isSubImage = false, max
                 }
 
                 .hover-text-primary:hover {
-                    color: #0d6efd !important;
+                    color: var(--az-primary) !important;
                 }
 
                 /* Ajustes para Modo Escuro */

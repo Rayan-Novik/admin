@@ -32,9 +32,9 @@ const TabelasFiscais = () => {
 
     const flatSelectStyle = {
         height: '48px',
-        border: '1px solid rgba(100, 116, 139, 0.2)',
-        borderRadius: '14px',
-        backgroundColor: 'var(--bg-sidebar, #F4F6FA)'
+        border: '1px solid var(--az-border)',
+        borderRadius: 'var(--az-radius-lg)',
+        backgroundColor: 'var(--bg-sidebar, var(--az-surface-2))'
     };
 
     const tabs = [
@@ -130,14 +130,26 @@ const TabelasFiscais = () => {
         }
     };
 
+    // Busca sem diferenciar acento/maiúscula; no código ignora pontos e traços (1902.19.00 = 19021900)
+    const normalizar = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const dadosFiltrados = dados.filter(item => {
         if (!busca) return true;
-        const termo = busca.toLowerCase();
+        const termo = normalizar(busca);
+        const termoDigitos = busca.replace(/\D/g, '');
         return (
-            String(item.codigo || '').toLowerCase().includes(termo) ||
-            String(item.descricao || item.descricao_reduzida || '').toLowerCase().includes(termo)
+            normalizar(item.codigo).includes(termo) ||
+            (termoDigitos.length >= 2 && String(item.codigo || '').includes(termoDigitos)) ||
+            normalizar(item.descricao || item.descricao_reduzida).includes(termo)
         );
     });
+
+    // Tabelas oficiais têm milhares de códigos (NCM ~10 mil): mostra em partes para a tela não travar
+    const POR_PAGINA = 100;
+    const [limiteVisivel, setLimiteVisivel] = useState(POR_PAGINA);
+    useEffect(() => { setLimiteVisivel(POR_PAGINA); }, [busca, tabelaAtiva]);
+    const dadosVisiveis = dadosFiltrados.slice(0, limiteVisivel);
+    const totalOficiais = dados.filter(d => d.tenant_id === 'GLOBAL').length;
+    const totalDaLoja = dados.length - totalOficiais;
 
     const abaAtualObj = tabs.find(t => t.id === tabelaAtiva);
 
@@ -350,8 +362,13 @@ const TabelasFiscais = () => {
                     />
                 </div>
                 <Badge bg="primary" className="rounded-pill px-3 py-2 fw-normal">
-                    {dadosFiltrados.length} códigos cadastrados
+                    {dadosFiltrados.length.toLocaleString('pt-BR')} {busca ? 'encontrados' : 'códigos'}
                 </Badge>
+                {!busca && totalOficiais > 0 && (
+                    <span className="small text-muted ms-2">
+                        {totalOficiais.toLocaleString('pt-BR')} da tabela oficial (todas as lojas) · {totalDaLoja.toLocaleString('pt-BR')} cadastrados pela loja
+                    </span>
+                )}
             </div>
 
             {/* Tabela de Consulta */}
@@ -369,12 +386,19 @@ const TabelasFiscais = () => {
                             </tr>
                         </thead>
                         <tbody>
-                            {dadosFiltrados.map(d => (
+                            {dadosVisiveis.map(d => (
                                 <tr key={d.id || d.codigo}>
                                     <td className="py-3 px-4">
                                         <span className="badge bg-light text-dark border font-monospace px-2 py-1 fs-6">
                                             {d.codigo}
                                         </span>
+                                        {d.tenant_id === 'GLOBAL' && (
+                                            <div className="mt-1">
+                                                <Badge bg="success" className="fw-normal" title="Código da tabela oficial (Siscomex/CONFAZ), disponível para todas as lojas">
+                                                    Tabela oficial
+                                                </Badge>
+                                            </div>
+                                        )}
                                     </td>
                                     <td className="py-3 px-4">
                                         <HumanCodeDisplay code={d.codigo} type={abaAtualObj?.type} fallbackText={d.descricao} showCode={false} />
@@ -404,7 +428,7 @@ const TabelasFiscais = () => {
                                         )}
                                     </td>
                                     <td className="py-3 px-4 text-end">
-                                        {tabelaAtiva !== 'cst-ibs-com-classificacoes' && (
+                                        {tabelaAtiva !== 'cst-ibs-com-classificacoes' && d.tenant_id !== 'GLOBAL' && (
                                             <RedButton
                                                 className="btn-sm px-2 bg-transparent text-danger border-0"
                                                 onClick={() => handleDelete(d.id, d.codigo)}
@@ -416,6 +440,18 @@ const TabelasFiscais = () => {
                                     </td>
                                 </tr>
                             ))}
+                            {dadosFiltrados.length > limiteVisivel && (
+                                <tr>
+                                    <td colSpan="4" className="text-center py-3">
+                                        <span className="small text-muted me-3">
+                                            Mostrando {limiteVisivel.toLocaleString('pt-BR')} de {dadosFiltrados.length.toLocaleString('pt-BR')}. Use a busca para achar um código.
+                                        </span>
+                                        <button type="button" className="btn btn-outline-primary btn-sm" onClick={() => setLimiteVisivel(v => v + 500)}>
+                                            Mostrar mais
+                                        </button>
+                                    </td>
+                                </tr>
+                            )}
                             {dadosFiltrados.length === 0 && (
                                 <tr>
                                     <td colSpan="4" className="text-center py-5 text-muted">

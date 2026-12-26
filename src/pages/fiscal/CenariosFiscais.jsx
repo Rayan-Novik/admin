@@ -40,13 +40,13 @@ const PRESET_CENARIOS = [
     },
     {
         icon: Building2,
-        titulo: 'Venda Interestadual / Para Empresa',
-        subtitulo: 'Venda para clientes ou empresas de fora do estado (NF-e grande)',
-        operacao: 'Venda Outro Estado (NF-e)',
+        titulo: 'Venda com NF-e (qualquer estado)',
+        subtitulo: 'Para empresas ou clientes de qualquer lugar: o CFOP muda sozinho pelo endereço',
+        operacao: 'Venda com NF-e',
         documento: 'NF-e',
         modelo: '55',
         finalidade: 1,
-        cfop_padrao: '6102',
+        cfop_padrao: '5102',
         movimenta_estoque: true,
         gera_financeiro: true,
         badgeColor: 'info'
@@ -66,6 +66,25 @@ const PRESET_CENARIOS = [
     }
 ];
 
+// Mesma correspondência do backend (cfopPorDestino.js), para mostrar na lista sem chamar a API
+const ESPECIAIS = { '5101': ['6101', '6107'], '5102': ['6102', '6108'], '5405': ['6404', '6404'], '5403': ['6403', '6403'] };
+const so4 = (v) => { const d = String(v || '').replace(/\D/g, ''); return d.length === 4 ? d : ''; };
+const paraInterno = (c) => ({ '6': '5', '7': '5', '2': '1', '3': '1' }[c[0]] ? { '6': '5', '7': '5', '2': '1', '3': '1' }[c[0]] + c.slice(1) : c);
+const grupo = (c, dest) => {
+    const saida = ['5', '6', '7'].includes(c[0]);
+    return ({ INTER: saida ? '6' : '2', EX: saida ? '7' : '3' })[dest] + c.slice(1);
+};
+export const cfopsDoTipo = (cen) => {
+    const base = paraInterno(so4(cen?.cfop_padrao) || '5102');
+    const esp = ESPECIAIS[base];
+    return {
+        interno: base,
+        interestadual: so4(cen?.cfop_interestadual) || (esp ? esp[0] : grupo(base, 'INTER')),
+        interestadual_nao_contrib: so4(cen?.cfop_interestadual_nao_contrib) || (esp ? esp[1] : grupo(base, 'INTER')),
+        exterior: so4(cen?.cfop_exterior) || grupo(base, 'EX')
+    };
+};
+
 const CenariosFiscais = () => {
     const [cenarios, setCenarios] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -82,6 +101,21 @@ const CenariosFiscais = () => {
         movimenta_estoque: true,
         gera_financeiro: true
     });
+
+    // Descrições oficiais dos CFOPs sugeridos para o CFOP interno digitado
+    const [sugestao, setSugestao] = useState(null);
+    useEffect(() => {
+        if (!modalOpen) return;
+        const cfop = so4(formData.cfop_padrao);
+        if (!cfop) { setSugestao(null); return; }
+        const t = setTimeout(async () => {
+            try {
+                const { data } = await api.get(`/fiscal/cenarios/sugestao-cfop?cfop=${cfop}`);
+                setSugestao(data);
+            } catch { setSugestao(null); }
+        }, 300);
+        return () => clearTimeout(t);
+    }, [formData.cfop_padrao, modalOpen]);
 
     const fetchCenarios = async () => {
         try {
@@ -101,7 +135,12 @@ const CenariosFiscais = () => {
 
     const handleOpenModal = (cenario = null) => {
         if (cenario) {
-            setFormData(cenario);
+            setFormData({
+                ...cenario,
+                cfop_interestadual: cenario.cfop_interestadual || '',
+                cfop_interestadual_nao_contrib: cenario.cfop_interestadual_nao_contrib || '',
+                cfop_exterior: cenario.cfop_exterior || ''
+            });
         } else {
             setFormData({
                 id: '',
@@ -167,9 +206,9 @@ const CenariosFiscais = () => {
 
     const flatSelectStyle = {
         height: '48px',
-        border: '1px solid rgba(100, 116, 139, 0.2)',
-        borderRadius: '14px',
-        backgroundColor: 'var(--bg-sidebar, #F4F6FA)'
+        border: '1px solid var(--az-border)',
+        borderRadius: 'var(--az-radius-lg)',
+        backgroundColor: 'var(--bg-sidebar, var(--az-surface-2))'
     };
 
     return (
@@ -261,13 +300,23 @@ const CenariosFiscais = () => {
                                                 bg={cen.modelo === '55' ? 'primary' : 'info'}
                                                 className="bg-opacity-15 text-dark fw-bold"
                                             >
-                                                {cen.documento === 'NFC-e' ? 'Cupom Fiscal (NFC-e)' : 'Nota Grande (NF-e)'}
+                                                {cen.modelo === '65' ? 'Cupom Fiscal (NFC-e)' : 'Nota Grande (NF-e)'}
                                             </Badge>
                                             <span className="text-muted small">(Mod {cen.modelo})</span>
                                         </div>
                                     </td>
                                     <td className="py-3 px-4">
-                                        <HumanCodeDisplay code={cen.cfop_padrao} type="cfop" badgeBg="secondary" />
+                                        <HumanCodeDisplay code={cfopsDoTipo(cen).interno} type="cfop" badgeBg="secondary" />
+                                        {cen.modelo === '55' ? (() => {
+                                            const c = cfopsDoTipo(cen);
+                                            return (
+                                                <div className="small text-muted mt-1">
+                                                    Outro estado: <strong>{c.interestadual}</strong> (empresa) / <strong>{c.interestadual_nao_contrib}</strong> (consumidor) · Exterior: <strong>{c.exterior}</strong>
+                                                </div>
+                                            );
+                                        })() : (
+                                            <div className="small text-muted mt-1">Cupom: sempre dentro do estado</div>
+                                        )}
                                     </td>
                                     <td className="py-3 px-4 text-center">
                                         <div className="d-flex justify-content-center gap-1.5">
@@ -356,8 +405,8 @@ const CenariosFiscais = () => {
                         </Col>
                         <Col md={6}>
                             <Form.Label className="small fw-semibold mb-1">
-                                Código de Operação (CFOP Padrão)
-                                <FriendlyFieldHelp text="5102 = Venda normal dentro do estado. 6102 = Venda para outro estado. 5202 = Devolução." />
+                                CFOP para venda dentro do estado
+                                <FriendlyFieldHelp text="5102 = venda de mercadoria comprada para revender. 5101 = venda de produção própria. 5202 = devolução. Para outros estados o sistema troca sozinho (veja abaixo)." />
                             </Form.Label>
                             <CustomInput
                                 value={formData.cfop_padrao}
@@ -365,6 +414,60 @@ const CenariosFiscais = () => {
                                 placeholder="Ex: 5102"
                             />
                         </Col>
+                        {formData.modelo === '55' ? (
+                            <Col md={12}>
+                                <div className="az-cfop-destino">
+                                    <div className="fw-semibold mb-1">O CFOP muda sozinho conforme o endereço do cliente</div>
+                                    <div className="small text-muted mb-3">
+                                        Deixe em branco para usar o automático. Só troque se o seu contador pedir.
+                                    </div>
+                                    {(() => {
+                                        const c = cfopsDoTipo({ cfop_padrao: formData.cfop_padrao });
+                                        const linhas = [
+                                            { rotulo: 'Cliente no mesmo estado', valor: c.interno, chave: 'interno', fixo: true },
+                                            { rotulo: 'Outro estado — empresa com Inscrição Estadual', valor: c.interestadual, chave: 'interestadual', campo: 'cfop_interestadual' },
+                                            { rotulo: 'Outro estado — consumidor final (sem IE)', valor: c.interestadual_nao_contrib, chave: 'interestadual_nao_contrib', campo: 'cfop_interestadual_nao_contrib' },
+                                            { rotulo: 'Cliente no exterior', valor: c.exterior, chave: 'exterior', campo: 'cfop_exterior' }
+                                        ];
+                                        return linhas.map(l => {
+                                            const proprio = l.campo ? so4(formData[l.campo]) : '';
+                                            const desc = !proprio ? sugestao?.[l.chave]?.descricao : null;
+                                            return (
+                                                <div key={l.chave} className="az-cfop-linha">
+                                                    <div className="flex-grow-1 min-w-0">
+                                                        <div className="small fw-semibold">{l.rotulo}</div>
+                                                        {desc && <div className="small text-muted text-truncate" title={desc}>{desc}</div>}
+                                                    </div>
+                                                    {l.fixo ? (
+                                                        <span className="az-cfop-fixo">{l.valor || '—'}</span>
+                                                    ) : (
+                                                        <Form.Control
+                                                            className="az-cfop-input"
+                                                            inputMode="numeric"
+                                                            maxLength={5}
+                                                            placeholder={l.valor}
+                                                            value={formData[l.campo] || ''}
+                                                            onChange={(e) => setFormData({ ...formData, [l.campo]: e.target.value.replace(/[^\d.]/g, '') })}
+                                                        />
+                                                    )}
+                                                </div>
+                                            );
+                                        });
+                                    })()}
+                                    <div className="small text-muted mt-2">
+                                        Produtos com ICMS já retido por substituição tributária (CST 60 / CSOSN 500) saem automaticamente com 5405 no estado e 6404 para fora.
+                                    </div>
+                                </div>
+                            </Col>
+                        ) : (
+                            <Col md={12}>
+                                <div className="az-cfop-destino small text-muted">
+                                    O cupom fiscal (NFC-e) é sempre uma venda presencial dentro do estado, então usa só o CFOP acima.
+                                    Para vender para outro estado, use um tipo de venda com NF-e.
+                                </div>
+                            </Col>
+                        )}
+
                         <Col md={12}>
                             <Form.Label className="small fw-semibold mb-1">
                                 Finalidade da Nota

@@ -238,7 +238,7 @@ const EmailSettings = () => {
                     <div className="d-flex flex-column gap-4 h-100">
                         
                         {/* 1. CARD DE AUTOMAÇÃO (ROBÔ) - BOTÃO GRANDE */}
-                        <Card className="border-0 shadow-sm rounded-4 overflow-hidden text-white" style={{background: 'linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%)'}}>
+                        <Card className="border-0 shadow-sm rounded-4 overflow-hidden text-white" style={{background: 'var(--az-primary)'}}>
                             <Card.Body className="p-4 p-md-5 position-relative">
                                 <div className="position-absolute top-0 end-0 p-3 opacity-25 d-none d-sm-block">
                                     <i className="bi bi-robot" style={{fontSize: '8rem', transform: 'rotate(15deg)'}}></i>
@@ -333,7 +333,7 @@ const EmailSettings = () => {
                 .btn-test { background-color: #f8f9fa; border-color: #dee2e6; color: #212529;}
 
                 /* MODO ESCURO */
-                body.dark-mode .clean-card { background-color: #0f172a !important; }
+                body.dark-mode .clean-card { background-color: var(--az-surface) !important; }
                 body.dark-mode .custom-title, body.dark-mode .custom-text-body { color: #f8fafc !important; }
                 
                 body.dark-mode .custom-input-bg {
@@ -350,7 +350,7 @@ const EmailSettings = () => {
                 }
                 
                 body.dark-mode .form-control::placeholder {
-                    color: #64748b !important;
+                    color: var(--az-text-2) !important;
                 }
 
                 body.dark-mode .custom-preview-header {

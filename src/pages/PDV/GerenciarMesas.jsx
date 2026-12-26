@@ -190,7 +190,7 @@ const GerenciarMesas = () => {
                 footer={
                     <>
                         <LightButton onClick={handleClose} className="flex-grow-1">Cancelar</LightButton>
-                        <CtaButton type="submit" color="#0A84FF" className="flex-grow-1">Salvar Mesa</CtaButton>
+                        <CtaButton type="submit" color="var(--az-primary)" className="flex-grow-1">Salvar Mesa</CtaButton>
                     </>
                 }
             >
@@ -210,7 +210,7 @@ const GerenciarMesas = () => {
                     <Form.Select
                         value={formData.status}
                         onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                        style={{ height: '50px', borderRadius: '14px', border: '1px solid rgba(100, 116, 139, 0.2)', backgroundColor: '#F4F6FA' }}
+                        style={{ height: '50px', borderRadius: 'var(--az-radius-lg)', border: '1px solid var(--az-border)', backgroundColor: 'var(--az-surface-2)' }}
                         className="shadow-none"
                     >
                         <option value="LIVRE">Livre</option>

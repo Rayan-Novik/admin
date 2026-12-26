@@ -321,7 +321,7 @@ export default function FinancialModule() {
 
         return (
             <Modal show={showSettleModal} onHide={() => setShowSettleModal(false)}>
-                <Modal.Header closeButton className={activeTab === 'payables' ? 'bg-danger text-white' : 'bg-success text-white'}>
+                <Modal.Header closeButton className="az-modal-head-bs">
                     <Modal.Title>{activeTab === 'payables' ? 'Pagar Conta' : 'Receber Conta'} #{selectedAccount.id}</Modal.Title>
                 </Modal.Header>
                 <Form onSubmit={handleBaixa}>

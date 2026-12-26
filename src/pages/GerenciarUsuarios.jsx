@@ -198,8 +198,8 @@ const GerenciarEquipe = () => {
     );
 
     const flatSelectStyle = {
-        height: '50px', border: '1px solid rgba(100, 116, 139, 0.2)', borderRadius: '14px',
-        backgroundColor: 'var(--bg-sidebar, #F4F6FA)', color: 'var(--text-primary, #0F172A)',
+        height: '50px', border: '1px solid var(--az-border)', borderRadius: 'var(--az-radius-lg)',
+        backgroundColor: 'var(--bg-sidebar, var(--az-surface-2))', color: 'var(--text-primary, var(--az-text))',
         fontSize: '14px', boxShadow: 'none', width: '100%', padding: '0 15px'
     };
 
@@ -339,7 +339,7 @@ const GerenciarEquipe = () => {
 
                                                 {podeEditar && (
                                                     <div className="col-12 col-lg-2 p-0 mt-2 mt-lg-0 d-flex flex-wrap justify-content-lg-end align-items-center gap-2">
-                                                        <SquareButton onClick={() => handleEditClick(func)} color="var(--bg-sidebar, #F4F6FA)">
+                                                        <SquareButton onClick={() => handleEditClick(func)} color="var(--bg-sidebar, var(--az-surface-2))">
                                                             <i className="bi bi-pencil text-primary"></i>
                                                         </SquareButton>
                                                         <RedSquareButton onClick={() => handleDeleteClick(func)}>
@@ -364,7 +364,7 @@ const GerenciarEquipe = () => {
             {/* --- MODAL CRIAÇÃO/EDIÇÃO --- */}
             {podeEditar && (
                 <Modal show={showModal} onHide={() => setShowModal(false)} centered backdrop="static" size="lg" contentClassName="border-0 rounded-4 shadow-lg overflow-hidden">
-                    <div className="p-4 text-white position-relative" style={{ backgroundColor: '#0f172a' }}>
+                    <div className="az-modal-head position-relative">
                         <button onClick={() => setShowModal(false)} className="position-absolute top-0 end-0 m-3 bg-white rounded-circle d-flex align-items-center justify-content-center shadow-sm" style={{ width: '32px', height: '32px', zIndex: 10, border: 'none' }}>
                             <i className="bi bi-x-lg text-dark" style={{ fontSize: '14px' }}></i>
                         </button>
@@ -397,7 +397,7 @@ const GerenciarEquipe = () => {
                                 </div>
                             </div>
 
-                            <div className="d-flex justify-content-between align-items-center mb-3 pt-3 border-top" style={{ borderColor: 'rgba(100, 116, 139, 0.15)' }}>
+                            <div className="d-flex justify-content-between align-items-center mb-3 pt-3 border-top" style={{ borderColor: 'var(--az-border)' }}>
                                 <div>
                                     <h6 className="text-uppercase small fw-bold mb-0" style={{ color: 'var(--text-secondary)', letterSpacing: '0.5px' }}>Segurança e Permissões</h6>
                                     <small className="text-secondary">Defina se a conta está ativa e as permissões de acesso.</small>
@@ -437,7 +437,7 @@ const GerenciarEquipe = () => {
                             </div>
 
                             {/* 🟢 SEÇÃO DE INTEGRAÇÃO WHAZING */}
-                            <div className="d-flex justify-content-between align-items-center mb-3 mt-4 pt-4 border-top" style={{ borderColor: 'rgba(100, 116, 139, 0.15)' }}>
+                            <div className="d-flex justify-content-between align-items-center mb-3 mt-4 pt-4 border-top" style={{ borderColor: 'var(--az-border)' }}>
                                 <div>
                                     <h6 className="text-uppercase small fw-bold mb-0" style={{ color: '#038bfe', letterSpacing: '0.5px' }}>
                                         <i className="bi bi-whatsapp me-2"></i>Acesso ao CRM (AzunWeb)

@@ -174,8 +174,11 @@ export default function ConfiguracoesFiscais() {
     };
 
     return (
-        <div className="container mt-4 mb-5">
-            <h2 className="mb-4">⚙️ Configurações Fiscais</h2>
+        <div className="container-fluid mt-3 pb-5">
+            <div className="mb-4">
+                <h4 className="fw-bold mb-1">Configuração fiscal</h4>
+                <p className="text-muted mb-0">Certificado digital, dados da empresa e endereço que vão nas notas fiscais.</p>
+            </div>
 
             {mensagem.texto && <div className={`alert ${mensagem.tipo}`}>{mensagem.texto}</div>}
 

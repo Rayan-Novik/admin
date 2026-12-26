@@ -17,21 +17,21 @@ export const SelectButton = ({
             style={{
                 width: width,
                 minWidth: '140px', // Garante que o texto não esmague no mobile
-                height: '50px',
-                border: '1px solid rgba(100, 116, 139, 0.2)',
-                borderRadius: '14px',
-                backgroundColor: 'var(--bg-sidebar, #F4F6FA)',
-                transition: 'all .3s ease',
+                height: '44px',
+                border: '1px solid var(--az-input-border)',
+                borderRadius: 'var(--az-radius)',
+                backgroundColor: 'var(--az-surface)',
+                transition: 'border-color .15s ease, box-shadow .15s ease',
                 flexWrap: 'nowrap',
                 cursor: disabled ? 'not-allowed' : 'pointer'
             }}
             onFocus={(e) => {
-                e.currentTarget.style.borderColor = 'rgba(100, 116, 139, 0.4)';
-                e.currentTarget.style.backgroundColor = 'var(--bg-main, #FFFFFF)';
+                e.currentTarget.style.borderColor = 'var(--az-primary)';
+                e.currentTarget.style.boxShadow = '0 0 0 1px var(--az-primary)';
             }}
             onBlur={(e) => {
-                e.currentTarget.style.borderColor = 'rgba(100, 116, 139, 0.2)';
-                e.currentTarget.style.backgroundColor = 'var(--bg-sidebar, #F4F6FA)';
+                e.currentTarget.style.borderColor = 'var(--az-input-border)';
+                e.currentTarget.style.boxShadow = 'none';
             }}
         >
             {/* Ícone opcional à esquerda */}
@@ -39,7 +39,7 @@ export const SelectButton = ({
                 <InputGroup.Text
                     className="border-0 ps-3 pe-0 bg-transparent d-flex align-items-center"
                 >
-                    <i className={`bi ${icon} fs-5`} style={{ color: 'var(--text-secondary, #64748B)' }}></i>
+                    <i className={`bi ${icon}`} style={{ color: 'var(--az-text-2)', fontSize: 16 }}></i>
                 </InputGroup.Text>
             )}
             
@@ -49,7 +49,7 @@ export const SelectButton = ({
                 disabled={disabled}
                 className="border-0 shadow-none h-100 bg-transparent fw-medium"
                 style={{
-                    color: 'var(--text-secondary, #64748B)',
+                    color: 'var(--az-text)',
                     fontSize: '14px',
                     cursor: disabled ? 'not-allowed' : 'pointer',
                     paddingLeft: icon ? '0.5rem' : '1rem'
