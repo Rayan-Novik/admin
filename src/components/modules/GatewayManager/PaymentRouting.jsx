@@ -20,7 +20,7 @@ const methodMetadata = {
     OFFLINE_PIX: { label: 'PIX (Maquininha)', icon: <FaQrcode className="text-info" size={24} /> }
 };
 
-const PaymentRouting = ({ rules, availableProviders, keyStatus, onUpdateRule, onApplyGlobal, onOpenModal }) => {
+const PaymentRouting = ({ rules, availableProviders, keyStatus, onUpdateRule, onApplyGlobal, onOpenModal, somenteSinal = false }) => {
     const onlineRules = rules.filter(r => !r.method.startsWith('OFFLINE_'));
     const offlineRules = rules.filter(r => r.method.startsWith('OFFLINE_'));
 
@@ -63,6 +63,49 @@ const PaymentRouting = ({ rules, availableProviders, keyStatus, onUpdateRule, on
             setSavingSinal(false);
         }
     };
+
+    // Modo atual: qual integração faz cada pagamento é escolhido em Fiscal → Finalizadoras.
+    // Aqui fica só o sinal de agendamento.
+    if (somenteSinal) {
+        return (
+            <>
+                <h6 className="fw-bold text-uppercase text-secondary mb-3 small ls-1">2. Pagamentos do site</h6>
+                <Row className="g-4 mb-5">
+                    <Col lg={7}>
+                        <Card className="h-100 shadow-sm border-0">
+                            <Card.Body>
+                                <h6 className="fw-bold mb-1">Qual integração cobra cada pagamento?</h6>
+                                <p className="small text-muted mb-3">
+                                    Isso agora é escolhido em cada finalizadora: abra a finalizadora (ex.: PIX), escolha o tipo
+                                    "PIX com QR Code" e a integração (ex.: Mercado Pago). A nota fiscal sai com essa finalizadora.
+                                </p>
+                                <a href="/admin/finalizadoras" className="btn btn-primary btn-sm">Abrir Finalizadoras</a>
+                            </Card.Body>
+                        </Card>
+                    </Col>
+                    <Col lg={5}>
+                        <Card className="h-100 shadow-sm border-0">
+                            <Card.Body className="d-flex flex-column justify-content-between">
+                                <div className="mb-3">
+                                    <h6 className="fw-bold mb-1"><FaCalendarCheck className="me-2" />Sinal antecipado (agendamento)</h6>
+                                    <small className="text-muted">Quanto do valor o cliente paga no site para confirmar uma reserva.</small>
+                                </div>
+                                <div className="d-flex align-items-center gap-2">
+                                    <InputGroup size="sm" style={{ maxWidth: 140 }}>
+                                        <Form.Control type="number" min="0" max="100" value={sinalPercent} onChange={(e) => setSinalPercent(e.target.value)} className="text-center fw-bold" />
+                                        <InputGroup.Text>%</InputGroup.Text>
+                                    </InputGroup>
+                                    <Button variant="primary" size="sm" onClick={handleSaveSinal} disabled={savingSinal}>
+                                        {savingSinal ? 'Salvando...' : 'Salvar'}
+                                    </Button>
+                                </div>
+                            </Card.Body>
+                        </Card>
+                    </Col>
+                </Row>
+            </>
+        );
+    }
 
     return (
         <>

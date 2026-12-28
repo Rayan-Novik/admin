@@ -143,9 +143,9 @@ const GatewayConfig = () => {
             {/* 🚀 CABEÇALHO COM O NOVO BOTÃO */}
             <div className="d-flex justify-content-between align-items-center mb-4 mb-md-5">
                 <div>
-                    <h4 className="fw-bolder text-dark mb-1" style={{ letterSpacing: '-0.5px' }}>Gateways & Roteamento</h4>
+                    <h4 className="fw-bolder text-dark mb-1" style={{ letterSpacing: '-0.5px' }}>Meios de Pagamento</h4>
                     <p className="text-muted mb-0" style={{ fontSize: '0.85rem' }}>
-                        Configure suas credenciais e os métodos de pagamento (Online e na Entrega). As alterações são salvas automaticamente.
+                        Conecte aqui as integrações de pagamento (Mercado Pago, Asaas, Stripe...). Qual integração cobra cada pagamento é escolhido em Fiscal → Finalizadoras.
                     </p>
                 </div>
                 {/* 🟢 BOTÃO PARA ABRIR O MODAL DE TAXAS */}
@@ -174,6 +174,7 @@ const GatewayConfig = () => {
                 onUpdateRule={handleLocalUpdate} 
                 onApplyGlobal={handleApplyGlobal}
                 onOpenModal={openConfigModal}
+                somenteSinal
             />
 
             {/* SEÇÃO 4: SmartTEF & Maquininhas Mercado Pago Point (via SmartTefService) */}

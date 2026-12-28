@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Button, Spinner, Alert, Row, Col, InputGroup, Form, Container, Pagination, Nav, Badge } from 'react-bootstrap';
 import { AnimatePresence, motion } from 'framer-motion';
 import api from '../../services/api';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { Calendar } from 'lucide-react';
 import { CtaButton } from '../../components/ui/buttons/CtaButton'
@@ -25,6 +26,7 @@ const paginasVisiveis = (atual, total) => {
 };
 
 const OrderListPage = () => {
+    const navigate = useNavigate();
 
     // ==============================================================
     // LÓGICA DE PERMISSÕES
@@ -194,6 +196,8 @@ const OrderListPage = () => {
             else if (['pdv', 'balcao', 'caixa'].includes(p.canal_venda?.toLowerCase())) {
                 origemNormalizada = 'pdv';
             }
+            // Pedido manual feito pelo painel para cliente sem cadastro: mostra o nome digitado
+            if (p.canal_venda === 'painel' && p.nome_cliente_comanda) nomeCliente = p.nome_cliente_comanda;
 
             return {
                 ...p,
@@ -434,6 +438,10 @@ const OrderListPage = () => {
                             <span className="text-success fw-bold fs-5">{formatCurrency(stats.valorTotal)}</span>
                         </div>
 
+                        <button type="button" className="btn btn-primary" onClick={() => navigate('/orders/novo')}>
+                            <i className="bi bi-plus-lg me-2"></i>Novo pedido
+                        </button>
+
                         <CtaButton
                             onClick={() => setShowAgenda(true)}
                         >
@@ -460,6 +468,9 @@ const OrderListPage = () => {
                     </div>
                     
                     <div className="d-flex gap-2 mb-3">
+                        <button type="button" className="btn btn-primary flex-grow-1" onClick={() => navigate('/orders/novo')}>
+                            <i className="bi bi-plus-lg me-1"></i>Novo pedido
+                        </button>
                         <SquareButton
                             onClick={() => setShowAgenda(true)}
                         >

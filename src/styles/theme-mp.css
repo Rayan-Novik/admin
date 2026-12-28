@@ -1321,3 +1321,130 @@ html[data-az-header="light"] body.dark-mode .az-sidebar .az-sidebar-brand {
 }
 html[data-az-header="light"] body.dark-mode .az-sidebar .az-sidebar-brand .az-brand-name,
 html[data-az-header="light"] body.dark-mode .az-sidebar .az-sidebar-brand .az-brand-sub { color: var(--az-text); }
+
+/* ============================================================
+   28. SINCRONIZAÇÃO DOS CAIXAS POR TABELA (Caixas PDV → Sincronizar)
+   ============================================================ */
+.az-sync-tabelas {
+    border: 1px solid var(--az-border);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--az-surface);
+}
+.az-sync-linha {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--az-border);
+}
+.az-sync-linha:last-child { border-bottom: 0; }
+.az-sync-icone {
+    width: 36px; height: 36px; flex: 0 0 36px;
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--az-primary-soft);
+    color: var(--az-primary);
+}
+.az-sync-nome { font-weight: 600; font-size: 14px; color: var(--az-text); }
+.az-sync-desc { font-size: 12px; color: var(--az-text-2); }
+.az-sync-ok {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 12px; font-weight: 600;
+    color: var(--az-success);
+    white-space: nowrap;
+}
+.az-sync-linha .btn { white-space: nowrap; }
+
+/* ===== 29. Tipo do caixa (fiscal x não fiscal) na lista de Caixas PDV ===== */
+.az-caixa-tipo {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px; font-weight: 600;
+    white-space: nowrap;
+}
+.az-caixa-tipo::before {
+    content: ""; width: 7px; height: 7px; border-radius: 50%;
+    background: currentColor;
+}
+.az-caixa-tipo.fiscal { background: var(--az-primary-soft); color: var(--az-primary); }
+.az-caixa-tipo.nao-fiscal { background: rgba(0, 0, 0, 0.06); color: var(--az-text-2); }
+body.dark-mode .az-caixa-tipo.nao-fiscal { background: rgba(255, 255, 255, 0.08); }
+
+/* =========================================================================
+   30. Novo pedido (pedido manual pelo painel)
+   ========================================================================= */
+.az-novo-pedido { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 16px; align-items: start; }
+.az-np-resumo { display: flex; flex-direction: column; gap: 12px; position: sticky; top: 72px; }
+.az-np-resumo .card-body { padding: 16px; }
+.az-np-titulo { font-size: 0.95rem; font-weight: 600; color: var(--az-text); margin-bottom: 12px; }
+.az-np-busca { position: relative; margin-bottom: 14px; }
+.az-np-busca svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--az-text-3); }
+.az-np-busca .form-control { padding-left: 36px; }
+.az-np-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.az-np-produto {
+    display: flex; align-items: center; gap: 10px; text-align: left;
+    background: var(--az-surface); border: 1px solid var(--az-border); border-radius: var(--az-radius);
+    padding: 10px; color: var(--az-text); transition: border-color .15s, background .15s;
+}
+.az-np-produto:hover { border-color: var(--az-primary); background: var(--az-primary-soft); }
+.az-np-foto {
+    width: 48px; height: 48px; flex-shrink: 0; border-radius: 8px; overflow: hidden;
+    background: var(--az-surface-2); display: flex; align-items: center; justify-content: center; color: var(--az-text-3);
+}
+.az-np-foto img { width: 100%; height: 100%; object-fit: cover; }
+.az-np-info { display: flex; flex-direction: column; min-width: 0; flex-grow: 1; }
+.az-np-nome { font-weight: 500; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.az-np-preco { font-weight: 600; color: var(--az-text); font-size: 0.9rem; }
+.az-np-estoque { font-size: 0.75rem; color: var(--az-text-2); }
+.az-np-estoque.zerado { color: var(--az-danger); }
+.az-np-mais { color: var(--az-primary); flex-shrink: 0; }
+.az-np-item { padding: 10px 0; border-bottom: 1px solid var(--az-border); }
+.az-np-item:last-child { border-bottom: 0; padding-bottom: 0; }
+.az-np-qtd {
+    display: inline-flex; align-items: center; border: 1px solid var(--az-input-border);
+    border-radius: 8px; overflow: hidden; flex-shrink: 0;
+}
+.az-np-qtd button {
+    border: 0; background: transparent; width: 30px; height: 30px; color: var(--az-primary);
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.az-np-qtd button:hover:not(:disabled) { background: var(--az-primary-soft); }
+.az-np-qtd button:disabled { color: var(--az-text-3); }
+.az-np-qtd span { min-width: 26px; text-align: center; font-weight: 600; font-size: 0.9rem; }
+.az-np-endereco { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.az-np-totais > div { display: flex; justify-content: space-between; padding: 3px 0; color: var(--az-text-2); font-size: 0.9rem; }
+.az-np-totais .az-np-total {
+    color: var(--az-text); font-weight: 700; font-size: 1.15rem;
+    border-top: 1px solid var(--az-border); margin-top: 6px; padding-top: 10px;
+}
+.az-np-cliente-escolhido { display: flex; align-items: center; gap: 10px; }
+.az-np-spinner { position: absolute; right: 10px; top: 11px; }
+.az-np-sugestoes {
+    position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px);
+    background: var(--az-surface); border: 1px solid var(--az-border); border-radius: var(--az-radius);
+    box-shadow: var(--az-shadow-md); overflow: hidden;
+}
+.az-np-sugestoes button {
+    display: flex; flex-direction: column; width: 100%; text-align: left; border: 0; background: transparent;
+    padding: 8px 12px; color: var(--az-text);
+}
+.az-np-sugestoes button:hover { background: var(--az-hover); }
+.az-np-opcao {
+    display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-bottom: 6px;
+    border: 1px solid var(--az-border); border-radius: var(--az-radius);
+}
+.az-np-opcao.marcada { border-color: var(--az-primary); background: var(--az-primary-soft); }
+@media (max-width: 991.98px) {
+    .az-novo-pedido { grid-template-columns: 1fr; }
+    .az-np-resumo { position: static; }
+}
+
+/* =========================================================================
+   31. Finalizadoras: bloco de integração
+   ========================================================================= */
+.az-fin-integracao {
+    border: 1px solid var(--az-border); border-radius: var(--az-radius);
+    background: var(--az-surface-2); padding: 14px 16px;
+}

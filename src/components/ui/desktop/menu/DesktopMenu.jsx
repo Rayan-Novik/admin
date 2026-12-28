@@ -33,7 +33,15 @@ const DesktopMenu = ({
             .map((i) => ({ ...i, groupTitle: g.items.length > 1 ? g.title : null })))
         : [];
 
-    const isPathActive = (to) => (to === '/' ? location.pathname === '/' : location.pathname.startsWith(to));
+    // Item ativo: caminho igual, ou começa por ele, desde que nenhum item mais específico do menu também combine
+    // (ex.: em /orders/novo fica ativo só "Novo pedido", não "Pedidos")
+    const todosCaminhos = filteredMenuGroups.flatMap((g) => g.items.map((i) => i.to)).filter(Boolean);
+    const isPathActive = (to) => {
+        const p = location.pathname;
+        if (to === '/') return p === '/';
+        if (!p.startsWith(to)) return false;
+        return !todosCaminhos.some((outro) => outro !== to && outro.startsWith(to) && p.startsWith(outro));
+    };
 
     const NavItem = ({ to, icon, text, nested = false }) => {
         const isActive = isPathActive(to);

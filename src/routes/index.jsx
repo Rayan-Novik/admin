@@ -16,6 +16,7 @@ import PaginaPadrao from '../components/ui/PaginaPadrao';
 import ProductListPage from '../pages/ProductListPage';
 import GlobalAuditPage from '../pages/GlobalAuditPage';
 import OrderListPage from '../pages/Pedidos/OrderListPage';
+import NovoPedidoPage from '../pages/Pedidos/NovoPedidoPage';
 import OrderDetailMLPage from '../pages/Pedidos/OrderDetailMLPage';
 import ProductEditPage from '../pages/ProductEditPage';
 import ProductCreatePage from '../pages/ProductCreatePage';
@@ -213,7 +214,11 @@ const AppRoutes = ({ adminInfo, handleLogin, handleLogout }) => {
                             <Route path="/admin/regras-tributarias" element={<PrivateRoute requiredPermission="CONFIG_INTEGRATIONS" requiredModule="FISCAL"><RegrasTributarias /></PrivateRoute>} />
                             <Route path="/admin/contador" element={<PrivateRoute requiredPermission="FINANCEIRO_VIEW" requiredModule="FISCAL"><PacoteContador /></PrivateRoute>} />
                             <Route path="/admin/tabelas-fiscais" element={<PrivateRoute requiredPermission="CONFIG_INTEGRATIONS" requiredModule="FISCAL"><TabelasFiscais /></PrivateRoute>} />
-                            <Route path="/admin/cadastros-fiscais" element={<PrivateRoute requiredPermission="CONFIG_INTEGRATIONS" requiredModule="FISCAL"><CadastrosFiscais /></PrivateRoute>} />
+                            <Route path="/admin/series" element={<PrivateRoute requiredPermission="CONFIG_INTEGRATIONS" requiredModule="FISCAL"><CadastrosFiscais aba="series" /></PrivateRoute>} />
+                            <Route path="/admin/finalizadoras" element={<PrivateRoute requiredPermission="CONFIG_INTEGRATIONS" requiredModule="FISCAL"><CadastrosFiscais aba="formas-pagamento" /></PrivateRoute>} />
+                            <Route path="/admin/cadastro-clientes" element={<PrivateRoute requiredPermission="CONFIG_INTEGRATIONS" requiredModule="FISCAL"><CadastrosFiscais aba="destinatarios" /></PrivateRoute>} />
+                            <Route path="/admin/fiscal-avancado" element={<PrivateRoute requiredPermission="CONFIG_INTEGRATIONS" requiredModule="FISCAL"><CadastrosFiscais aba="avancado" /></PrivateRoute>} />
+                            <Route path="/admin/cadastros-fiscais" element={<Navigate to="/admin/series" replace />} />
                             <Route path="/admin/notas-entrada" element={<PrivateRoute requiredPermission="ESTOQUE_MANAGE" requiredModule="FISCAL"><ImportadorXml /></PrivateRoute>} />
                             <Route path="/admin/nfce/:id" element={<PrivateRoute requiredPermission="FINANCEIRO_VIEW" requiredModule="FISCAL"><NfceView /></PrivateRoute>} />
                             <Route path="/admin/config-fiscal" element={<PrivateRoute requiredPermission="CONFIG_INTEGRATIONS" requiredModule="FISCAL"><ConfiguracoesFiscais /></PrivateRoute>} />
@@ -233,6 +238,7 @@ const AppRoutes = ({ adminInfo, handleLogin, handleLogout }) => {
 
                             {/* PEDIDOS E LOGÍSTICA */}
                             <Route path="/orders" element={<PrivateRoute requiredPermission="PEDIDOS_VIEW"><OrderListPage /></PrivateRoute>} />
+                            <Route path="/orders/novo" element={<PrivateRoute requiredPermission="PEDIDOS_MANAGE"><NovoPedidoPage /></PrivateRoute>} />
                             <Route path="/admin/entregas" element={<PrivateRoute requiredPermission="ENTREGAS_MAPA_VIEW"><MapaEntregasPage /></PrivateRoute>} />
                             <Route path="/admin/order/:id" element={<PrivateRoute requiredPermission="PEDIDOS_VIEW"><OrderDetailPage /></PrivateRoute>} />
                             <Route path='/admin/mercadolivre/order/:id' element={<PrivateRoute requiredPermission="PEDIDOS_VIEW"><OrderDetailMLPage /></PrivateRoute>} />

@@ -18,11 +18,28 @@ import {
     Laptop,
     Send,
     MapPin,
-    Unlink
+    Unlink,
+    Package,
+    Tags,
+    CreditCard,
+    Users,
+    LayoutGrid,
+    Building2
 } from 'lucide-react';
+
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import api from '../../services/api';
+
+// Cada tabela do caixa tem a sua própria sincronização (o caixa só troca o que foi enviado).
+const TABELAS_SYNC = [
+    { id: 'produtos', nome: 'Produtos', desc: 'Preços, códigos de barras, unidades, estoque e complementos', Icone: Package },
+    { id: 'categorias', nome: 'Categorias', desc: 'Grupos do cardápio usados nos botões do caixa', Icone: Tags },
+    { id: 'formas_pagamento', nome: 'Formas de pagamento', desc: 'Dinheiro, PIX, cartões e vales', Icone: CreditCard },
+    { id: 'funcionarios', nome: 'Equipe e senhas', desc: 'Quem pode entrar no caixa (inclusive o dono, com a senha do painel)', Icone: Users },
+    { id: 'mesas', nome: 'Mesas', desc: 'Mesas e comandas abertas', Icone: LayoutGrid },
+    { id: 'empresa', nome: 'Empresa e aparência', desc: 'Dados da empresa, logo, cores e módulos', Icone: Building2 },
+];
 
 export default function CaixasManagerPage() {
     const navigate = useNavigate();
@@ -41,7 +58,8 @@ export default function CaixasManagerPage() {
         nome: '',
         numero_caixa: '',
         serie_numero: '',
-        ultimo_numero: 0
+        ultimo_numero: 0,
+        fiscal: true
     });
 
     const [modalEditarNumero, setModalEditarNumero] = useState(false);
@@ -58,13 +76,8 @@ export default function CaixasManagerPage() {
     // Modal Disparar Carga aos Caixas
     const [modalCargaOpen, setModalCargaOpen] = useState(false);
     const [caixasSelecionados, setCaixasSelecionados] = useState([]);
-    const [disparandoCarga, setDisparandoCarga] = useState(false);
-    const [opcoesCarga, setOpcoesCarga] = useState({
-        produtos: true,
-        categorias: true,
-        formas_pagamento: true,
-        fiscal: true
-    });
+    const [disparandoCarga, setDisparandoCarga] = useState(null); // id da tabela, 'tudo' ou null
+    const [resultadoSync, setResultadoSync] = useState({}); // { produtos: '14:32', ... }
 
     const handleAbrirModalCarga = () => {
         const ids = (caixasData.caixas || []).filter(c => c.ativo).map(c => c.id);
@@ -86,26 +99,34 @@ export default function CaixasManagerPage() {
         );
     };
 
-    const handleDispararCarga = async (e) => {
-        e.preventDefault();
+    // tabela = id de TABELAS_SYNC, ou null para sincronizar tudo
+    const enviarSincronizacao = async (tabela = null) => {
         if (caixasSelecionados.length === 0) {
-            toast.warning("Selecione ao menos um caixa para receber a carga.");
+            toast.warning("Selecione ao menos um caixa.");
             return;
         }
-
-        setDisparandoCarga(true);
+        setDisparandoCarga(tabela || 'tudo');
         try {
-            const { data } = await api.post('/pdv/caixas/disparar-carga', {
+            await api.post('/pdv/caixas/disparar-carga', {
                 caixas_ids: caixasSelecionados,
-                opcoes: opcoesCarga
+                opcoes: tabela ? { tabelas: [tabela] } : {}
             });
-            toast.success(`🚀 ${data.message} (${data.total_produtos} produtos, ${data.total_categorias} categorias)`, { autoClose: 6000 });
-            setModalCargaOpen(false);
+            const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            const enviadas = tabela ? [tabela] : TABELAS_SYNC.map(t => t.id);
+            setResultadoSync(prev => ({ ...prev, ...Object.fromEntries(enviadas.map(t => [t, hora])) }));
+            const nome = tabela ? TABELAS_SYNC.find(t => t.id === tabela)?.nome : 'Tudo';
+            toast.success(`${nome} enviado para ${caixasSelecionados.length} caixa(s). O caixa atualiza em instantes.`);
+            if (!tabela) setModalCargaOpen(false);
         } catch (error) {
-            toast.error(error.response?.data?.message || 'Erro ao disparar carga de dados.');
+            toast.error(error.response?.data?.message || 'Erro ao enviar a sincronização.');
         } finally {
-            setDisparandoCarga(false);
+            setDisparandoCarga(null);
         }
+    };
+
+    const handleDispararCarga = (e) => {
+        e.preventDefault();
+        enviarSincronizacao(null);
     };
 
     const carregarCaixas = async () => {
@@ -196,7 +217,8 @@ export default function CaixasManagerPage() {
             nome: `Caixa ${String(proxNumero).padStart(2, '0')}`,
             numero_caixa: proxNumero,
             serie_numero: proxNumero,
-            ultimo_numero: 0
+            ultimo_numero: 0,
+            fiscal: caixasData.tem_config_fiscal !== false
         });
         setModalNovoCaixa(true);
     };
@@ -208,8 +230,11 @@ export default function CaixasManagerPage() {
             const { data } = await api.post('/pdv/caixas', {
                 nome: novoCaixaForm.nome,
                 numero_caixa: Number(novoCaixaForm.numero_caixa),
-                serie_numero: Number(novoCaixaForm.serie_numero),
-                ultimo_numero: Number(novoCaixaForm.ultimo_numero) || 0
+                fiscal: novoCaixaForm.fiscal,
+                ...(novoCaixaForm.fiscal ? {
+                    serie_numero: Number(novoCaixaForm.serie_numero),
+                    ultimo_numero: Number(novoCaixaForm.ultimo_numero) || 0
+                } : {})
             });
             const tokenCriado = data.caixa?.token_conexao;
             if (tokenCriado) {
@@ -256,8 +281,8 @@ export default function CaixasManagerPage() {
             return;
         }
         try {
-            await api.delete(`/pdv/caixas/${caixa.id}`);
-            toast.success('Caixa excluído com sucesso!');
+            const { data } = await api.delete(`/pdv/caixas/${caixa.id}`);
+            toast.success(data?.message || 'Caixa excluído.', { autoClose: 6000 });
             carregarCaixas();
         } catch (error) {
             toast.error(error.response?.data?.message || 'Erro ao excluir caixa.');
@@ -274,7 +299,7 @@ export default function CaixasManagerPage() {
                         Gerenciamento de Caixas & Terminais PDV
                     </h4>
                     <p className="text-muted small mb-0">
-                        Cadastre os caixas da loja e vincule cada terminal à sua própria Série de NFC-e (Modelo 65) com numeração sequencial independente.
+                        Cadastre os caixas da loja. Caixa fiscal emite NFC-e com série própria; caixa não fiscal só registra a venda e imprime recibo.
                     </p>
                 </div>
                 <div className="d-flex gap-2">
@@ -414,7 +439,7 @@ export default function CaixasManagerPage() {
             {/* Tabela de Caixas */}
             <div className="bg-white rounded-4 border shadow-sm overflow-hidden">
                 <div className="p-3 px-4 border-bottom d-flex justify-content-between align-items-center bg-light bg-opacity-50">
-                    <h6 className="fw-bold mb-0 text-dark">Terminais de Caixa e Numerações NFC-e</h6>
+                    <h6 className="fw-bold mb-0 text-dark">Terminais de caixa</h6>
                     <small className="text-muted">
                         Cada caixa físico deve ser configurado com seu número correspondente
                     </small>
@@ -448,10 +473,10 @@ export default function CaixasManagerPage() {
                                     <th className="ps-4">Terminal / Caixa</th>
                                     <th>Token de Conexão (.EXE)</th>
                                     <th>Nº do Caixa</th>
-                                    <th>Modelo Documento</th>
+                                    <th>Tipo</th>
                                     <th>Série NFC-e</th>
                                     <th>Último Nº Emitido</th>
-                                    <th>Próximo Nº SEFAZ</th>
+                                    <th>Próximo Nº</th>
                                     <th>Status</th>
                                     <th className="text-end pe-4">Ações</th>
                                 </tr>
@@ -504,16 +529,28 @@ export default function CaixasManagerPage() {
                                             </Badge>
                                         </td>
                                         <td>
-                                            <Badge bg="info" className="text-white rounded-pill px-2.5 py-1.5" style={{ fontSize: '11px' }}>
-                                                Modelo 65 (NFC-e)
-                                            </Badge>
+                                            {c.fiscal === false ? (
+                                                <span className="az-caixa-tipo nao-fiscal" title="Registra a venda e imprime recibo. Nunca emite nota.">
+                                                    Não fiscal · sem nota
+                                                </span>
+                                            ) : (
+                                                <span className="az-caixa-tipo fiscal" title="Emite NFC-e (modelo 65)">
+                                                    Fiscal · NFC-e
+                                                </span>
+                                            )}
+                                            <small className="d-block text-muted mt-1" style={{ fontSize: '11px' }}>
+                                                Instalador: {c.fiscal === false ? 'Azun PDV Não Fiscal' : 'Azun PDV'}
+                                            </small>
                                         </td>
                                         <td>
+                                            {c.fiscal === false ? <span className="text-muted">—</span> : (
                                             <span className="fw-bold text-primary font-monospace" style={{ fontSize: '13px' }}>
                                                 Série {c.serie_numero || c.serie?.serie || c.numero_caixa}
                                             </span>
+                                            )}
                                         </td>
                                         <td>
+                                            {c.fiscal === false ? <span className="text-muted">—</span> : (
                                             <div className="d-flex align-items-center gap-2">
                                                 <span className="fw-bold font-monospace text-dark" style={{ fontSize: '14px' }}>
                                                     {c.ultimo_numero ?? 0}
@@ -527,11 +564,14 @@ export default function CaixasManagerPage() {
                                                     <Edit3 size={13} className="text-muted" />
                                                 </button>
                                             </div>
+                                            )}
                                         </td>
                                         <td>
+                                            {c.fiscal === false ? <span className="text-muted">—</span> : (
                                             <span className="badge bg-success bg-opacity-10 text-success fw-bold font-monospace px-2.5 py-1.5 rounded-pill" style={{ fontSize: '12px' }}>
                                                 {c.proximo_numero || (Number(c.ultimo_numero || 0) + 1)}
                                             </span>
+                                            )}
                                         </td>
                                         <td>
                                             {c.ativo ? (
@@ -636,6 +676,32 @@ export default function CaixasManagerPage() {
                     <Modal.Body className="p-4">
                         <Row className="g-3">
                             <Col md={12}>
+                                <Form.Label className="small fw-bold text-muted mb-1">Tipo de caixa</Form.Label>
+                                <div className="btn-group w-100 az-inicio-periodo" role="group">
+                                    <button
+                                        type="button"
+                                        className={`btn ${novoCaixaForm.fiscal ? 'ativo' : ''}`}
+                                        disabled={caixasData.tem_config_fiscal === false}
+                                        onClick={() => setNovoCaixaForm({ ...novoCaixaForm, fiscal: true })}
+                                    >
+                                        Fiscal (NFC-e)
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={`btn ${!novoCaixaForm.fiscal ? 'ativo' : ''}`}
+                                        onClick={() => setNovoCaixaForm({ ...novoCaixaForm, fiscal: false })}
+                                    >
+                                        Não fiscal (sem nota)
+                                    </button>
+                                </div>
+                                <Form.Text className="text-muted small">
+                                    {novoCaixaForm.fiscal
+                                        ? 'Emite cupom fiscal. Use o instalador Azun PDV.'
+                                        : 'Só registra a venda e imprime recibo. Use o instalador Azun PDV Não Fiscal.'}
+                                    {caixasData.tem_config_fiscal === false && ' A loja ainda não tem Configuração Fiscal, então só dá para criar caixa não fiscal.'}
+                                </Form.Text>
+                            </Col>
+                            <Col md={12}>
                                 <Form.Label className="small fw-bold text-muted mb-1">Nome do Caixa</Form.Label>
                                 <Form.Control
                                     required
@@ -644,7 +710,7 @@ export default function CaixasManagerPage() {
                                     placeholder="Ex: Caixa 02 - Salão"
                                 />
                             </Col>
-                            <Col md={6}>
+                            <Col md={novoCaixaForm.fiscal ? 6 : 12}>
                                 <Form.Label className="small fw-bold text-muted mb-1">Nº do Terminal</Form.Label>
                                 <Form.Control
                                     type="number"
@@ -654,6 +720,7 @@ export default function CaixasManagerPage() {
                                     min="1"
                                 />
                             </Col>
+                            {novoCaixaForm.fiscal && (<>
                             <Col md={6}>
                                 <Form.Label className="small fw-bold text-muted mb-1">Série NFC-e (Mod. 65)</Form.Label>
                                 <Form.Control
@@ -676,15 +743,16 @@ export default function CaixasManagerPage() {
                                     Deixe 0 se esta série nunca foi utilizada na SEFAZ. O primeiro cupom emitido será o número 1.
                                 </Form.Text>
                             </Col>
+                            </>)}
                             <Col md={12}>
                                 <div className="p-3 rounded-4 bg-primary bg-opacity-10 border border-primary border-opacity-25 d-flex align-items-center gap-3">
-                                    <div className="p-2 rounded-circle bg-primary bg-opacity-20 text-primary flex-shrink-0">
-                                        <Key size={20} />
+                                    <div className="az-sync-icone flex-shrink-0">
+                                        <Key size={18} />
                                     </div>
                                     <div className="small">
                                         <strong className="text-primary d-block">Geração Automática do Token de Conexão:</strong>
                                         <span className="text-muted">
-                                            Um token exclusivo (ex: <code>CX-9A7B-81F2</code>) será gerado automaticamente para você inserir no instalador do <strong>PDV Desktop (.exe)</strong> e sincronizar as vendas.
+                                            Um token exclusivo (ex: <code>CX-9A7B-81F2</code>) será gerado para você colar no instalador <strong>{novoCaixaForm.fiscal ? 'Azun PDV' : 'Azun PDV Não Fiscal'}</strong>. O outro instalador não aceita esse token.
                                         </span>
                                     </div>
                                 </div>
@@ -791,8 +859,8 @@ export default function CaixasManagerPage() {
                             <Send size={20} />
                         </div>
                         <div>
-                            <h6 className="fw-bold mb-0 text-dark">Enviar Lote de Informações aos Caixas PDV</h6>
-                            <small className="text-muted">Selecione quais caixas físicos receberão o catálogo e regras fiscais atualizados</small>
+                            <h6 className="fw-bold mb-0 text-dark">Sincronizar caixas</h6>
+                            <small className="text-muted">Escolha os caixas e envie cada parte separada, ou tudo de uma vez</small>
                         </div>
                     </div>
                     <button type="button" className="btn-close" onClick={() => setModalCargaOpen(false)}></button>
@@ -845,7 +913,7 @@ export default function CaixasManagerPage() {
                                                     </div>
                                                 </div>
                                                 <Badge bg="dark" className="rounded-pill" style={{ fontSize: '10px' }}>
-                                                    Série {cx.serie_numero || cx.numero_caixa}
+                                                    {cx.fiscal === false ? 'Não fiscal' : `Série ${cx.serie_numero || cx.numero_caixa}`}
                                                 </Badge>
                                             </div>
                                         </Col>
@@ -854,51 +922,41 @@ export default function CaixasManagerPage() {
                             </Row>
                         </div>
 
-                        {/* 2. DADOS DO LOTE */}
+                        {/* 2. SINCRONIZAÇÃO POR TABELA */}
                         <div className="mb-3">
                             <span className="small fw-bold text-uppercase text-muted d-block mb-2 pb-1 border-bottom">
-                                2. Conteúdo do Lote de Sincronização
+                                2. O que sincronizar
                             </span>
-
-                            <div className="d-flex flex-column gap-2 bg-light p-3 rounded-4 border">
-                                <Form.Check
-                                    type="checkbox"
-                                    id="chkProdutos"
-                                    label="📦 Catálogo Completo de Produtos (Preços, Códigos de Barras, Unidades e Estoque)"
-                                    checked={opcoesCarga.produtos}
-                                    onChange={e => setOpcoesCarga({ ...opcoesCarga, produtos: e.target.checked })}
-                                    className="fw-semibold small"
-                                />
-                                <Form.Check
-                                    type="checkbox"
-                                    id="chkCategorias"
-                                    label="📑 Categorias do Cardápio / Loja"
-                                    checked={opcoesCarga.categorias}
-                                    onChange={e => setOpcoesCarga({ ...opcoesCarga, categorias: e.target.checked })}
-                                    className="fw-semibold small"
-                                />
-                                <Form.Check
-                                    type="checkbox"
-                                    id="chkFormas"
-                                    label="💳 Formas de Pagamento Homologadas SEFAZ (Dinheiro, PIX, Cartão, Vales)"
-                                    checked={opcoesCarga.formas_pagamento}
-                                    onChange={e => setOpcoesCarga({ ...opcoesCarga, formas_pagamento: e.target.checked })}
-                                    className="fw-semibold small"
-                                />
-                                <Form.Check
-                                    type="checkbox"
-                                    id="chkFiscal"
-                                    label="🏛️ Parâmetros Fiscais da Empresa Emitente e Séries NFC-e"
-                                    checked={opcoesCarga.fiscal}
-                                    onChange={e => setOpcoesCarga({ ...opcoesCarga, fiscal: e.target.checked })}
-                                    className="fw-semibold small"
-                                />
+                            <div className="az-sync-tabelas">
+                                {TABELAS_SYNC.map(({ id, nome, desc, Icone }) => (
+                                    <div key={id} className="az-sync-linha">
+                                        <span className="az-sync-icone"><Icone size={18} /></span>
+                                        <div className="flex-grow-1 min-w-0">
+                                            <div className="az-sync-nome">{nome}</div>
+                                            <div className="az-sync-desc">{desc}</div>
+                                        </div>
+                                        {resultadoSync[id] && (
+                                            <span className="az-sync-ok" title="Enviado para os caixas selecionados">
+                                                <Check size={13} /> {resultadoSync[id]}
+                                            </span>
+                                        )}
+                                        <button
+                                            type="button"
+                                            className="btn btn-outline-primary btn-sm d-flex align-items-center gap-1"
+                                            disabled={!!disparandoCarga || caixasSelecionados.length === 0}
+                                            onClick={() => enviarSincronizacao(id)}
+                                        >
+                                            {disparandoCarga === id ? <Spinner size="sm" /> : <RefreshCw size={14} />}
+                                            Sincronizar
+                                        </button>
+                                    </div>
+                                ))}
                             </div>
                         </div>
 
                         <div className="p-3 rounded-3 bg-info bg-opacity-10 border border-info border-opacity-25 small text-muted">
                             <Info size={16} className="text-info me-1" />
-                            Ao disparar a carga, os caixas desktop (.exe) selecionados puxarão automaticamente essas informações e atualizarão seus bancos locais <code>config.db</code> sem interromper as vendas em andamento.
+                            Cada botão envia só aquela parte: o caixa troca apenas o que foi enviado e mantém o resto. Se houver uma venda aberta, ele atualiza assim que a venda terminar.
                         </div>
                     </Modal.Body>
 
@@ -912,11 +970,11 @@ export default function CaixasManagerPage() {
                         </button>
                         <button
                             type="submit"
-                            disabled={disparandoCarga || caixasSelecionados.length === 0}
+                            disabled={!!disparandoCarga || caixasSelecionados.length === 0}
                             className="btn btn-success rounded-pill px-4 py-2 small fw-bold d-flex align-items-center gap-2 shadow-sm"
                         >
-                            {disparandoCarga ? <Spinner size="sm" /> : <Send size={16} />}
-                            Disparar Carga para {caixasSelecionados.length} Caixa(s)
+                            {disparandoCarga === 'tudo' ? <Spinner size="sm" /> : <Send size={16} />}
+                            Sincronizar tudo em {caixasSelecionados.length} caixa(s)
                         </button>
                     </Modal.Footer>
                 </Form>

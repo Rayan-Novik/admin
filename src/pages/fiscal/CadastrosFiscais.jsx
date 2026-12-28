@@ -40,8 +40,36 @@ const CODIGOS_SEFAZ_PAGAMENTO = [
     { value: '99', label: '99 - Outros' }
 ];
 
-const CadastrosFiscais = () => {
-    const [abaAtiva, setAbaAtiva] = useState('caixas');
+// Cada aba virou uma página própria (rota passa "aba"). Os caixas ficam em "Caixas do PDV" (/admin/caixas).
+const PAGINAS = {
+    series: {
+        title: 'Séries',
+        description: 'Numeração das notas fiscais (NF-e e NFC-e) de cada unidade. Cada caixa fiscal usa uma série própria.',
+        statusText: 'Numeração sob controle',
+        inutilizar: true
+    },
+    'formas-pagamento': {
+        title: 'Finalizadoras',
+        description: 'Formas de pagamento da loja. Elas aparecem no PDV, no Novo pedido e saem na nota fiscal com o código da SEFAZ.',
+        statusText: 'Usadas no PDV e nos pedidos'
+    },
+    destinatarios: {
+        title: 'Cadastro de clientes',
+        description: 'Clientes com CPF ou CNPJ e endereço completos, prontos para sair na nota fiscal.',
+        statusText: 'Clientes para nota'
+    },
+    avancado: {
+        title: 'Inutilização e webhooks',
+        description: 'Inutilize faixas de numeração que não foram usadas e avise outros sistemas quando uma nota for emitida.',
+        statusText: 'Opções avançadas',
+        inutilizar: true
+    }
+};
+
+const CadastrosFiscais = ({ aba }) => {
+    const [abaAtiva, setAbaAtiva] = useState(aba || 'series');
+    useEffect(() => { if (aba) setAbaAtiva(aba); }, [aba]);
+    const pagina = PAGINAS[abaAtiva] || PAGINAS.series;
     const [loading, setLoading] = useState(false);
 
     // 1. Séries & Inutilização
@@ -71,7 +99,9 @@ const CadastrosFiscais = () => {
 
     // 2. Formas de Pagamento SEFAZ
     const [formas, setFormas] = useState([]);
-    const [formaForm, setFormaForm] = useState({ id: '', descricao: '', codigo_sefaz: '01' });
+    const [formaForm, setFormaForm] = useState({ id: '', descricao: '', codigo_sefaz: '01', int_method: '', int_provider: '' });
+    const [opcoesIntegracao, setOpcoesIntegracao] = useState(null); // tipos de pagamento das integrações
+    const [salvandoForma, setSalvandoForma] = useState(false);
 
     // 3. Destinatários Fiscais
     const [destinatarios, setDestinatarios] = useState([]);
@@ -121,8 +151,12 @@ const CadastrosFiscais = () => {
                 const { data } = await api.get('/pdv/caixas');
                 setCaixasData(data || { caixas: [] });
             } else if (abaAtiva === 'formas-pagamento') {
-                const { data } = await api.get('/fiscal/formas-pagamento');
-                setFormas(Array.isArray(data) ? data : []);
+                const [resFormas, resInt] = await Promise.all([
+                    api.get('/fiscal/formas-pagamento'),
+                    api.get('/fiscal/formas-pagamento/integracoes').catch(() => ({ data: null }))
+                ]);
+                setFormas(Array.isArray(resFormas.data) ? resFormas.data : []);
+                setOpcoesIntegracao(resInt.data);
             } else if (abaAtiva === 'destinatarios') {
                 const { data } = await api.get('/fiscal/destinatarios');
                 setDestinatarios(Array.isArray(data) ? data : []);
@@ -198,17 +232,36 @@ const CadastrosFiscais = () => {
         if (!formaForm.descricao || !formaForm.codigo_sefaz) {
             return toast.warning('Preencha a descrição e o código oficial SEFAZ.');
         }
+        const tipoEscolhido = opcoesIntegracao?.tipos?.find(t => t.method === formaForm.int_method);
+        if (tipoEscolhido?.online && !formaForm.int_provider) {
+            return toast.warning('Escolha a integração que vai fazer o pagamento.');
+        }
+        setSalvandoForma(true);
         try {
-            await api.post('/fiscal/formas-pagamento', {
+            const { data: salva } = await api.post('/fiscal/formas-pagamento', {
                 id: formaForm.id || undefined,
                 descricao: formaForm.descricao,
                 codigo_sefaz: formaForm.codigo_sefaz
             });
-            toast.success('Forma de pagamento salva com sucesso!');
-            setFormaForm({ id: '', descricao: '', codigo_sefaz: '01' });
+            // Sincroniza a integração só se mudou (ou se é nova e escolheu uma)
+            const original = formas.find(x => x.id === formaForm.id)?.integracao || null;
+            const mudou = (original?.method || '') !== formaForm.int_method || (original?.provider || '') !== (tipoEscolhido?.online ? formaForm.int_provider : (formaForm.int_method ? 'OFFLINE' : ''));
+            if (opcoesIntegracao && mudou && salva?.id) {
+                const { data: resp } = await api.put(`/fiscal/formas-pagamento/${salva.id}/integracao`, {
+                    method: formaForm.int_method || null,
+                    provider: formaForm.int_provider || null
+                });
+                toast.success(resp?.message || 'Finalizadora salva.', { autoClose: 6000 });
+            } else {
+                toast.success('Finalizadora salva.');
+            }
+            setFormaForm({ id: '', descricao: '', codigo_sefaz: '01', int_method: '', int_provider: '' });
             carregarDados();
         } catch (error) {
-            toast.error(error.response?.data?.error || 'Erro ao salvar forma de pagamento.');
+            toast.error(error.response?.data?.message || error.response?.data?.error || 'Erro ao salvar a finalizadora.');
+            carregarDados();
+        } finally {
+            setSalvandoForma(false);
         }
     };
 
@@ -344,7 +397,6 @@ const CadastrosFiscais = () => {
     };
 
     const tabs = [
-        { id: 'caixas', label: 'Caixas & PDV', icon: Monitor },
         { id: 'series', label: 'Numeração de Notas (Séries)', icon: Hash },
         { id: 'formas-pagamento', label: 'Formas de Pagamento', icon: CreditCard },
         { id: 'destinatarios', label: 'Clientes para Nota', icon: Users },
@@ -355,16 +407,16 @@ const CadastrosFiscais = () => {
         <div className="container-fluid mt-4 pb-5">
             {/* Top Hero Card Explicativo */}
             <ScreenHelpCard
-                title="Notas e Caixas"
-                description="Controle as séries fiscais, a sequência de cupons de cada caixa do seu PDV, as formas de pagamento reconhecidas pela SEFAZ e os clientes cadastrados para emissão de nota."
+                title={pagina.title}
+                description={pagina.description}
                 status="ok"
-                statusText="Séries e caixas sincronizados"
-                actionLabel="Inutilizar Numeração SEFAZ"
-                onAction={() => setInutModal(true)}
+                statusText={pagina.statusText}
+                actionLabel={pagina.inutilizar ? 'Inutilizar numeração' : undefined}
+                onAction={pagina.inutilizar ? () => setInutModal(true) : undefined}
             />
 
-            {/* Navegação de Abas */}
-            <div className="d-flex flex-wrap gap-2 mb-4 border-bottom pb-3">
+            {/* Navegação de Abas (só quando a página é aberta sem "aba") */}
+            {!aba && <div className="d-flex flex-wrap gap-2 mb-4 border-bottom pb-3">
                 {tabs.map(t => {
                     const Icon = t.icon;
                     return (
@@ -381,7 +433,7 @@ const CadastrosFiscais = () => {
                         </button>
                     );
                 })}
-            </div>
+            </div>}
 
             {loading ? (
                 <div className="text-center py-5"><Spinner animation="border" variant="primary" /></div>
@@ -647,6 +699,13 @@ const CadastrosFiscais = () => {
                     {/* ABA 3: FORMAS DE PAGAMENTO */}
                     {abaAtiva === 'formas-pagamento' && (
                         <>
+                            {opcoesIntegracao?.sem_finalizadora?.length > 0 && (
+                                <div className="alert alert-warning py-2 mb-3 small">
+                                    Estes pagamentos estão ligados no site mas sem finalizadora:{' '}
+                                    <strong>{opcoesIntegracao.sem_finalizadora.map(x => `${x.nome_tipo} (${x.nome_integracao})`).join(', ')}</strong>.
+                                    Edite a finalizadora certa e escolha o tipo de pagamento para a nota sair com ela.
+                                </div>
+                            )}
                             <div className="bg-white rounded-4 border p-4 shadow-sm mb-4">
                                 <h6 className="fw-bold mb-1">
                                     {formaForm.id ? 'Editar Forma de Pagamento' : 'Cadastrar Forma de Pagamento'}
@@ -655,8 +714,8 @@ const CadastrosFiscais = () => {
                                     Ao emitir qualquer nota ou cupom, a SEFAZ exige saber exatamente como o cliente pagou (Dinheiro, Cartão, PIX...).
                                 </p>
                                 <Form onSubmit={handleSalvarForma}>
-                                    <Row className="g-3 align-items-end">
-                                        <Col md={5}>
+                                    <Row className="g-3">
+                                        <Col md={6}>
                                             <Form.Label className="small fw-semibold mb-1">
                                                 Nome no Caixa (Descrição Amigável)
                                             </Form.Label>
@@ -666,7 +725,7 @@ const CadastrosFiscais = () => {
                                                 placeholder="Ex: PIX Balcão, Cartão Crédito Stone, Dinheiro"
                                             />
                                         </Col>
-                                        <Col md={5}>
+                                        <Col md={6}>
                                             <Form.Label className="small fw-semibold mb-1">
                                                 Código Oficial SEFAZ (tPag)
                                                 <FriendlyFieldHelp text="Código padronizado nacionalmente pela Receita Federal e SEFAZ." />
@@ -681,12 +740,84 @@ const CadastrosFiscais = () => {
                                                 ))}
                                             </Form.Select>
                                         </Col>
-                                        <Col md={2}>
-                                            <CtaButton type="submit" className="w-100">
-                                                <Plus size={16} className="me-1" /> Salvar
-                                            </CtaButton>
-                                        </Col>
                                     </Row>
+
+                                    {/* Integração: qual gateway faz este pagamento no site */}
+                                    {opcoesIntegracao && (() => {
+                                        const tipo = opcoesIntegracao.tipos.find(t => t.method === formaForm.int_method);
+                                        const outraUsando = tipo?.em_uso_por && tipo.em_uso_por !== formaForm.id
+                                            ? formas.find(x => x.id === tipo.em_uso_por)?.descricao : null;
+                                        return (
+                                            <div className="az-fin-integracao mt-3">
+                                                <div className="fw-semibold small mb-1">Integração de pagamento</div>
+                                                <p className="small text-muted mb-2">
+                                                    Escolha se esta finalizadora é cobrada por uma integração no site (ex.: PIX com QR Code pelo Mercado Pago).
+                                                    Deixe "Sem integração" para pagamentos recebidos no balcão.
+                                                </p>
+                                                <Row className="g-3">
+                                                    <Col md={6}>
+                                                        <Form.Label className="small fw-semibold mb-1">Tipo de pagamento</Form.Label>
+                                                        <Form.Select
+                                                            style={flatSelectStyle}
+                                                            value={formaForm.int_method}
+                                                            onChange={e => {
+                                                                const novo = opcoesIntegracao.tipos.find(t => t.method === e.target.value);
+                                                                const conectada = novo?.integracoes?.find(i => i.conectada && i.provider !== 'OFFLINE');
+                                                                setFormaForm({ ...formaForm, int_method: e.target.value, int_provider: novo?.online ? (conectada?.provider || '') : '' });
+                                                            }}
+                                                        >
+                                                            <option value="">Sem integração</option>
+                                                            <optgroup label="No site (online)">
+                                                                {opcoesIntegracao.tipos.filter(t => t.online).map(t => <option key={t.method} value={t.method}>{t.nome}</option>)}
+                                                            </optgroup>
+                                                            <optgroup label="Pago na entrega">
+                                                                {opcoesIntegracao.tipos.filter(t => !t.online).map(t => <option key={t.method} value={t.method}>{t.nome}</option>)}
+                                                            </optgroup>
+                                                        </Form.Select>
+                                                    </Col>
+                                                    {tipo?.online && (
+                                                        <Col md={6}>
+                                                            <Form.Label className="small fw-semibold mb-1">Integração</Form.Label>
+                                                            <Form.Select
+                                                                style={flatSelectStyle}
+                                                                value={formaForm.int_provider}
+                                                                onChange={e => setFormaForm({ ...formaForm, int_provider: e.target.value })}
+                                                            >
+                                                                <option value="">Escolha…</option>
+                                                                {tipo.integracoes.filter(i => i.provider !== 'OFFLINE').map(i => (
+                                                                    <option key={i.provider} value={i.provider} disabled={!i.conectada}>
+                                                                        {i.nome}{i.conectada ? '' : ' (não conectado)'}
+                                                                    </option>
+                                                                ))}
+                                                            </Form.Select>
+                                                        </Col>
+                                                    )}
+                                                </Row>
+                                                {tipo && <small className="d-block text-muted mt-2">{tipo.descricao}</small>}
+                                                {tipo?.online && !tipo.integracoes.some(i => i.conectada && i.provider !== 'OFFLINE') && (
+                                                    <small className="d-block text-danger mt-1">
+                                                        Nenhuma integração conectada faz este tipo. Conecte uma em Integrações → Meios de Pagamento.
+                                                    </small>
+                                                )}
+                                                {outraUsando && (
+                                                    <small className="d-block mt-1" style={{ color: 'var(--az-warning)' }}>
+                                                        Hoje "{outraUsando}" usa este tipo no site. Ao salvar, ela deixa de usar.
+                                                    </small>
+                                                )}
+                                            </div>
+                                        );
+                                    })()}
+
+                                    <div className="d-flex justify-content-end gap-2 mt-3">
+                                        {formaForm.id && (
+                                            <button type="button" className="btn btn-outline-secondary" onClick={() => setFormaForm({ id: '', descricao: '', codigo_sefaz: '01', int_method: '', int_provider: '' })}>
+                                                Cancelar
+                                            </button>
+                                        )}
+                                        <CtaButton type="submit" disabled={salvandoForma}>
+                                            {salvandoForma ? <Spinner size="sm" /> : <><Plus size={16} className="me-1" /> Salvar</>}
+                                        </CtaButton>
+                                    </div>
                                 </Form>
                             </div>
 
@@ -696,6 +827,7 @@ const CadastrosFiscais = () => {
                                         <tr>
                                             <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">NOME NO SISTEMA</th>
                                             <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">CÓDIGO OFICIAL SEFAZ</th>
+                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">INTEGRAÇÃO</th>
                                             <th className="py-3 px-4 text-end text-muted small fw-semibold border-bottom-0">AÇÕES</th>
                                         </tr>
                                     </thead>
@@ -709,8 +841,13 @@ const CadastrosFiscais = () => {
                                                         <span className="fw-semibold me-2">{sefazInfo?.label || f.codigo_sefaz}</span>
                                                         <Badge bg="secondary" className="font-monospace">tPag {f.codigo_sefaz}</Badge>
                                                     </td>
+                                                    <td className="py-3 px-4">
+                                                        {f.integracao ? (
+                                                            <span className="az-caixa-tipo fiscal">{f.integracao.nome_integracao} · {f.integracao.nome_tipo}</span>
+                                                        ) : <span className="text-muted small">Sem integração</span>}
+                                                    </td>
                                                     <td className="py-3 px-4 text-end">
-                                                        <LightButton className="btn-sm me-2 px-2" onClick={() => setFormaForm(f)}>
+                                                        <LightButton className="btn-sm me-2 px-2" title="Editar" onClick={() => { setFormaForm({ id: f.id, descricao: f.descricao, codigo_sefaz: f.codigo_sefaz, int_method: f.integracao?.method || '', int_provider: f.integracao?.provider === 'OFFLINE' ? '' : (f.integracao?.provider || '') }); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
                                                             <Edit size={16} />
                                                         </LightButton>
                                                         <RedButton className="btn-sm px-2 bg-transparent text-danger border-0" onClick={() => handleExcluirForma(f.id)}>
@@ -721,7 +858,7 @@ const CadastrosFiscais = () => {
                                             );
                                         })}
                                         {formas.length === 0 && (
-                                            <tr><td colSpan="3" className="text-center py-5 text-muted">Nenhuma forma de pagamento cadastrada.</td></tr>
+                                            <tr><td colSpan="4" className="text-center py-5 text-muted">Nenhuma finalizadora cadastrada.</td></tr>
                                         )}
                                     </tbody>
                                 </table>

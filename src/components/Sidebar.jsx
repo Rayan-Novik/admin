@@ -25,6 +25,7 @@ export const MENU_GROUPS_CONFIG = [
         id: "ecommerce",
         items: [
             { to: "/orders", icon: "bi bi-receipt", text: "Pedidos", permission: "PEDIDOS_VIEW" },
+            { to: "/orders/novo", icon: "bi bi-plus-circle", text: "Novo pedido", permission: "PEDIDOS_MANAGE" },
             { to: "/admin/pdv", icon: "bi bi-pc-display", text: "Frente de Caixa (PDV)", permission: "PDV_ACCESS" },
             { to: "/admin/comandas", icon: "bi bi-phone-vibrate", text: "Comandas", permission: "PDV_ACCESS" },
             { to: "/admin/ifood", icon: "bi bi-shop", text: "iFood", permission: "IFOOD_VIEW" },
@@ -77,7 +78,10 @@ export const MENU_GROUPS_CONFIG = [
             { to: "/admin/cenarios-fiscais", icon: "bi bi-diagram-3", text: "Tipos de Venda", permission: "CONFIG_INTEGRATIONS" },
             { to: "/admin/regras-tributarias", icon: "bi bi-calculator", text: "Impostos dos Produtos", permission: "CONFIG_INTEGRATIONS" },
             { to: "/admin/tabelas-fiscais", icon: "bi bi-search", text: "Consulta de Códigos", permission: "CONFIG_INTEGRATIONS" },
-            { to: "/admin/cadastros-fiscais", icon: "bi bi-collection", text: "Séries e Caixas Fiscais", permission: "CONFIG_INTEGRATIONS" },
+            { to: "/admin/finalizadoras", icon: "bi bi-credit-card-2-front", text: "Finalizadoras", permission: "CONFIG_INTEGRATIONS" },
+            { to: "/admin/series", icon: "bi bi-123", text: "Séries", permission: "CONFIG_INTEGRATIONS" },
+            { to: "/admin/cadastro-clientes", icon: "bi bi-person-vcard", text: "Cadastro de clientes", permission: "CONFIG_INTEGRATIONS" },
+            { to: "/admin/fiscal-avancado", icon: "bi bi-sliders", text: "Inutilização e webhooks", permission: "CONFIG_INTEGRATIONS" },
             { to: "/admin/config-fiscal", icon: "bi bi-building-gear", text: "Configuração Fiscal", permission: "CONFIG_INTEGRATIONS" },
         ]
     },
