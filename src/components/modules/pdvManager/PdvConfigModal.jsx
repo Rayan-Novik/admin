@@ -49,7 +49,7 @@ export default function PdvConfigModal({ isOpen, onClose, initialTab = 'caixas',
     const [loadingCaixas, setLoadingCaixas] = useState(false);
     const [showFormNovoCaixa, setShowFormNovoCaixa] = useState(false);
     const [salvandoCaixa, setSalvandoCaixa] = useState(false);
-    const [novoCaixaForm, setNovoCaixaForm] = useState({ nome: '', numero_caixa: '', serie_numero: '', ultimo_numero: 0 });
+    const [novoCaixaForm, setNovoCaixaForm] = useState({ nome: '', numero_caixa: '', serie_numero: '', ultimo_numero: 0, fiscal: true });
     const [caixaEditandoId, setCaixaEditandoId] = useState(null);
     const [ultimoNumeroEdit, setUltimoNumeroEdit] = useState('');
 
@@ -153,9 +153,13 @@ export default function PdvConfigModal({ isOpen, onClose, initialTab = 'caixas',
             ...prev,
             caixa_id: caixa.id,
             numero_caixa: caixa.numero_caixa,
-            serie_numero: caixa.serie_numero
+            serie_numero: caixa.fiscal === false ? null : caixa.serie_numero,
+            caixa_fiscal: caixa.fiscal !== false,
+            ...(caixa.fiscal === false ? { modo_fiscal: false } : {})
         }));
-        toast.info(`Terminal configurado para operar como: ${caixa.nome} (Série ${caixa.serie_numero})`);
+        toast.info(caixa.fiscal === false
+            ? `Terminal configurado como: ${caixa.nome} (não fiscal, vende sem nota)`
+            : `Terminal configurado para operar como: ${caixa.nome} (Série ${caixa.serie_numero})`);
     };
 
     const handleCriarNovoCaixa = async (e) => {
@@ -165,7 +169,7 @@ export default function PdvConfigModal({ isOpen, onClose, initialTab = 'caixas',
             const { data } = await api.post('/pdv/caixas', novoCaixaForm);
             toast.success(data.message || 'Caixa cadastrado com sucesso!');
             setShowFormNovoCaixa(false);
-            setNovoCaixaForm({ nome: '', numero_caixa: '', serie_numero: '', ultimo_numero: 0 });
+            setNovoCaixaForm({ nome: '', numero_caixa: '', serie_numero: '', ultimo_numero: 0, fiscal: true });
             await carregarCaixas();
         } catch (err) {
             toast.error(err.response?.data?.message || 'Erro ao cadastrar caixa.');
@@ -444,7 +448,8 @@ export default function PdvConfigModal({ isOpen, onClose, initialTab = 'caixas',
                                             nome: `Caixa ${String(proxNum).padStart(2, '0')}`,
                                             numero_caixa: proxNum,
                                             serie_numero: proxNum,
-                                            ultimo_numero: 0
+                                            ultimo_numero: 0,
+                                            fiscal: caixasData.tem_config_fiscal !== false
                                         });
                                         setShowFormNovoCaixa(true);
                                     }}
@@ -462,6 +467,15 @@ export default function PdvConfigModal({ isOpen, onClose, initialTab = 'caixas',
                                     Cadastrar Novo Terminal de Caixa
                                 </h6>
                                 <Row className="g-2">
+                                    <Col md={12}>
+                                        <div className="btn-group az-inicio-periodo mb-1" role="group">
+                                            <button type="button" className={`btn btn-sm ${novoCaixaForm.fiscal ? 'ativo' : ''}`} disabled={caixasData.tem_config_fiscal === false} onClick={() => setNovoCaixaForm({ ...novoCaixaForm, fiscal: true })}>Fiscal (NFC-e)</button>
+                                            <button type="button" className={`btn btn-sm ${!novoCaixaForm.fiscal ? 'ativo' : ''}`} onClick={() => setNovoCaixaForm({ ...novoCaixaForm, fiscal: false })}>Não fiscal (sem nota)</button>
+                                        </div>
+                                        <small className="d-block text-muted" style={{ fontSize: '11px' }}>
+                                            {novoCaixaForm.fiscal ? 'Emite cupom fiscal: precisa da Configuração Fiscal.' : 'Só registra a venda e imprime recibo, sem certificado.'}
+                                        </small>
+                                    </Col>
                                     <Col md={4}>
                                         <Form.Label className="small fw-bold text-muted mb-1">Nome do Caixa</Form.Label>
                                         <Form.Control
@@ -483,6 +497,7 @@ export default function PdvConfigModal({ isOpen, onClose, initialTab = 'caixas',
                                             min="1"
                                         />
                                     </Col>
+                                    {novoCaixaForm.fiscal && (<>
                                     <Col md={3}>
                                         <Form.Label className="small fw-bold text-muted mb-1">Série NFC-e (Mod. 65)</Form.Label>
                                         <Form.Control
@@ -505,6 +520,7 @@ export default function PdvConfigModal({ isOpen, onClose, initialTab = 'caixas',
                                             placeholder="0 para novo"
                                         />
                                     </Col>
+                                    </>)}
                                 </Row>
                                 <div className="d-flex justify-content-end gap-2 mt-3">
                                     <button
@@ -571,9 +587,13 @@ export default function PdvConfigModal({ isOpen, onClose, initialTab = 'caixas',
                                                         </div>
                                                     </td>
                                                     <td>
-                                                        <Badge bg="dark" className="rounded-pill px-3 py-1 font-monospace">
-                                                            Modelo 65 • Série {cx.serie_numero}
-                                                        </Badge>
+                                                        {cx.fiscal === false ? (
+                                                            <Badge bg="secondary" className="rounded-pill px-3 py-1">Não fiscal • sem nota</Badge>
+                                                        ) : (
+                                                            <Badge bg="dark" className="rounded-pill px-3 py-1 font-monospace">
+                                                                Modelo 65 • Série {cx.serie_numero}
+                                                            </Badge>
+                                                        )}
                                                     </td>
                                                     <td>
                                                         {caixaEditandoId === cx.id ? (

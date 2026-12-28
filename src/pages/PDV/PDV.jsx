@@ -143,8 +143,12 @@ export default function PDV() {
             toast.error('Acesso restrito: Operadores de caixa não têm permissão para alterar o modo fiscal. Solicite a um gerente/administrador.');
             return;
         }
+        if (pdvConfig?.caixa_fiscal === false && (pdvConfig.modo_fiscal === 'NAO_FISCAL' || pdvConfig.modo_fiscal === false)) {
+            toast.warning('Este caixa é NÃO FISCAL: ele só vende sem nota. Para emitir NFC-e, selecione um caixa fiscal em Config (F10).');
+            return;
+        }
         setPdvConfig(prev => {
-            const novoModo = prev.modo_fiscal === 'NAO_FISCAL' ? 'NFCE' : 'NAO_FISCAL';
+            const novoModo = (prev.modo_fiscal === 'NAO_FISCAL' || prev.modo_fiscal === false) ? 'NFCE' : 'NAO_FISCAL';
             const updated = savePdvConfig({ ...prev, modo_fiscal: novoModo });
             if (novoModo === 'NFCE') {
                 toast.success('🟢 PDV alterado para MODO FISCAL (NFC-e SEFAZ)');
@@ -153,7 +157,7 @@ export default function PDV() {
             }
             return updated;
         });
-    }, [podeAlternarModoFiscal]);
+    }, [podeAlternarModoFiscal, pdvConfig]);
 
     const abrirConfigPdv = (tab = 'caixas') => {
         setModalConfigTab(tab);

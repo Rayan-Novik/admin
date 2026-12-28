@@ -62,7 +62,7 @@ const CadastrosFiscais = () => {
     // 1.5 Caixas & Séries NFC-e
     const [caixasData, setCaixasData] = useState({ caixas: [], total_caixas: 0, limite_caixas: 1, pode_adicionar: true });
     const [modalNovoCaixa, setModalNovoCaixa] = useState(false);
-    const [novoCaixaForm, setNovoCaixaForm] = useState({ nome: '', numero_caixa: '', serie_numero: '', ultimo_numero: 0 });
+    const [novoCaixaForm, setNovoCaixaForm] = useState({ nome: '', numero_caixa: '', serie_numero: '', ultimo_numero: 0, fiscal: true });
     const [salvandoCaixa, setSalvandoCaixa] = useState(false);
     const [modalEditarNumero, setModalEditarNumero] = useState(false);
     const [caixaEditando, setCaixaEditando] = useState(null);
@@ -300,10 +300,11 @@ const CadastrosFiscais = () => {
             await api.post('/pdv/caixas', {
                 nome: novoCaixaForm.nome,
                 numero_caixa: Number(novoCaixaForm.numero_caixa),
-                serie_numero: Number(novoCaixaForm.serie_numero),
-                ultimo_numero: Number(novoCaixaForm.ultimo_numero) || 0
+                fiscal: novoCaixaForm.fiscal,
+                serie_numero: novoCaixaForm.fiscal ? Number(novoCaixaForm.serie_numero) : undefined,
+                ultimo_numero: novoCaixaForm.fiscal ? (Number(novoCaixaForm.ultimo_numero) || 0) : 0
             });
-            toast.success('Novo Caixa cadastrado com sucesso!');
+            toast.success(novoCaixaForm.fiscal ? 'Caixa fiscal cadastrado!' : 'Caixa não fiscal cadastrado!');
             setModalNovoCaixa(false);
             carregarDados();
         } catch (error) {
@@ -392,9 +393,9 @@ const CadastrosFiscais = () => {
                             <div className="bg-white rounded-4 border p-4 shadow-sm mb-4">
                                 <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
                                     <div>
-                                        <h6 className="fw-bold mb-1">Terminais de Caixa no seu Estabelecimento</h6>
+                                        <h6 className="fw-bold mb-1">Caixas da loja</h6>
                                         <small className="text-muted">
-                                            Cada computador com PDV tem seu número de caixa e série própria na SEFAZ. Isso impede repetição ou choque de números de notas.
+                                            <strong>Caixa fiscal</strong> emite cupom (NFC-e) com série própria na SEFAZ. <strong>Caixa não fiscal</strong> só registra a venda, sem nota, e não precisa de certificado.
                                         </small>
                                     </div>
                                     <div className="d-flex align-items-center gap-2">
@@ -404,23 +405,26 @@ const CadastrosFiscais = () => {
                                         <button
                                             type="button"
                                             onClick={() => {
-                                                const prox = (caixasData.caixas?.length || 0) + 1;
+                                                const prox = Math.max(0, ...(caixasData.caixas || []).map(c => Number(c.numero_caixa) || 0)) + 1;
                                                 setNovoCaixaForm({
                                                     nome: `Caixa ${String(prox).padStart(2, '0')}`,
                                                     numero_caixa: prox,
                                                     serie_numero: prox,
-                                                    ultimo_numero: 0
+                                                    ultimo_numero: 0,
+                                                    fiscal: caixasData.tem_config_fiscal !== false
                                                 });
                                                 setModalNovoCaixa(true);
                                             }}
                                             disabled={!caixasData.pode_adicionar}
                                             className="btn btn-primary btn-sm rounded-pill px-3 py-2 fw-bold d-flex align-items-center gap-1 shadow-sm"
                                         >
-                                            <Plus size={16} /> Cadastrar Novo Caixa
+                                            <Plus size={16} /> Cadastrar caixa
                                         </button>
                                     </div>
                                 </div>
                             </div>
+
+                            <h6 className="fw-bold mb-2 mt-1">Caixas fiscais (com NFC-e)</h6>
 
                             <div className="bg-white rounded-4 border p-0 overflow-hidden shadow-sm">
                                 <table className="table table-hover mb-0 align-middle">
@@ -435,7 +439,7 @@ const CadastrosFiscais = () => {
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {caixasData.caixas?.map(c => (
+                                        {caixasData.caixas?.filter(c => c.fiscal !== false).map(c => (
                                             <tr key={c.id}>
                                                 <td className="py-3 px-4">
                                                     <div className="d-flex align-items-center gap-2">
@@ -483,10 +487,63 @@ const CadastrosFiscais = () => {
                                                 </td>
                                             </tr>
                                         ))}
-                                        {(!caixasData.caixas || caixasData.caixas.length === 0) && (
+                                        {!(caixasData.caixas || []).some(c => c.fiscal !== false) && (
                                             <tr>
                                                 <td colSpan="6" className="text-center py-5 text-muted">
-                                                    Nenhum caixa cadastrado no momento.
+                                                    {caixasData.tem_config_fiscal === false
+                                                        ? 'Sem Configuração Fiscal (empresa e certificado) a loja não emite NFC-e. Use um caixa não fiscal.'
+                                                        : 'Nenhum caixa fiscal cadastrado.'}
+                                                </td>
+                                            </tr>
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <h6 className="fw-bold mb-2 mt-4">Caixas não fiscais (sem nota)</h6>
+                            <div className="bg-white rounded-4 border p-0 overflow-hidden shadow-sm">
+                                <table className="table table-hover mb-0 align-middle">
+                                    <thead className="bg-light">
+                                        <tr>
+                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">NOME DO CAIXA</th>
+                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">Nº TERMINAL</th>
+                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">COMO VENDE</th>
+                                            <th className="py-3 px-4 text-end text-muted small fw-semibold border-bottom-0">AÇÕES</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {caixasData.caixas?.filter(c => c.fiscal === false).map(c => (
+                                            <tr key={c.id}>
+                                                <td className="py-3 px-4">
+                                                    <div className="d-flex align-items-center gap-2">
+                                                        <Monitor size={18} className="text-secondary" />
+                                                        <span className="fw-bold">{c.nome}</span>
+                                                    </div>
+                                                </td>
+                                                <td className="py-3 px-4">
+                                                    <Badge bg="dark" className="rounded-pill font-monospace">
+                                                        Caixa {String(c.numero_caixa).padStart(2, '0')}
+                                                    </Badge>
+                                                </td>
+                                                <td className="py-3 px-4 text-muted">Registra a venda e imprime recibo, sem nota fiscal</td>
+                                                <td className="py-3 px-4 text-end">
+                                                    {caixasData.caixas.length > 1 && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleExcluirCaixa(c)}
+                                                            className="btn btn-sm btn-outline-danger rounded-pill p-1.5"
+                                                            title="Excluir Caixa"
+                                                        >
+                                                            <Trash2 size={13} />
+                                                        </button>
+                                                    )}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                        {!(caixasData.caixas || []).some(c => c.fiscal === false) && (
+                                            <tr>
+                                                <td colSpan="4" className="text-center py-4 text-muted">
+                                                    Nenhum caixa não fiscal. Use para balcão, eventos ou lojas sem certificado.
                                                 </td>
                                             </tr>
                                         )}
@@ -1024,7 +1081,7 @@ const CadastrosFiscais = () => {
                         <div className="p-2 rounded-3 bg-primary bg-opacity-10 text-primary">
                             <Plus size={20} />
                         </div>
-                        <h6 className="fw-bold mb-0 text-dark">Cadastrar Novo Terminal de Caixa</h6>
+                        <h6 className="fw-bold mb-0 text-dark">Cadastrar caixa</h6>
                     </div>
                     <button type="button" className="btn-close" onClick={() => setModalNovoCaixa(false)}></button>
                 </div>
@@ -1032,6 +1089,32 @@ const CadastrosFiscais = () => {
                 <Form onSubmit={handleSalvarNovoCaixa}>
                     <Modal.Body className="p-4">
                         <Row className="g-3">
+                            <Col md={12}>
+                                <Form.Label className="small fw-bold text-muted mb-1">Tipo de caixa</Form.Label>
+                                <div className="btn-group w-100 az-inicio-periodo" role="group">
+                                    <button
+                                        type="button"
+                                        className={`btn ${novoCaixaForm.fiscal ? 'ativo' : ''}`}
+                                        disabled={caixasData.tem_config_fiscal === false}
+                                        onClick={() => setNovoCaixaForm({ ...novoCaixaForm, fiscal: true })}
+                                    >
+                                        Fiscal (NFC-e)
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={`btn ${!novoCaixaForm.fiscal ? 'ativo' : ''}`}
+                                        onClick={() => setNovoCaixaForm({ ...novoCaixaForm, fiscal: false })}
+                                    >
+                                        Não fiscal (sem nota)
+                                    </button>
+                                </div>
+                                <Form.Text className="text-muted small">
+                                    {novoCaixaForm.fiscal
+                                        ? 'Emite cupom fiscal. Precisa da Configuração Fiscal (empresa e certificado).'
+                                        : 'Só registra a venda e imprime recibo. Não precisa de certificado e nunca emite nota.'}
+                                    {caixasData.tem_config_fiscal === false && ' A loja ainda não tem Configuração Fiscal, então só dá para criar caixa não fiscal.'}
+                                </Form.Text>
+                            </Col>
                             <Col md={12}>
                                 <Form.Label className="small fw-bold text-muted mb-1">Nome do Caixa</Form.Label>
                                 <Form.Control
@@ -1051,6 +1134,7 @@ const CadastrosFiscais = () => {
                                     min="1"
                                 />
                             </Col>
+                            {novoCaixaForm.fiscal && (<>
                             <Col md={6}>
                                 <Form.Label className="small fw-bold text-muted mb-1">Série NFC-e (Cupom Fiscal)</Form.Label>
                                 <Form.Control
@@ -1073,6 +1157,7 @@ const CadastrosFiscais = () => {
                                     Deixe 0 se este caixa for novo. O primeiro cupom emitido começará no número 1.
                                 </Form.Text>
                             </Col>
+                            </>)}
                         </Row>
                     </Modal.Body>
 

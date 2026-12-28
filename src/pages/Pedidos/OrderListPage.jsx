@@ -11,6 +11,19 @@ import { SquareButton } from '../../components/ui/buttons/SquareButton'
 import { OrderListContent } from '../../components/orders/OrderListContent'; 
 import { AdminAgendaSemanal } from '../../components/orders/AdminAgendaSemanal'; 
 
+// Números da paginação: 1 … 4 5 [6] 7 8 … 40
+const paginasVisiveis = (atual, total) => {
+    if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+    const ini = Math.max(2, atual - 2);
+    const fim = Math.min(total - 1, atual + 2);
+    const lista = [1];
+    if (ini > 2) lista.push('...');
+    for (let n = ini; n <= fim; n++) lista.push(n);
+    if (fim < total - 1) lista.push('...');
+    lista.push(total);
+    return lista;
+};
+
 const OrderListPage = () => {
 
     // ==============================================================
@@ -49,6 +62,9 @@ const OrderListPage = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [searchTerm, setSearchTerm] = useState('');
+    const [buscaAtiva, setBuscaAtiva] = useState(''); // busca enviada ao servidor (espera parar de digitar)
+    const [resumo, setResumo] = useState({ total: 0, paginas: 1, valorTotal: 0, pendentes: 0 });
+    const [modoAntigo, setModoAntigo] = useState(false); // backend ainda sem paginação: filtra na tela, como antes
     
     const [activeTab, setActiveTab] = useState('all'); 
     const [isMlConfigured, setIsMlConfigured] = useState(false);
@@ -89,28 +105,33 @@ const OrderListPage = () => {
     // ==============================================================
     // BUSCA DE DADOS
     // ==============================================================
+    const filtrosAtivos = (grupo) => Object.keys(filters).filter((k) => filters[k] && grupo.includes(k));
+
+    // Pedidos internos: uma página por vez, filtrada e ordenada no servidor
     const fetchPedidos = async () => {
-        if (!podeVerPedidos) return; 
+        if (!podeVerPedidos || activeTab === 'mercadolivre') return;
         setLoading(true);
         setError('');
-        
         try {
-            const internosRes = await api.get('/pedidos');
-            setPedidos(internosRes.data);
-
-            try {
-                const mlRes = await api.get('/mercadolivre/orders');
-                setPedidosML(mlRes.data.results || []);
-                setIsMlConfigured(true); 
-            } catch (mlErr) {
-                if (mlErr.response?.data?.message?.includes('não configurado') || mlErr.response?.status === 400) {
-                    setIsMlConfigured(false);
-                    setPedidosML([]);
-                } else {
-                    console.warn("Erro ao buscar ML:", mlErr);
-                    setIsMlConfigured(false);
+            const { data } = await api.get('/pedidos', {
+                params: {
+                    pagina: currentPage,
+                    limite: itemsPerPage,
+                    aba: activeTab,
+                    pagamento: filtrosAtivos(['PAGO', 'PENDENTE', 'NA ENTREGA', 'REJEITADO', 'CANCELADO']).join(','),
+                    logistica: filtrosAtivos(['ENTREGUE', 'A ENVIAR', 'RETIRADA']).join(','),
+                    busca: buscaAtiva || undefined
                 }
+            });
+            if (Array.isArray(data)) { // backend antigo devolveu a lista inteira
+                setModoAntigo(true);
+                setPedidos(data);
+                return;
             }
+            setModoAntigo(false);
+            setPedidos(data.pedidos || []);
+            setResumo({ total: data.total || 0, paginas: data.paginas || 1, valorTotal: data.valorTotal || 0, pendentes: data.pendentes || 0 });
+            if (data.paginas && currentPage > data.paginas) setCurrentPage(data.paginas);
         } catch (err) {
             setError('Não foi possível carregar os pedidos internos.');
             console.error(err);
@@ -119,12 +140,36 @@ const OrderListPage = () => {
         }
     };
 
+    // Mercado Livre vem da API deles (lista curta): continua filtrado na própria tela
+    const fetchPedidosML = async () => {
+        if (!podeVerPedidos) return;
+        try {
+            const mlRes = await api.get('/mercadolivre/orders');
+            setPedidosML(mlRes.data.results || []);
+            setIsMlConfigured(true);
+        } catch (mlErr) {
+            if (!(mlErr.response?.data?.message?.includes('não configurado') || mlErr.response?.status === 400)) console.warn('Erro ao buscar ML:', mlErr);
+            setIsMlConfigured(false);
+            setPedidosML([]);
+        }
+    };
+
+    const atualizarTudo = () => { fetchPedidos(); fetchPedidosML(); };
+
+    // Espera a pessoa parar de digitar antes de buscar
+    useEffect(() => {
+        const t = setTimeout(() => { setBuscaAtiva(searchTerm.trim()); setCurrentPage(1); }, 400);
+        return () => clearTimeout(t);
+    }, [searchTerm]);
+
+    useEffect(() => { fetchPedidosML(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
     useEffect(() => {
         fetchPedidos();
         const interval = setInterval(fetchPedidos, 60000);
         return () => clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [currentPage, activeTab, filters, buscaAtiva]);
 
     // ==============================================================
     // LÓGICA DE FILTRAGEM E ORDENAÇÃO
@@ -183,13 +228,15 @@ const OrderListPage = () => {
             metodo_envio: 'Mercado Livre'
         }));
 
-        return [...internosFormatados, ...mlFormatados];
-    }, [pedidos, pedidosML]);
+        // Abas internas: a página que veio do servidor. Aba Mercado Livre: lista do ML.
+        return activeTab === 'mercadolivre' ? mlFormatados : internosFormatados;
+    }, [pedidos, pedidosML, activeTab]);
 
     const filteredPedidos = useMemo(() => {
         let items = todosOsPedidos;
+        if (activeTab !== 'mercadolivre' && !modoAntigo) return items; // já filtrado e ordenado no servidor
 
-        if (activeTab !== 'all') {
+        if (activeTab !== 'all' && activeTab !== 'mercadolivre') {
             items = items.filter(p => p.origem === activeTab);
         }
 
@@ -248,20 +295,22 @@ const OrderListPage = () => {
             if (!isPendenteA && isPendenteB) return 1;
             return new Date(b.data_pedido) - new Date(a.data_pedido);
         });
-    }, [todosOsPedidos, filters, searchTerm, activeTab]);
+    }, [todosOsPedidos, filters, searchTerm, activeTab, modoAntigo]);
 
+    const ehML = activeTab === 'mercadolivre' || modoAntigo; // filtra/pagina na própria tela
     const indexOfLastItem = currentPage * itemsPerPage;
     const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-    const currentItems = filteredPedidos.slice(indexOfFirstItem, indexOfLastItem);
-    const totalPages = Math.ceil(filteredPedidos.length / itemsPerPage);
+    const currentItems = ehML ? filteredPedidos.slice(indexOfFirstItem, indexOfLastItem) : filteredPedidos;
+    const totalPages = ehML ? Math.ceil(filteredPedidos.length / itemsPerPage) : resumo.paginas;
 
     const stats = useMemo(() => {
+        if (!ehML) return { total: resumo.total, valorTotal: resumo.valorTotal, pendentes: resumo.pendentes };
         return {
             total: filteredPedidos.length,
             valorTotal: filteredPedidos.reduce((acc, curr) => acc + parseFloat(curr.preco_total || curr.valor_total || 0), 0),
             pendentes: filteredPedidos.filter(p => p.status_pagamento === 'PENDENTE').length
         };
-    }, [filteredPedidos]);
+    }, [filteredPedidos, ehML, resumo]);
 
     const handleAction = async (action, id) => {
         if (!podeGerenciarPedidos) return toast.error('Você não tem permissão para alterar o status dos pedidos.');
@@ -391,7 +440,7 @@ const OrderListPage = () => {
                             <Calendar size={18} className="me-2" /> Ver Agenda
                         </CtaButton>
 
-                        <CtaButton onClick={fetchPedidos}>
+                        <CtaButton onClick={atualizarTudo}>
                             {loading ? <Spinner size="sm" className="me-2"/> : <i className="bi bi-arrow-clockwise me-2"></i>} Atualizar
                         </CtaButton>
                     </div>
@@ -415,7 +464,7 @@ const OrderListPage = () => {
                             onClick={() => setShowAgenda(true)}
                         >
                             <Calendar size={18}/></SquareButton>
-                        <SquareButton onClick={fetchPedidos}>
+                        <SquareButton onClick={atualizarTudo}>
                             {loading ? <Spinner size="sm" /> : <i className="bi bi-arrow-clockwise fs-5"></i>}
                         </SquareButton>
                     </div>
@@ -523,11 +572,13 @@ const OrderListPage = () => {
                     <div className="d-flex justify-content-center p-3 border-top pb-5 pb-lg-3" style={{ borderColor: 'var(--border-color)', backgroundColor: 'var(--bg-sidebar)' }}>
                         <Pagination className="mb-0 custom-pagination shadow-sm">
                             <Pagination.Prev onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1} />
-                            {[...Array(totalPages)].map((_, i) => (
-                                <Pagination.Item key={i + 1} active={i + 1 === currentPage} onClick={() => setCurrentPage(i + 1)}>
-                                    {i + 1}
-                                </Pagination.Item>
-                            ))}
+                            {paginasVisiveis(currentPage, totalPages).map((n, i) => (n === '...'
+                                ? <Pagination.Ellipsis key={`e${i}`} disabled />
+                                : (
+                                    <Pagination.Item key={n} active={n === currentPage} onClick={() => setCurrentPage(n)}>
+                                        {n}
+                                    </Pagination.Item>
+                                )))}
                             <Pagination.Next onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages} />
                         </Pagination>
                     </div>
