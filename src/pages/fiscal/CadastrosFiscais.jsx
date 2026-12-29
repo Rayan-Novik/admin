@@ -99,7 +99,7 @@ const CadastrosFiscais = ({ aba }) => {
 
     // 2. Formas de Pagamento SEFAZ
     const [formas, setFormas] = useState([]);
-    const [formaForm, setFormaForm] = useState({ id: '', descricao: '', codigo_sefaz: '01', int_method: '', int_provider: '' });
+    const [formaForm, setFormaForm] = useState({ id: '', descricao: '', codigo_sefaz: '01', int_method: '', int_provider: '', fin_modo: '', fin_dias: '', fin_dias_uteis: false, fin_parcelas: 1, fin_intervalo_dias: 30, fin_taxa_percent: 0, fin_taxa_fixa: 0, fin_taxa_tratamento: 'DESPESA', fin_baixa_auto: false, fin_id_categoria: '', fin_crediario: false });
     const [opcoesIntegracao, setOpcoesIntegracao] = useState(null); // tipos de pagamento das integrações
     const [salvandoForma, setSalvandoForma] = useState(false);
 
@@ -241,7 +241,18 @@ const CadastrosFiscais = ({ aba }) => {
             const { data: salva } = await api.post('/fiscal/formas-pagamento', {
                 id: formaForm.id || undefined,
                 descricao: formaForm.descricao,
-                codigo_sefaz: formaForm.codigo_sefaz
+                codigo_sefaz: formaForm.codigo_sefaz,
+                fin_modo: formaForm.fin_modo || null,
+                fin_dias: formaForm.fin_dias,
+                fin_dias_uteis: formaForm.fin_dias_uteis,
+                fin_parcelas: formaForm.fin_parcelas,
+                fin_intervalo_dias: formaForm.fin_intervalo_dias,
+                fin_taxa_percent: formaForm.fin_taxa_percent,
+                fin_taxa_fixa: formaForm.fin_taxa_fixa,
+                fin_taxa_tratamento: formaForm.fin_taxa_tratamento,
+                fin_baixa_auto: formaForm.fin_baixa_auto,
+                fin_id_categoria: formaForm.fin_id_categoria || null,
+                fin_crediario: formaForm.fin_crediario
             });
             // Sincroniza a integração só se mudou (ou se é nova e escolheu uma)
             const original = formas.find(x => x.id === formaForm.id)?.integracao || null;
@@ -255,7 +266,7 @@ const CadastrosFiscais = ({ aba }) => {
             } else {
                 toast.success('Finalizadora salva.');
             }
-            setFormaForm({ id: '', descricao: '', codigo_sefaz: '01', int_method: '', int_provider: '' });
+            setFormaForm({ id: '', descricao: '', codigo_sefaz: '01', int_method: '', int_provider: '', fin_modo: '', fin_dias: '', fin_dias_uteis: false, fin_parcelas: 1, fin_intervalo_dias: 30, fin_taxa_percent: 0, fin_taxa_fixa: 0, fin_taxa_tratamento: 'DESPESA', fin_baixa_auto: false, fin_id_categoria: '', fin_crediario: false });
             carregarDados();
         } catch (error) {
             toast.error(error.response?.data?.message || error.response?.data?.error || 'Erro ao salvar a finalizadora.');
@@ -808,9 +819,110 @@ const CadastrosFiscais = ({ aba }) => {
                                         );
                                     })()}
 
+                                    {/* Financeiro: como a venda com esta finalizadora entra em Contas a Receber */}
+                                    {(() => {
+                                        const modo = formaForm.fin_modo;
+                                        const set = (k, v) => setFormaForm({ ...formaForm, [k]: v });
+                                        const pct = Number(String(formaForm.fin_taxa_percent || 0).replace(',', '.')) || 0;
+                                        const fixa = Number(String(formaForm.fin_taxa_fixa || 0).replace(',', '.')) || 0;
+                                        const exTaxa = Math.round((100 * pct / 100 + fixa) * 100) / 100;
+                                        const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+                                        const MODOS = [
+                                            { id: '', nome: 'Como sempre', desc: 'Venda paga entra como recebida; venda não paga fica em aberto.' },
+                                            { id: 'NA_HORA', nome: 'Recebido na hora', desc: 'Dinheiro, PIX, débito: a conta já nasce recebida.' },
+                                            { id: 'A_PRAZO', nome: 'Cai na conta depois', desc: 'Cartão de crédito: fica a receber até o dinheiro cair.' },
+                                            { id: 'EM_ABERTO', nome: 'Fica em aberto', desc: 'Fiado, boleto, a prazo: alguém registra quando o cliente pagar.' }
+                                        ];
+                                        let exemplo = '';
+                                        if (modo === 'NA_HORA') exemplo = `Venda de R$ 100,00 → recebida na hora${exTaxa > 0 ? (formaForm.fin_taxa_tratamento === 'LIQUIDO' ? `, entra ${brl(100 - exTaxa)} (já sem a taxa)` : `, e ${brl(exTaxa)} de taxa vira despesa paga`) : ''}.`;
+                                        if (modo === 'A_PRAZO' || modo === 'EM_ABERTO') {
+                                            const n = Math.max(Number(formaForm.fin_parcelas) || 1, 1);
+                                            const total = formaForm.fin_taxa_tratamento === 'LIQUIDO' && modo === 'A_PRAZO' ? 100 - exTaxa : 100;
+                                            exemplo = `Venda de R$ 100,00 → ${n > 1 ? `${n}x de ${brl(total / n)}` : brl(total)} a receber, ${n > 1 ? 'a primeira ' : ''}em ${formaForm.fin_dias || 0} dia(s) ${formaForm.fin_dias_uteis ? 'úteis' : 'corridos'}${n > 1 ? `, depois a cada ${formaForm.fin_intervalo_dias || 30} dia(s)` : ''}`;
+                                            if (modo === 'A_PRAZO' && exTaxa > 0 && formaForm.fin_taxa_tratamento !== 'LIQUIDO') exemplo += `; ${brl(exTaxa)} de taxa vira despesa paga`;
+                                            exemplo += modo === 'A_PRAZO' && formaForm.fin_baixa_auto ? '; baixa sozinha no dia.' : '.';
+                                        }
+                                        return (
+                                            <div className="az-fin-integracao mt-3">
+                                                <div className="fw-semibold small mb-1">Financeiro (baixa automática)</div>
+                                                <p className="small text-muted mb-2">Como a venda paga com esta finalizadora entra em Contas a Receber.</p>
+                                                <div className="az-fin-modos mb-2">
+                                                    {MODOS.map(m => (
+                                                        <button type="button" key={m.id || 'padrao'} className={(modo || '') === m.id ? 'ativo' : ''} onClick={() => setFormaForm({
+                                                            ...formaForm, fin_modo: m.id,
+                                                            fin_dias: m.id === 'A_PRAZO' ? (formaForm.fin_dias || 30) : m.id === 'EM_ABERTO' ? (formaForm.fin_dias || 30) : formaForm.fin_dias
+                                                        })}>
+                                                            <strong>{m.nome}</strong><small>{m.desc}</small>
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                                {modo && (
+                                                    <Row className="g-3">
+                                                        {modo !== 'NA_HORA' && (
+                                                            <>
+                                                                <Col sm={3}>
+                                                                    <Form.Label className="small fw-semibold mb-1">{modo === 'A_PRAZO' ? 'Cai em quantos dias' : 'Prazo (dias)'}</Form.Label>
+                                                                    <Form.Control type="number" min="0" max="365" value={formaForm.fin_dias ?? ''} onChange={e => set('fin_dias', e.target.value)} />
+                                                                </Col>
+                                                                <Col sm={3}>
+                                                                    <Form.Label className="small fw-semibold mb-1">Parcelas</Form.Label>
+                                                                    <Form.Control type="number" min="1" max="60" value={formaForm.fin_parcelas || 1} onChange={e => set('fin_parcelas', e.target.value)} />
+                                                                </Col>
+                                                                {Number(formaForm.fin_parcelas) > 1 && (
+                                                                    <Col sm={3}>
+                                                                        <Form.Label className="small fw-semibold mb-1">Entre parcelas (dias)</Form.Label>
+                                                                        <Form.Control type="number" min="1" max="365" value={formaForm.fin_intervalo_dias || 30} onChange={e => set('fin_intervalo_dias', e.target.value)} />
+                                                                    </Col>
+                                                                )}
+                                                                <Col sm={3} className="d-flex align-items-end">
+                                                                    <Form.Check type="switch" id="fin-uteis" label="Contar só dias úteis" checked={Boolean(formaForm.fin_dias_uteis)} onChange={e => set('fin_dias_uteis', e.target.checked)} />
+                                                                </Col>
+                                                            </>
+                                                        )}
+                                                        <Col sm={3}>
+                                                            <Form.Label className="small fw-semibold mb-1">Taxa (%)</Form.Label>
+                                                            <Form.Control type="number" min="0" max="100" step="0.01" value={formaForm.fin_taxa_percent ?? 0} onChange={e => set('fin_taxa_percent', e.target.value)} />
+                                                        </Col>
+                                                        <Col sm={3}>
+                                                            <Form.Label className="small fw-semibold mb-1">Taxa fixa (R$)</Form.Label>
+                                                            <Form.Control type="number" min="0" step="0.01" value={formaForm.fin_taxa_fixa ?? 0} onChange={e => set('fin_taxa_fixa', e.target.value)} />
+                                                        </Col>
+                                                        {(pct > 0 || fixa > 0) && (
+                                                            <Col sm={6}>
+                                                                <Form.Label className="small fw-semibold mb-1">A taxa</Form.Label>
+                                                                <Form.Select style={flatSelectStyle} value={formaForm.fin_taxa_tratamento || 'DESPESA'} onChange={e => set('fin_taxa_tratamento', e.target.value)}>
+                                                                    <option value="DESPESA">Vira despesa paga (Taxas de cartão e bancárias)</option>
+                                                                    <option value="LIQUIDO">É descontada do valor a receber</option>
+                                                                </Form.Select>
+                                                            </Col>
+                                                        )}
+                                                        <Col sm={6}>
+                                                            <Form.Label className="small fw-semibold mb-1">Categoria da receita</Form.Label>
+                                                            <Form.Select style={flatSelectStyle} value={formaForm.fin_id_categoria || ''} onChange={e => set('fin_id_categoria', e.target.value)}>
+                                                                <option value="">Padrão (Vendas PDV / Vendas E-commerce)</option>
+                                                                {(opcoesIntegracao?.categorias_receita || []).map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
+                                                            </Form.Select>
+                                                        </Col>
+                                                        {modo === 'EM_ABERTO' && (
+                                                            <Col xs={12}>
+                                                                <Form.Check type="switch" id="fin-crediario" label="É crediário: só vende para cliente cadastrado e dentro do limite dele (Financeiro → Crediário)" checked={Boolean(formaForm.fin_crediario)} onChange={e => set('fin_crediario', e.target.checked)} />
+                                                            </Col>
+                                                        )}
+                                                        {modo === 'A_PRAZO' && (
+                                                            <Col sm={6} className="d-flex align-items-end">
+                                                                <Form.Check type="switch" id="fin-auto" label="Dar baixa sozinho no dia em que o dinheiro cai" checked={Boolean(formaForm.fin_baixa_auto)} onChange={e => set('fin_baixa_auto', e.target.checked)} />
+                                                            </Col>
+                                                        )}
+                                                    </Row>
+                                                )}
+                                                {exemplo && <small className="d-block mt-2 az-fin-exemplo">Exemplo: {exemplo}</small>}
+                                            </div>
+                                        );
+                                    })()}
+
                                     <div className="d-flex justify-content-end gap-2 mt-3">
                                         {formaForm.id && (
-                                            <button type="button" className="btn btn-outline-secondary" onClick={() => setFormaForm({ id: '', descricao: '', codigo_sefaz: '01', int_method: '', int_provider: '' })}>
+                                            <button type="button" className="btn btn-outline-secondary" onClick={() => setFormaForm({ id: '', descricao: '', codigo_sefaz: '01', int_method: '', int_provider: '', fin_modo: '', fin_dias: '', fin_dias_uteis: false, fin_parcelas: 1, fin_intervalo_dias: 30, fin_taxa_percent: 0, fin_taxa_fixa: 0, fin_taxa_tratamento: 'DESPESA', fin_baixa_auto: false, fin_id_categoria: '', fin_crediario: false })}>
                                                 Cancelar
                                             </button>
                                         )}
@@ -828,6 +940,7 @@ const CadastrosFiscais = ({ aba }) => {
                                             <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">NOME NO SISTEMA</th>
                                             <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">CÓDIGO OFICIAL SEFAZ</th>
                                             <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">INTEGRAÇÃO</th>
+                                            <th className="py-3 px-4 text-muted small fw-semibold border-bottom-0">FINANCEIRO</th>
                                             <th className="py-3 px-4 text-end text-muted small fw-semibold border-bottom-0">AÇÕES</th>
                                         </tr>
                                     </thead>
@@ -846,8 +959,15 @@ const CadastrosFiscais = ({ aba }) => {
                                                             <span className="az-caixa-tipo fiscal">{f.integracao.nome_integracao} · {f.integracao.nome_tipo}</span>
                                                         ) : <span className="text-muted small">Sem integração</span>}
                                                     </td>
+                                                    <td className="py-3 px-4 small">
+                                                        {f.fin_modo === 'NA_HORA' ? 'Recebido na hora'
+                                                            : f.fin_modo === 'A_PRAZO' ? `Cai em ${f.fin_dias ?? 30} dia(s)${f.fin_parcelas > 1 ? ` · ${f.fin_parcelas}x` : ''}`
+                                                            : f.fin_modo === 'EM_ABERTO' ? `${f.fin_crediario ? 'Crediário' : 'Em aberto'} · ${f.fin_dias ?? 30} dia(s)${f.fin_parcelas > 1 ? ` · ${f.fin_parcelas}x` : ''}`
+                                                            : <span className="text-muted">Como sempre</span>}
+                                                        {Number(f.fin_taxa_percent) > 0 && <span className="text-muted"> · taxa {Number(f.fin_taxa_percent).toLocaleString('pt-BR')}%</span>}
+                                                    </td>
                                                     <td className="py-3 px-4 text-end">
-                                                        <LightButton className="btn-sm me-2 px-2" title="Editar" onClick={() => { setFormaForm({ id: f.id, descricao: f.descricao, codigo_sefaz: f.codigo_sefaz, int_method: f.integracao?.method || '', int_provider: f.integracao?.provider === 'OFFLINE' ? '' : (f.integracao?.provider || '') }); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+                                                        <LightButton className="btn-sm me-2 px-2" title="Editar" onClick={() => { setFormaForm({ id: f.id, descricao: f.descricao, codigo_sefaz: f.codigo_sefaz, int_method: f.integracao?.method || '', int_provider: f.integracao?.provider === 'OFFLINE' ? '' : (f.integracao?.provider || ''), fin_modo: f.fin_modo || '', fin_dias: f.fin_dias ?? '', fin_dias_uteis: Boolean(f.fin_dias_uteis), fin_parcelas: f.fin_parcelas || 1, fin_intervalo_dias: f.fin_intervalo_dias || 30, fin_taxa_percent: Number(f.fin_taxa_percent || 0), fin_taxa_fixa: Number(f.fin_taxa_fixa || 0), fin_taxa_tratamento: f.fin_taxa_tratamento || 'DESPESA', fin_baixa_auto: Boolean(f.fin_baixa_auto), fin_id_categoria: f.fin_id_categoria || '', fin_crediario: Boolean(f.fin_crediario) }); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
                                                             <Edit size={16} />
                                                         </LightButton>
                                                         <RedButton className="btn-sm px-2 bg-transparent text-danger border-0" onClick={() => handleExcluirForma(f.id)}>
@@ -858,7 +978,7 @@ const CadastrosFiscais = ({ aba }) => {
                                             );
                                         })}
                                         {formas.length === 0 && (
-                                            <tr><td colSpan="4" className="text-center py-5 text-muted">Nenhuma finalizadora cadastrada.</td></tr>
+                                            <tr><td colSpan="5" className="text-center py-5 text-muted">Nenhuma finalizadora cadastrada.</td></tr>
                                         )}
                                     </tbody>
                                 </table>

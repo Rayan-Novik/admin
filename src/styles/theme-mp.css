@@ -1304,6 +1304,10 @@ main.print-main-content :is(h1, h2, h3, h4):not(.card *):not(.modal *):has(+ p, 
 /* ===== 27. Logo do menu com a mesma cor da barra superior ===== */
 .az-sidebar .az-sidebar-brand {
     position: relative;
+    /* mesma altura da barra superior, para a faixa e a linha ficarem contínuas */
+    height: 56px; min-height: 56px; box-sizing: border-box;
+    padding-top: 0 !important; padding-bottom: 0 !important;
+    flex-shrink: 0;
     background-color: var(--az-header-bg);
     border-bottom: 1px solid var(--az-header-border);
 }
@@ -1448,3 +1452,52 @@ body.dark-mode .az-caixa-tipo.nao-fiscal { background: rgba(255, 255, 255, 0.08)
     border: 1px solid var(--az-border); border-radius: var(--az-radius);
     background: var(--az-surface-2); padding: 14px 16px;
 }
+
+/* =========================================================================
+   32. Contas a pagar e receber
+   ========================================================================= */
+.az-contas-card { border: 1px solid var(--az-border); border-radius: var(--az-radius); box-shadow: none; }
+.az-contas-valor { font-size: 1.35rem; font-weight: 700; color: var(--az-text); }
+.az-contas-valor.pos { color: var(--az-success, #00a650); }
+.az-contas-valor.neg, .az-contas-valor.alerta { color: var(--az-danger, #f23d4f); }
+.az-contas-chip {
+    border: 1px solid var(--az-border); background: var(--az-surface); color: var(--az-text);
+    border-radius: 999px; padding: 4px 12px; font-size: 0.82rem;
+}
+.az-contas-chip.active { background: var(--az-primary-soft, rgba(52,131,250,.12)); border-color: var(--az-primary); color: var(--az-primary); font-weight: 600; }
+.az-contas-dre-total td { border-top: 2px solid var(--az-border); padding-top: 14px; padding-bottom: 14px; }
+.az-conta-status {
+    display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 0.75rem; font-weight: 600;
+    background: var(--az-surface-2); color: var(--az-text-muted, #6b7280); white-space: nowrap;
+}
+.az-conta-status.st-pendente { background: rgba(52,131,250,.12); color: var(--az-primary); }
+.az-conta-status.st-parcialmente_pago { background: rgba(255,152,0,.14); color: #b26a00; }
+.az-conta-status.st-pago { background: rgba(0,166,80,.12); color: #00834a; }
+.az-conta-status.st-vencido { background: rgba(242,61,79,.12); color: #d0263a; }
+.az-conta-resumo { border: 1px solid var(--az-border); border-radius: var(--az-radius); background: var(--az-surface-2); padding: 12px 14px; }
+.az-conta-total { border-top: 1px solid var(--az-border); padding-top: 10px; font-size: 1rem; }
+.az-conta-sugestoes {
+    position: absolute; z-index: 10; left: 0; right: 0; top: 100%; margin-top: 2px;
+    background: var(--az-surface); border: 1px solid var(--az-border); border-radius: var(--az-radius);
+    max-height: 220px; overflow: auto; box-shadow: 0 6px 18px rgba(0,0,0,.08);
+}
+.az-conta-sugestoes button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 8px 12px; color: var(--az-text); }
+.az-conta-sugestoes button:hover { background: var(--az-surface-2); }
+.az-conta-sugestoes small { display: block; color: var(--az-text-muted, #6b7280); }
+.az-fin-modos { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.az-fin-modos button {
+    text-align: left; border: 1px solid var(--az-border); background: var(--az-surface);
+    border-radius: var(--az-radius); padding: 10px 12px; color: var(--az-text);
+}
+.az-fin-modos button small { display: block; color: var(--az-text-muted, #6b7280); margin-top: 2px; line-height: 1.3; }
+.az-fin-modos button.ativo { border-color: var(--az-primary); box-shadow: 0 0 0 1px var(--az-primary); background: var(--az-primary-soft, rgba(52,131,250,.08)); }
+.az-fin-exemplo { color: var(--az-text-muted, #6b7280); }
+
+/* 33. Crediário */
+.az-cred-barra { flex: 1; min-width: 80px; height: 6px; background: var(--az-border); border-radius: 99px; overflow: hidden; }
+.az-cred-barra span { display: block; height: 100%; background: var(--az-primary); border-radius: 99px; }
+.az-cred-barra span.medio { background: #f5a623; }
+.az-cred-barra span.alto { background: var(--az-danger, #f23d4f); }
+.az-cred-hist li { padding: 4px 0; border-bottom: 1px solid var(--az-border); }
+.az-cred-hist li:last-child { border-bottom: 0; }
+.az-ficha-titulo { font-weight: 600; font-size: .95rem; padding-bottom: 6px; margin-bottom: 12px; border-bottom: 1px solid var(--az-border); }

@@ -14,6 +14,7 @@ import CaixaModal from '../../components/modules/pdvManager/CaixaModal';
 import PaymentModal from '../../components/modules/pdvManager/PaymentModal';
 import MovimentacaoModal from '../../components/modules/pdvManager/MovimentacaoModal';
 import ClienteModal from '../../components/modules/pdvManager/ClienteModal';
+import ReceberCrediarioModal from '../../components/modules/pdvManager/ReceberCrediarioModal';
 import SalesHistory from '../../components/modules/pdvManager/SalesHistory';
 import DailyReportModal from '../../components/modules/pdvManager/DailyReportModal';
 import BarcodeScannerModal from '../../components/modules/pdvManager/BarcodeScannerModal';
@@ -101,6 +102,7 @@ export default function PDV() {
     const [modalPaymentOpen, setModalPaymentOpen] = useState(false);
     const [modalMovimentacao, setModalMovimentacao] = useState({ open: false, tipo: 'ENTRADA' });
     const [modalClienteOpen, setModalClienteOpen] = useState(false);
+    const [clienteReceber, setClienteReceber] = useState(null);
     const [modalRelatorioOpen, setModalRelatorioOpen] = useState(false);
     const [showMobileCart, setShowMobileCart] = useState(false);
     const [showMobileMenu, setShowMobileMenu] = useState(false);
@@ -994,10 +996,17 @@ export default function PDV() {
                 onSuccess={() => loadStatus()}
             />
 
+            <ReceberCrediarioModal
+                cliente={clienteReceber}
+                idCaixa={resumo?.id_caixa}
+                onClose={() => setClienteReceber(null)}
+                onRecebido={(r) => { if (clienteSelecionado && clienteReceber && clienteSelecionado.id_usuario === clienteReceber.id_usuario) setClienteSelecionado(c => ({ ...c, crediario: r })); loadStatus(); }}
+            />
             <ClienteModal
                 isOpen={modalClienteOpen}
                 onClose={() => setModalClienteOpen(false)}
                 onSelectCliente={(c) => { setClienteSelecionado(c); setModalClienteOpen(false); }}
+                onReceberCrediario={statusCaixa === 'ABERTO' ? (c) => setClienteReceber(c) : undefined}
             />
 
             <DailyReportModal

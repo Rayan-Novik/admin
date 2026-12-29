@@ -132,6 +132,13 @@ export const emitirNotaFiscalVendaPdv = async (id_pedido, payload = {}) => {
 // ============================================================
 export const buscarCliente = async (termo) => {
     if (!termo || termo.trim() === '') return [];
+    // Cadastro único de clientes, com a situação do crediário (backend novo)
+    try {
+        const { data } = await api.get('/pdv/clientes', { params: { q: termo.trim() } });
+        return (data?.clientes || []).map(c => ({ ...c, nome_completo: c.nome, cpf: c.cpf_cnpj }));
+    } catch (e) {
+        if (e.response?.status !== 404) throw e;
+    }
     const termoCodificado = encodeURIComponent(termo);
     const { data } = await api.get(`/usuarios/search/${termoCodificado}`);
     return data;

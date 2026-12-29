@@ -2,7 +2,14 @@ import React, { useState } from 'react';
 import { buscarCliente, cadastrarCliente } from './pdvService'; 
 import { UserPlus, Search, UserCheck, ArrowLeft, Save, AlertCircle } from 'lucide-react'; // 🟢 Importamos o AlertCircle
 
-export default function ClienteModal({ isOpen, onClose, onSelectCliente }) {
+const reaisCli = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+export const textoCrediario = (c) => {
+    if (!c || !c.liberado) return null;
+    if (c.bloqueado) return `Crediário bloqueado${c.motivo_bloqueio ? ` (${c.motivo_bloqueio})` : ''}`;
+    return `Crediário: deve ${reaisCli(c.usado)} · pode gastar ${reaisCli(c.disponivel)}${c.parcelas_atrasadas > 0 ? ` · ${c.parcelas_atrasadas} atrasada(s)` : ''}`;
+};
+
+export default function ClienteModal({ isOpen, onClose, onSelectCliente, onReceberCrediario }) {
     // Estados de Navegação
     const [view, setView] = useState('search'); // 'search' ou 'create'
 
@@ -179,10 +186,21 @@ export default function ClienteModal({ isOpen, onClose, onSelectCliente }) {
                                                         <small className="text-muted d-block" style={{ fontSize: '0.85rem' }}>
                                                             {c.cpf ? `CPF: ${c.cpf}` : (c.email || 'Sem dados de contato')}
                                                         </small>
+                                                        {textoCrediario(c.crediario) && (
+                                                            <small className={`d-block ${c.crediario.bloqueado || c.crediario.parcelas_atrasadas > 0 ? 'text-danger' : 'text-primary'}`} style={{ fontSize: '0.8rem' }}>{textoCrediario(c.crediario)}</small>
+                                                        )}
                                                     </div>
                                                 </div>
-                                                <span className="badge bg-success bg-opacity-10 text-success rounded-pill px-3 py-2 small fw-bold">
-                                                    SELECIONAR
+                                                <span className="d-flex flex-column align-items-end gap-1">
+                                                    <span className="badge bg-success bg-opacity-10 text-success rounded-pill px-3 py-2 small fw-bold">
+                                                        SELECIONAR
+                                                    </span>
+                                                    {onReceberCrediario && c.crediario?.usado > 0 && (
+                                                        <span role="button" className="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-2 small fw-bold"
+                                                            onClick={(e) => { e.stopPropagation(); onReceberCrediario(c); resetAndClose(); }}>
+                                                            RECEBER CREDIÁRIO
+                                                        </span>
+                                                    )}
                                                 </span>
                                             </button>
                                         ))

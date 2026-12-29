@@ -1,5 +1,6 @@
 import React from 'react';
 import { Trash2, ShoppingCart, Minus, Plus, User, ShieldCheck, FileText, XCircle } from 'lucide-react';
+import { textoCrediario } from './ClienteModal';
 import { Badge } from 'react-bootstrap';
 
 export default function Cart({
@@ -116,6 +117,9 @@ export default function Cart({
                         <div className="d-flex align-items-center gap-2 text-primary fw-bold text-truncate" style={{ fontSize: '12px' }}>
                             <User size={15} />
                             <span className="text-truncate">{clienteSelecionado.nome || clienteSelecionado.nome_completo}</span>
+                            {textoCrediario(clienteSelecionado.crediario) && (
+                                <span className="fw-normal text-truncate" style={{ fontSize: '11px' }}>· {textoCrediario(clienteSelecionado.crediario)}</span>
+                            )}
                         </div>
                         {onClearCliente && (
                             <button

@@ -37,6 +37,8 @@ import IntegrationApiPage from '../pages/admin/IntegrationApiPage';
 import GatewayConfigPage from '../pages/admin/GatewayConfig';
 import FinancialAuditPage from '../pages/admin/FinancialAuditPage';
 import FinancialModule from '../pages/admin/FinancialModule';
+import CrediarioPage from '../pages/admin/CrediarioPage';
+import ClientesPage from '../pages/clientes/ClientesPage';
 import FaturaPage from '../pages/admin/FaturaPage';
 
 import PDVPage from '../pages/PDV/PDV';
@@ -216,7 +218,7 @@ const AppRoutes = ({ adminInfo, handleLogin, handleLogout }) => {
                             <Route path="/admin/tabelas-fiscais" element={<PrivateRoute requiredPermission="CONFIG_INTEGRATIONS" requiredModule="FISCAL"><TabelasFiscais /></PrivateRoute>} />
                             <Route path="/admin/series" element={<PrivateRoute requiredPermission="CONFIG_INTEGRATIONS" requiredModule="FISCAL"><CadastrosFiscais aba="series" /></PrivateRoute>} />
                             <Route path="/admin/finalizadoras" element={<PrivateRoute requiredPermission="CONFIG_INTEGRATIONS" requiredModule="FISCAL"><CadastrosFiscais aba="formas-pagamento" /></PrivateRoute>} />
-                            <Route path="/admin/cadastro-clientes" element={<PrivateRoute requiredPermission="CONFIG_INTEGRATIONS" requiredModule="FISCAL"><CadastrosFiscais aba="destinatarios" /></PrivateRoute>} />
+                            <Route path="/admin/cadastro-clientes" element={<PrivateRoute requiredPermission="CLIENTES_MANAGE"><ClientesPage /></PrivateRoute>} />
                             <Route path="/admin/fiscal-avancado" element={<PrivateRoute requiredPermission="CONFIG_INTEGRATIONS" requiredModule="FISCAL"><CadastrosFiscais aba="avancado" /></PrivateRoute>} />
                             <Route path="/admin/cadastros-fiscais" element={<Navigate to="/admin/series" replace />} />
                             <Route path="/admin/notas-entrada" element={<PrivateRoute requiredPermission="ESTOQUE_MANAGE" requiredModule="FISCAL"><ImportadorXml /></PrivateRoute>} />
@@ -257,6 +259,7 @@ const AppRoutes = ({ adminInfo, handleLogin, handleLogout }) => {
                             <Route path="/settings/gateways" element={<PrivateRoute requiredPermission="CONFIG_GATEWAYS"><GatewayConfigPage /></PrivateRoute>} />
                             <Route path="/admin/financeiro" element={<PrivateRoute requiredPermission="FINANCEIRO_VIEW"><FinancialAuditPage /></PrivateRoute>} />
                             <Route path="/admin/minha-fatura" element={<PrivateRoute requiredPermission="FINANCEIRO_VIEW"><FaturaPage /></PrivateRoute>} />
+                            <Route path="/admin/crediario" element={<PrivateRoute requiredPermission="CONTAS_MANAGE"><CrediarioPage /></PrivateRoute>} />
                             <Route path="/admin/gestao-financeira" element={<PrivateRoute requiredPermission="CONTAS_MANAGE"><FinancialModule /></PrivateRoute>} />
 
                             {/* EQUIPE E PERMISSÕES */}

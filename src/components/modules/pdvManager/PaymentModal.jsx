@@ -271,6 +271,14 @@ export default function PaymentModal({
             }
         }
 
+        // Crediário só com cliente escolhido (o servidor confere limite, bloqueio e atraso)
+        const usaCrediario = isMultiplo ? pagamentosMultiplos.some(p => p.forma?.fin_crediario) : Boolean(formaSelecionada?.fin_crediario);
+        if (usaCrediario && !clienteId) {
+            playPdvBeep('error');
+            toast.warning('Crediário: escolha o cliente da venda antes (F3).');
+            return;
+        }
+
         setLoading(true);
         try {
             const emitirFiscal = modoEmissao !== 'NAO_FISCAL';
@@ -988,7 +996,7 @@ export default function PaymentModal({
                                                         opacity: active ? 0.9 : 0.6
                                                     }}
                                                 >
-                                                    Cód. {forma.codigo_sefaz}
+                                                    {forma.fin_crediario ? 'Crediário · exige cliente' : `Cód. ${forma.codigo_sefaz}`}
                                                 </small>
                                             </button>
                                         </div>
