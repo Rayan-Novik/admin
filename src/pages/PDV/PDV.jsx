@@ -15,6 +15,7 @@ import PaymentModal from '../../components/modules/pdvManager/PaymentModal';
 import MovimentacaoModal from '../../components/modules/pdvManager/MovimentacaoModal';
 import ClienteModal from '../../components/modules/pdvManager/ClienteModal';
 import ReceberCrediarioModal from '../../components/modules/pdvManager/ReceberCrediarioModal';
+import useVendaAberta from '../../components/modules/pdvManager/useVendaAberta';
 import SalesHistory from '../../components/modules/pdvManager/SalesHistory';
 import DailyReportModal from '../../components/modules/pdvManager/DailyReportModal';
 import BarcodeScannerModal from '../../components/modules/pdvManager/BarcodeScannerModal';
@@ -108,6 +109,15 @@ export default function PDV() {
     const [showMobileMenu, setShowMobileMenu] = useState(false);
 
     const [modalScannerOpen, setModalScannerOpen] = useState(false);
+
+    // Venda aberta compartilhada com o PDV de computador do mesmo caixa
+    useVendaAberta({
+        caixaId: caixaSelecionado?.id,
+        cart, setCart,
+        cliente: clienteSelecionado, setCliente: setClienteSelecionado,
+        cpf: cpfCnpjNota, setCpf: setCpfCnpjNota,
+        pausado: modalPaymentOpen
+    });
     const searchInputRef = useRef(null);
     const barcodeBuffer = useRef('');
     const barcodeTimeout = useRef(null);
@@ -987,6 +997,9 @@ export default function PDV() {
                 pdvConfig={pdvConfig}
                 onClose={() => setModalPaymentOpen(false)}
                 onFinishSuccess={handleVendaSuccess}
+                onOpenClienteModal={() => setModalClienteOpen(true)}
+                onClearCliente={() => setClienteSelecionado(null)}
+                atalhosPausados={modalClienteOpen || Boolean(clienteReceber)}
             />
 
             <MovimentacaoModal

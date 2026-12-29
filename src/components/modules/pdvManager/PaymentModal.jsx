@@ -22,14 +22,9 @@ import { Spinner, Badge } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import api from '../../../services/api';
 import { emitirNotaFiscalVendaPdv, playPdvBeep } from './pdvService';
+import { textoCrediario } from './ClienteModal';
 import { usePermission } from '../../../hooks/usePermission';
 
-const FORMAS_PADRAO_SEFAZ = [
-    { id: 'sefaz_01', codigo_sefaz: '01', descricao: 'Dinheiro' },
-    { id: 'sefaz_17', codigo_sefaz: '17', descricao: 'PIX' },
-    { id: 'sefaz_03', codigo_sefaz: '03', descricao: 'Cartão de Crédito' },
-    { id: 'sefaz_04', codigo_sefaz: '04', descricao: 'Cartão de Débito' }
-];
 
 const converterCodigoSefazParaMetodo = (codigo) => {
     const cod = String(codigo || '').padStart(2, '0');
@@ -63,7 +58,10 @@ export default function PaymentModal({
     onChangeCpfCnpjNota,
     pdvConfig,
     onClose,
-    onFinishSuccess
+    onFinishSuccess,
+    onOpenClienteModal,
+    onClearCliente,
+    atalhosPausados = false
 }) {
     const { can, user } = usePermission();
     // Apenas donos, admins ou supervisores podem alterar para Modo Não Fiscal
@@ -76,7 +74,7 @@ export default function PaymentModal({
     );
 
     const [method, setMethod] = useState('DINHEIRO');
-    const [formasSefaz, setFormasSefaz] = useState(FORMAS_PADRAO_SEFAZ);
+    const [formasSefaz, setFormasSefaz] = useState([]);
     const [formaSelecionada, setFormaSelecionada] = useState(null);
     const [loadingFormas, setLoadingFormas] = useState(false);
 
@@ -117,15 +115,16 @@ export default function PaymentModal({
                 setFormaSelecionada(padrao);
                 setMethod(converterCodigoSefazParaMetodo(padrao.codigo_sefaz));
             } else {
-                setFormasSefaz(FORMAS_PADRAO_SEFAZ);
-                setFormaSelecionada(FORMAS_PADRAO_SEFAZ[0]);
-                setMethod('DINHEIRO');
+                // Só as finalizadoras da loja: sem nenhuma, não inventa formas genéricas
+                setFormasSefaz([]);
+                setFormaSelecionada(null);
+                toast.warning('Nenhuma finalizadora cadastrada. Cadastre em Fiscal → Finalizadoras.');
             }
         } catch (err) {
             console.error('Erro ao carregar formas de pagamento SEFAZ:', err);
-            setFormasSefaz(FORMAS_PADRAO_SEFAZ);
-            setFormaSelecionada(FORMAS_PADRAO_SEFAZ[0]);
-            setMethod('DINHEIRO');
+            setFormasSefaz([]);
+            setFormaSelecionada(null);
+            toast.error('Não foi possível carregar as finalizadoras da loja. Verifique a conexão.');
         } finally {
             setLoadingFormas(false);
         }
@@ -248,6 +247,10 @@ export default function PaymentModal({
     // Confirmar venda no PDV
     const handleConfirm = async () => {
         if (loading || vendaFinalizada) return;
+        if (!formaSelecionada && tipoPagamento !== 'MULTIPLO') {
+            toast.warning('Escolha uma finalizadora cadastrada na loja.');
+            return;
+        }
 
         const isMultiplo = tipoPagamento === 'MULTIPLO';
 
@@ -384,6 +387,7 @@ export default function PaymentModal({
     useEffect(() => {
         if (!isOpen) return;
         const onKeyDown = (e) => {
+            if (atalhosPausados) return; // busca de cliente aberta por cima
             if (vendaFinalizada) {
                 if (e.key === 'Enter' || e.key === 'Escape') {
                     e.preventDefault();
@@ -428,7 +432,7 @@ export default function PaymentModal({
         };
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, [isOpen, vendaFinalizada, loading, method, formasSefaz, recebido, totalLiquido, modoEmissao, cpfCnpjNota, podeAlternarModoFiscal, fecharTudo, onClose]);
+    }, [isOpen, vendaFinalizada, loading, method, formasSefaz, recebido, totalLiquido, modoEmissao, cpfCnpjNota, podeAlternarModoFiscal, fecharTudo, onClose, atalhosPausados]);
 
     if (!isOpen) return null;
 
@@ -1072,6 +1076,23 @@ export default function PaymentModal({
                                 </div>
                             </div>
                         )}
+
+                        {/* CLIENTE DA VENDA */}
+                        <div className="d-flex align-items-center justify-content-between gap-2 rounded-3 px-3 py-2 mb-3" style={{ border: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
+                            <div className="text-truncate" style={{ fontSize: '13px' }}>
+                                <span className="fw-bold" style={{ color: '#475569' }}>Cliente: </span>
+                                {clienteSelecionado ? (
+                                    <>
+                                        <span className="fw-semibold">{clienteSelecionado.nome || clienteSelecionado.nome_completo}</span>
+                                        {textoCrediario(clienteSelecionado.crediario) && <span className="text-muted"> · {textoCrediario(clienteSelecionado.crediario)}</span>}
+                                    </>
+                                ) : <span className="text-muted">nenhum (Consumidor Final)</span>}
+                            </div>
+                            <div className="d-flex gap-2 flex-shrink-0">
+                                {onOpenClienteModal && <button type="button" className="btn btn-sm btn-outline-primary" onClick={onOpenClienteModal}>{clienteSelecionado ? 'Trocar' : 'Escolher cliente'}</button>}
+                                {clienteSelecionado && onClearCliente && <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onClearCliente}>Tirar</button>}
+                            </div>
+                        </div>
 
                         {/* 4. DESCONTO E CPF NA NOTA */}
                         <div className="row g-2">

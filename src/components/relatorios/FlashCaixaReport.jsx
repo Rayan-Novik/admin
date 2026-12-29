@@ -210,7 +210,7 @@ export const FlashCaixaReport = () => {
 
         let csv = "ID Pedido;Data e Hora;Caixa;Operador;Cliente;Metodo;Bruto (R$);Desconto (R$);Liquido (R$)\n";
         data.vendas.forEach(v => {
-            csv += `${v.id_pedido};${formatDateHora(v.data)};Caixa #${v.id_caixa || 'PDV'};"${v.operador || 'N/A'}";"${v.cliente || 'Consumidor'}";"${v.metodo || 'N/A'}";${Number(v.valor_bruto || 0).toFixed(2).replace('.', ',')};${Number(v.desconto || 0).toFixed(2).replace('.', ',')};${Number(v.valor_liquido || 0).toFixed(2).replace('.', ',')}\n`;
+            csv += `${v.id_pedido};${formatDateHora(v.data)};${v.caixa_nome || ('Caixa #' + (v.id_caixa || 'PDV'))};"${v.operador || 'N/A'}";"${v.cliente || 'Consumidor'}";"${v.metodo || 'N/A'}";${Number(v.valor_bruto || 0).toFixed(2).replace('.', ',')};${Number(v.desconto || 0).toFixed(2).replace('.', ',')};${Number(v.valor_liquido || 0).toFixed(2).replace('.', ',')}\n`;
         });
 
         csv += `\nRESUMO GERAL\n`;
@@ -254,7 +254,7 @@ export const FlashCaixaReport = () => {
             <tr>
                 <td>${formatDateHora(v.data)}</td>
                 <td>#${v.id_pedido}</td>
-                <td>Caixa #${v.id_caixa || 'PDV'}</td>
+                <td>${v.caixa_nome || ('Caixa #' + (v.id_caixa || 'PDV'))}</td>
                 <td>${v.operador || 'N/A'}</td>
                 <td>${v.metodo || 'N/A'}</td>
                 <td style="text-align: right;">${formatCurrency(v.valor_bruto)}</td>
@@ -792,7 +792,7 @@ export const FlashCaixaReport = () => {
                                                         <span className="fw-bold text-dark">#{v.id_pedido}</span>
                                                     </td>
                                                     <td>
-                                                        <Badge bg="info">Caixa #{v.id_caixa || 'PDV'}</Badge>
+                                                        <Badge bg="info">{v.caixa_nome || `Caixa #${v.id_caixa || 'PDV'}`}</Badge>
                                                     </td>
                                                     <td className="small text-dark">{v.operador || 'Não informado'}</td>
                                                     <td className="small text-dark">{v.cliente || 'Consumidor Final'}</td>
