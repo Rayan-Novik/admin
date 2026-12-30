@@ -1156,3 +1156,51 @@ html body.az-site .az-cadastro img[src="/logologin2.png"] {
     box-shadow: var(--sh);
     padding: 10px 18px;
 }
+
+/* Botões "X" redondos feitos à mão (popups de usuários, cargos, avaliações, gráficos):
+   viram o mesmo quadrado com borda preta do site */
+html body.az-site button.rounded-circle:has(> .bi-x, > .bi-x-lg, > .bi-x-circle) {
+    width: 36px !important;
+    height: 36px !important;
+    background: var(--paper-3) !important;
+    color: var(--ink) !important;
+    border: 2px solid var(--ink) !important;
+    border-radius: 4px !important;
+    box-shadow: var(--sh-sm) !important;
+    transition: transform .12s ease, box-shadow .12s ease, background-color .12s ease;
+}
+html body.az-site button.rounded-circle:has(> .bi-x, > .bi-x-lg, > .bi-x-circle):hover {
+    background: var(--olho) !important;
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--ink) !important;
+}
+html body.az-site button.rounded-circle:has(> .bi-x, > .bi-x-lg, > .bi-x-circle) > .bi {
+    color: var(--ink) !important;
+    font-size: 18px;
+    -webkit-text-stroke: .6px var(--ink);
+}
+
+/* =============================================================================
+   16. Nada cortado embaixo
+   ============================================================================= */
+/* Abaixo de 992px a barra de baixo (Início, Pedidos, Menu...) é fixa e cobria o fim
+   de todas as páginas: reserva o espaço dela no conteúdo. A página do PDV tem as
+   próprias barras e não usa esta regra. */
+@media (max-width: 991.98px) {
+    html body.az-site:not(.pdv-site) .admin-layout-root > main {
+        padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important;
+    }
+}
+
+/* Novo pedido: o resumo (cliente, itens, entrega, pagamento, total) acompanha a rolagem,
+   mas fica mais alto que a tela num pedido grande. Agora ele rola por dentro e o
+   botão "Criar pedido" sempre aparece. */
+@media (min-width: 992px) {
+    html body.az-site .az-np-resumo {
+        top: 72px;
+        max-height: calc(100vh - 88px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 0 8px 10px 0;
+    }
+}
