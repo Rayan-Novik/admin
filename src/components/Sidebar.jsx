@@ -105,6 +105,15 @@ export const MENU_GROUPS_CONFIG = [
             { to: "/settings/gateways", icon: "bi bi-credit-card", text: "Meios de Pagamento", permission: "CONFIG_GATEWAYS" },
             { to: "/admin/api-keys", icon: "bi bi-code-slash", text: "Integrações", permission: "CONFIG_INTEGRATIONS" },
             { to: "/admin/public-api", icon: "bi bi-key", text: "Chaves de API", permission: "CONFIG_INTEGRATIONS" },
+            { to: "/admin/api-docs", icon: "bi bi-journal-code", text: "Documentação da API", permission: "CONFIG_INTEGRATIONS" },
+        ]
+    },
+    {
+        title: "Ajuda",
+        icon: "bi bi-mortarboard",
+        id: "ajuda",
+        items: [
+            { to: "/admin/aprender", icon: "bi bi-mortarboard", text: "Aprenda a Azun" },
         ]
     },
     {

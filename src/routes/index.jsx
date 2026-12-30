@@ -13,6 +13,7 @@ import LoginPage from '../pages/LoginPage';
 import SignupPage from '../pages/SignupPage';
 import DashboardPage from '../pages/DashboardPage';
 import PaginaPadrao from '../components/ui/PaginaPadrao';
+import DocsPainelPage from '../pages/DocsPainel/DocsPainelPage';
 import ProductListPage from '../pages/ProductListPage';
 import GlobalAuditPage from '../pages/GlobalAuditPage';
 import OrderListPage from '../pages/Pedidos/OrderListPage';
@@ -270,6 +271,10 @@ const AppRoutes = ({ adminInfo, handleLogin, handleLogout }) => {
                             {/* INTEGRAÇÕES E API */}
                             <Route path="/admin/api-keys" element={<PrivateRoute requiredPermission="CONFIG_INTEGRATIONS"><ApiKeysPage /></PrivateRoute>} />
                             <Route path="/admin/public-api" element={<PrivateRoute requiredPermission="CONFIG_INTEGRATIONS"><IntegrationApiPage /></PrivateRoute>} />
+
+                            {/* AJUDA: só depois do login */}
+                            <Route path="/admin/aprender" element={<PrivateRoute><DocsPainelPage qual="aprender" /></PrivateRoute>} />
+                            <Route path="/admin/api-docs" element={<PrivateRoute requiredPermission="CONFIG_INTEGRATIONS"><DocsPainelPage qual="api" /></PrivateRoute>} />
                             <Route path="/admin/chat" element={<PrivateRoute requiredPermission="WHATSAPP_VIEW"><WhatsAppChatPage /></PrivateRoute>} />
                             <Route path="/admin/respostas-rapidas" element={<PrivateRoute requiredPermission="WHATSAPP_VIEW"><RespostasRapidasPage /></PrivateRoute>} />
                             <Route path="/admin/kanban" element={<PrivateRoute requiredPermission="KANBAN_VIEW"><KanbanPage /></PrivateRoute>} />
