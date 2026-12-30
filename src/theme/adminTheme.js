@@ -167,6 +167,7 @@ export const loadAdminTheme = async () => {
             const colors = applyAdminThemeFromSettings(data);
             localStorage.setItem(CACHE_KEY, JSON.stringify(colors));
             if (data.SITE_TITLE) localStorage.setItem('adminStoreTitle', data.SITE_TITLE);
+            if (data.LOGO_URL) localStorage.setItem('adminStoreLogo', data.LOGO_URL); else localStorage.removeItem('adminStoreLogo');
         }
     } catch {
         // Sem conexão ou sem loja: mantém o cache / padrão

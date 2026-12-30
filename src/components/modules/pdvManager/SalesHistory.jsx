@@ -14,6 +14,7 @@ import { Badge, Spinner } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import api from '../../../services/api';
 import EmissorNotaPedido from '../../EmissorNotaPedido';
+import ReciboCabecalho from '../../recibo/ReciboCabecalho';
 
 export default function SalesHistory() {
     const [vendas, setVendas] = useState([]);
@@ -357,11 +358,8 @@ export default function SalesHistory() {
                                 </div>
 
                                 {/* Área Oculta para Impressão Térmica */}
-                                <div className="d-none d-print-block font-monospace" id="printable-area" style={{ width: '80mm', color: '#000', fontSize: '11px', lineHeight: '1.2' }}>
-                                    <div className="text-center mb-3">
-                                        <h6 className="fw-bold text-uppercase mb-0">CUPOM NÃO FISCAL</h6>
-                                        <small>Comprovante de Venda PDV</small>
-                                    </div>
+                                <div className="d-none d-print-block az-recibo" id="printable-area">
+                                    <ReciboCabecalho titulo="CUPOM NÃO FISCAL" subtitulo="Comprovante de venda · sem valor fiscal" />
 
                                     <div className="text-start border-top border-bottom border-dark border-opacity-25 py-2 my-2">
                                         <div className="d-flex justify-content-between">
@@ -401,7 +399,7 @@ export default function SalesHistory() {
                                         </tbody>
                                     </table>
 
-                                    <div className="d-flex justify-content-between fw-bold pt-2 border-top border-dark border-dashed">
+                                    <div className="az-recibo__total d-flex justify-content-between fw-bold pt-2 border-top border-dark border-dashed">
                                         <span>TOTAL A PAGAR:</span>
                                         <span>{formatBRL(vendaSelecionada.preco_total)}</span>
                                     </div>
@@ -409,6 +407,7 @@ export default function SalesHistory() {
                                         <span>PAGAMENTO:</span>
                                         <span className="text-uppercase">{vendaSelecionada.metodo_pagamento}</span>
                                     </div>
+                                    <div className="az-recibo__pe">Obrigado pela preferência!<br />Volte sempre.</div>
                                 </div>
                             </div>
                         </div>

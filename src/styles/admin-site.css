@@ -1623,3 +1623,139 @@ html body.az-site .az-anuncio-anim {
 }
 html body.az-site .az-anuncio-anim.is-on { background: var(--olho); box-shadow: var(--sh-sm); }
 html body.az-site .az-anuncio-editor__rotulo { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+
+/* =============================================================================
+   20. Papel do pedido (A4, /admin/order/:id) no visual do site
+   Usa a cor da loja (--cor-loja) nas faixas e mantém o resto em tinta e papel.
+   ============================================================================= */
+html body.az-site .az-folha {
+    --cor-loja: var(--ink);
+    background: #fff !important;
+    border: 3px solid var(--ink) !important;
+    border-radius: 4px !important;
+    box-shadow: var(--sh-lg);
+    color: var(--ink);
+    font-family: var(--f-sans);
+}
+html body.az-site .az-folha .az-folha__topo { border-bottom: 4px solid var(--ink) !important; }
+html body.az-site .az-folha__topo img { border: 2px solid var(--ink); border-radius: 4px; padding: 4px; background: #fff; }
+html body.az-site .az-folha .az-folha__loja,
+html body.az-site .az-folha .az-folha__titulo {
+    font-family: var(--f-display) !important;
+    font-weight: 900 !important;
+    letter-spacing: .01em !important;
+    line-height: .95;
+    color: var(--ink) !important;
+}
+html body.az-site .az-folha .az-folha__loja { font-size: 2rem !important; }
+html body.az-site .az-folha .az-folha__titulo {
+    display: inline-block;
+    padding: .2rem .6rem;
+    background: var(--cor-loja);
+    color: #fff !important;
+    border: 2px solid var(--ink);
+    font-size: 1.9rem !important;
+}
+html body.az-site .az-folha .az-folha__numero { font-family: var(--f-display) !important; font-weight: 900 !important; font-size: 2.4rem !important; line-height: 1; margin-top: .3rem !important; }
+html body.az-site .az-folha .az-folha__rotulo {
+    background: var(--cor-loja) !important;
+    border: 2px solid var(--ink);
+    font-weight: 800 !important;
+    letter-spacing: .12em !important;
+}
+html body.az-site .az-folha .az-folha__rotulo.is-escuro { background: var(--ink) !important; }
+html body.az-site .az-folha .border-dashed { border-color: var(--ink) !important; border-top-width: 1px !important; }
+html body.az-site .az-folha .az-folha__tabela { border: 2px solid var(--ink) !important; }
+html body.az-site .az-folha .az-folha__tabela thead { background: var(--ink) !important; color: #fff !important; }
+html body.az-site .az-folha .az-folha__tabela thead th { background: transparent !important; color: #fff !important; font-weight: 800; letter-spacing: .08em; font-size: .72rem; }
+html body.az-site .az-folha .az-folha__tabela tbody tr { border-bottom: 1px solid rgba(13, 20, 36, .25) !important; }
+html body.az-site .az-folha .az-folha__tabela tbody tr:nth-child(even) td { background: #f7f4ec !important; }
+html body.az-site .az-folha .az-folha__tabela td img { border: 1px solid var(--ink) !important; }
+html body.az-site .az-folha .az-folha__obs { background: #fff !important; border: 2px solid var(--ink) !important; border-radius: 4px !important; }
+html body.az-site .az-folha .az-folha__totais { background: #fff !important; border: 3px solid var(--ink) !important; border-radius: 4px !important; box-shadow: 5px 5px 0 var(--ink); }
+html body.az-site .az-folha .az-folha__total-rotulo,
+html body.az-site .az-folha .az-folha__total { font-family: var(--f-display) !important; font-weight: 900 !important; font-size: 1.9rem !important; line-height: 1; }
+html body.az-site .az-folha .az-folha__total { color: var(--ink) !important; background: var(--olho); padding: 0 .35rem; border: 2px solid var(--ink); }
+html body.az-site .az-folha__rodape {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 1.4rem;
+    padding-top: .7rem;
+    border-top: 3px solid var(--ink);
+    font-weight: 800;
+    font-size: .8rem;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+}
+@media print {
+    html body.az-site .az-folha { box-shadow: none !important; border: 0 !important; }
+    html body.az-site .az-folha * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* =============================================================================
+   21. Cupom não fiscal (impressora térmica 80mm, preto e branco)
+   PDV web: recibo depois da venda e recibo do histórico de vendas.
+   ============================================================================= */
+html body.az-site .az-recibo {
+    width: 80mm;
+    color: #000 !important;
+    background: #fff !important;
+    font-family: "JetBrains Mono", Consolas, "Courier New", monospace;
+    font-size: 11px;
+    line-height: 1.3;
+}
+html body.az-site .az-recibo * { color: #000 !important; }
+html body.az-site .az-recibo__cabeca { text-align: center; margin-bottom: 6px; }
+html body.az-site .az-recibo__logo { display: block; max-width: 34mm; max-height: 18mm; margin: 0 auto 4px; object-fit: contain; filter: grayscale(1) contrast(1.4); }
+html body.az-site .az-recibo__loja {
+    font-family: var(--f-display);
+    font-weight: 900;
+    font-size: 22px;
+    line-height: 1;
+    text-transform: uppercase;
+    letter-spacing: .01em;
+    word-break: break-word;
+}
+html body.az-site .az-recibo__faixa {
+    margin: 6px 0 2px;
+    padding: 3px 0;
+    background: #000 !important;
+    color: #fff !important;
+    font-family: var(--f-display);
+    font-weight: 900;
+    font-size: 15px;
+    letter-spacing: .06em;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+html body.az-site .az-recibo__sub { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+html body.az-site .az-recibo .border-top,
+html body.az-site .az-recibo .border-bottom { border-color: #000 !important; border-style: dashed !important; border-width: 0; }
+html body.az-site .az-recibo .border-top { border-top-width: 1px !important; }
+html body.az-site .az-recibo .border-bottom { border-bottom-width: 1px !important; }
+html body.az-site .az-recibo table th { font-weight: 800; border-bottom: 1px solid #000 !important; padding-bottom: 2px; }
+html body.az-site .az-recibo table td { padding-top: 3px; vertical-align: top; }
+html body.az-site .az-recibo__total {
+    margin-top: 6px;
+    padding: 5px 6px !important;
+    border: 2px solid #000 !important;
+    font-family: var(--f-display);
+    font-weight: 900 !important;
+    font-size: 17px;
+    line-height: 1.1;
+}
+html body.az-site .az-recibo__pe {
+    margin-top: 10px;
+    padding-top: 6px;
+    border-top: 1px dashed #000;
+    text-align: center;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 10px;
+    letter-spacing: .05em;
+}
+@media print {
+    html body.az-site #printable-area.az-recibo,
+    html body.az-site #pdv-thermal-receipt.az-recibo { width: 80mm !important; padding: 3mm 4mm !important; }
+}

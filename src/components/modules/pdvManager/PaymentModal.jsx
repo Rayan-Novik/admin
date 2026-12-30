@@ -24,6 +24,7 @@ import api from '../../../services/api';
 import { emitirNotaFiscalVendaPdv, playPdvBeep } from './pdvService';
 import { textoCrediario } from './ClienteModal';
 import { usePermission } from '../../../hooks/usePermission';
+import ReciboCabecalho from '../../recibo/ReciboCabecalho';
 
 
 const converterCodigoSefazParaMetodo = (codigo) => {
@@ -613,11 +614,8 @@ export default function PaymentModal({
                 </div>
 
                 {/* Área de Impressão Térmica Não Fiscal */}
-                <div className="d-none d-print-block font-monospace" id="pdv-thermal-receipt" style={{ width: '80mm', color: '#000', fontSize: '11px', lineHeight: '1.25' }}>
-                    <div className="text-center mb-2">
-                        <h6 className="fw-bold text-uppercase mb-0">COMPROVANTE DE VENDA</h6>
-                        <small>SEM VALOR FISCAL</small>
-                    </div>
+                <div className="d-none d-print-block az-recibo" id="pdv-thermal-receipt">
+                    <ReciboCabecalho titulo="COMPROVANTE DE VENDA" subtitulo="Sem valor fiscal" />
                     <div className="border-top border-bottom border-dark py-1 my-1">
                         <div className="d-flex justify-content-between">
                             <span>PEDIDO: #{vendaFinalizada.id_pedido}</span>
@@ -652,7 +650,7 @@ export default function PaymentModal({
                                 <span>- {formatBRL(valorDesconto)}</span>
                             </div>
                         )}
-                        <div className="d-flex justify-content-between fw-bold">
+                        <div className="az-recibo__total d-flex justify-content-between fw-bold">
                             <span>TOTAL A PAGAR:</span>
                             <span>{formatBRL(totalLiquido)}</span>
                         </div>
@@ -687,6 +685,7 @@ export default function PaymentModal({
                             </>
                         )}
                     </div>
+                    <div className="az-recibo__pe">Obrigado pela preferência!<br />Volte sempre.</div>
                 </div>
             </div>
         );

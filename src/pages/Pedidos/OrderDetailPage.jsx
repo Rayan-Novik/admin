@@ -424,8 +424,8 @@ const OrderDetailPage = () => {
                 </div>
             )}
 
-            <div className="a4-page bg-white mx-auto position-relative d-flex flex-column">
-                <div className="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom border-2" style={{ borderColor: primaryColor }}>
+            <div className="a4-page az-folha bg-white mx-auto position-relative d-flex flex-column" style={{ '--cor-loja': primaryColor }}>
+                <div className="az-folha__topo d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom border-2" style={{ borderColor: primaryColor }}>
                     <div className="d-flex align-items-center gap-3 w-50">
                         {logoUrl ? (
                             <img src={logoUrl} alt="Logo da Loja" style={{ maxWidth: '120px', maxHeight: '80px', objectFit: 'contain' }} />
@@ -435,7 +435,7 @@ const OrderDetailPage = () => {
                             </div>
                         )}
                         <div>
-                            <h3 className="m-0 fw-black text-uppercase" style={{ letterSpacing: '1px', color: primaryColor }}>{storeName}</h3>
+                            <h3 className="az-folha__loja m-0 fw-black text-uppercase" style={{ letterSpacing: '1px', color: primaryColor }}>{storeName}</h3>
                             <div className="text-muted small fw-medium mt-1">
                                 {storeUrl.replace(/^https?:\/\//, '')}
                             </div>
@@ -443,8 +443,8 @@ const OrderDetailPage = () => {
                     </div>
 
                     <div className="text-end w-50">
-                        <h2 className="fw-black text-uppercase mb-1" style={{ color: primaryColor, letterSpacing: '1px' }}>Pedido de Compra</h2>
-                        <h4 className="fw-bold m-0 text-dark">#{pedidoInfo.id_pedido}</h4>
+                        <h2 className="az-folha__titulo fw-black text-uppercase mb-1" style={{ color: primaryColor, letterSpacing: '1px' }}>Pedido de Compra</h2>
+                        <h4 className="az-folha__numero fw-bold m-0 text-dark">#{pedidoInfo.id_pedido}</h4>
                         <div className="text-muted mt-1 fw-medium" style={{ fontSize: '14px' }}>
                             Data: {pedidoInfo.data_pedido ? new Date(pedidoInfo.data_pedido).toLocaleDateString('pt-BR') : 'N/A'}
                         </div>
@@ -453,7 +453,7 @@ const OrderDetailPage = () => {
 
                 <Row className="mb-4 gx-4">
                     <Col xs={6}>
-                        <div className="p-2 mb-2 fw-bold text-white text-uppercase" style={{ backgroundColor: '#475569', fontSize: '12px', letterSpacing: '1px' }}>
+                        <div className="az-folha__rotulo is-escuro p-2 mb-2 fw-bold text-white text-uppercase" style={{ backgroundColor: '#475569', fontSize: '12px', letterSpacing: '1px' }}>
                             Dados da Empresa (Vendedor)
                         </div>
                         <div className="ps-2 text-dark" style={{ fontSize: '13px', lineHeight: '1.6' }}>
@@ -473,7 +473,7 @@ const OrderDetailPage = () => {
                     </Col>
 
                     <Col xs={6}>
-                        <div className="p-2 mb-2 fw-bold text-white text-uppercase" style={{ backgroundColor: primaryColor, fontSize: '12px', letterSpacing: '1px' }}>
+                        <div className="az-folha__rotulo p-2 mb-2 fw-bold text-white text-uppercase" style={{ backgroundColor: primaryColor, fontSize: '12px', letterSpacing: '1px' }}>
                             Cliente / Destino
                         </div>
                         <div className="ps-2 text-dark" style={{ fontSize: '13px', lineHeight: '1.6' }}>
@@ -520,7 +520,7 @@ const OrderDetailPage = () => {
                 </Row>
 
                 <div className="mb-4">
-                    <Table size="sm" className="mb-0 invoice-table" style={{ border: '1px solid #e2e8f0' }}>
+                    <Table size="sm" className="mb-0 invoice-table az-folha__tabela" style={{ border: '1px solid #e2e8f0' }}>
                         <thead style={{ backgroundColor: primaryColor, color: 'white' }}>
                             <tr>
                                 <th className="text-center py-2 border-0" style={{ width: '10%' }}>QTD</th>
@@ -598,7 +598,7 @@ const OrderDetailPage = () => {
 
                 <Row className="mt-auto">
                     <Col xs={7}>
-                        <div className="p-3 h-100 rounded" style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                        <div className="az-folha__obs p-3 h-100 rounded" style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}>
                             <h6 className="fw-bold text-uppercase mb-2 text-muted" style={{ fontSize: '11px', letterSpacing: '1px' }}>Observações / Status de Pagamento</h6>
                             <p className="mb-1" style={{ fontSize: '13px' }}><strong>Método:</strong> {pedidoInfo.metodo_pagamento || 'Não informado'}</p>
                             <p className="mb-1" style={{ fontSize: '13px' }}>
@@ -616,7 +616,7 @@ const OrderDetailPage = () => {
                     </Col>
 
                     <Col xs={5}>
-                        <div className="p-3 rounded h-100 d-flex flex-column justify-content-end" style={{ border: `2px solid ${primaryColor}20`, backgroundColor: `${primaryColor}05` }}>
+                        <div className="az-folha__totais p-3 rounded h-100 d-flex flex-column justify-content-end" style={{ border: `2px solid ${primaryColor}20`, backgroundColor: `${primaryColor}05` }}>
                             <div className="d-flex justify-content-between mb-2 pb-2 border-bottom border-dark border-opacity-10">
                                 <span className="fw-bold text-muted" style={{ fontSize: '13px' }}>SUBTOTAL:</span>
                                 <span className="fw-medium" style={{ fontSize: '13px' }}>R$ {parseFloat(pedidoInfo.preco_itens || 0).toFixed(2)}</span>
@@ -626,12 +626,17 @@ const OrderDetailPage = () => {
                                 <span className="fw-medium" style={{ fontSize: '13px' }}>{parseFloat(pedidoInfo.preco_frete) === 0 ? 'Grátis' : `R$ ${parseFloat(pedidoInfo.preco_frete || 0).toFixed(2)}`}</span>
                             </div>
                             <div className="d-flex justify-content-between mt-2 pt-2">
-                                <span className="fw-black fs-5 text-dark">TOTAL:</span>
-                                <span className="fw-black fs-5" style={{ color: primaryColor }}>R$ {parseFloat(pedidoInfo.preco_total || 0).toFixed(2)}</span>
+                                <span className="az-folha__total-rotulo fw-black fs-5 text-dark">TOTAL:</span>
+                                <span className="az-folha__total fw-black fs-5" style={{ color: primaryColor }}>R$ {parseFloat(pedidoInfo.preco_total || 0).toFixed(2)}</span>
                             </div>
                         </div>
                     </Col>
                 </Row>
+
+                <div className="az-folha__rodape">
+                    <span>Obrigado pela preferência!</span>
+                    <span>Documento sem valor fiscal · Pedido #{pedidoInfo.id_pedido}</span>
+                </div>
             </div>
 
             {/* 🟢 CSS BLINDADO PARA IMPRESSÃO PERFEITA DO REACT */}
