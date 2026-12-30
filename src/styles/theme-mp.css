@@ -1234,14 +1234,14 @@ input[style*="height: 50px"]:focus {
 .az-pagina-titulo { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
 
 /* Título de página: todo título (fora de cartões e popups) seguido da explicação */
-main.print-main-content :is(h1, h2, h3, h4):not(.card *):not(.modal *):not(.az-saude-card *):not(.clean-card *):has(+ p, + small, + span.small) {
+main.print-main-content :is(h1, h2, h3, h4):not(.card *):not(.modal *):not(.az-anuncio *):not(.az-saude-card *):not(.clean-card *):has(+ p, + small, + span.small) {
     font-size: 24px !important; font-weight: 700 !important; line-height: 1.25 !important;
     color: var(--az-text) !important; margin-bottom: 4px !important;
     display: flex; align-items: center; gap: 8px;
 }
-main.print-main-content :is(h1, h2, h3, h4):not(.card *):not(.modal *):not(.az-saude-card *):not(.clean-card *):has(+ p, + small, + span.small)
+main.print-main-content :is(h1, h2, h3, h4):not(.card *):not(.modal *):not(.az-anuncio *):not(.az-saude-card *):not(.clean-card *):has(+ p, + small, + span.small)
     > :is(i, svg, img, .rounded-circle, .rounded, .border):first-child:not(.btn):not(button) { display: none !important; }
-main.print-main-content :is(h1, h2, h3, h4):not(.card *):not(.modal *):has(+ p, + small, + span.small) + :is(p, small, span.small) {
+main.print-main-content :is(h1, h2, h3, h4):not(.card *):not(.modal *):not(.az-anuncio *):has(+ p, + small, + span.small) + :is(p, small, span.small) {
     margin-left: 0 !important; margin-top: 0 !important; font-size: 14px !important; color: var(--az-text-2) !important;
 }
 .az-prod-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }

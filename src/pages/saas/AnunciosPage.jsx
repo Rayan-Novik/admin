@@ -31,9 +31,19 @@ const ATALHOS_LINK = [
     { link: '/orders/novo', nome: 'Novo pedido' },
 ];
 
+const ANIMACOES = [
+    { id: 'nenhuma', nome: 'Sem animação', icone: 'bi-dash-circle', ajuda: 'O anúncio aparece parado.' },
+    { id: 'palavras', nome: 'Palavras subindo', icone: 'bi-text-paragraph', ajuda: 'Cada palavra do título sobe por baixo, uma depois da outra (como no topo do site).' },
+    { id: 'carimbo', nome: 'Carimbo', icone: 'bi-patch-check', ajuda: 'A etiqueta cai girando como um carimbo e o resto aparece em seguida.' },
+    { id: 'lado', nome: 'Entra de lado', icone: 'bi-arrow-right-square', ajuda: 'O título desliza da esquerda e o texto vem atrás.' },
+    { id: 'subir', nome: 'Sobe suave', icone: 'bi-arrow-up-square', ajuda: 'O anúncio inteiro aparece subindo devagar.' },
+    { id: 'quique', nome: 'Pulo', icone: 'bi-lightning-charge', ajuda: 'O título cresce com um pulinho elástico. Bom para promoções.' },
+    { id: 'letreiro', nome: 'Letreiro', icone: 'bi-arrow-left-right', ajuda: 'O título corre sem parar, como a faixa do site. Para quando o mouse passa por cima.' },
+];
+
 const VAZIO = {
     tipo: 'card', cor: 'olho', etiqueta: '', titulo: '', texto: '', imagem_url: '',
-    botoes: [], planos: [], inicio: '', fim: '', ativo: true, ordem: 0,
+    botoes: [], planos: [], inicio: '', fim: '', ativo: true, ordem: 0, animacao: 'nenhuma',
 };
 
 // ISO -> valor de <input type="datetime-local"> no fuso do navegador
@@ -62,6 +72,7 @@ const AnunciosPage = () => {
     const [editando, setEditando] = useState(null); // objeto do formulário
     const [salvando, setSalvando] = useState(false);
     const [apagando, setApagando] = useState(null);
+    const [rever, setRever] = useState(0); // muda para tocar a animação da prévia de novo
 
     const carregar = async () => {
         setCarregando(true);
@@ -232,6 +243,17 @@ const AnunciosPage = () => {
                                         ))}
                                     </div>
 
+                                    <Form.Label className="fw-bold">Animação do texto</Form.Label>
+                                    <div className="az-anuncio-anims">
+                                        {ANIMACOES.map(a => (
+                                            <button key={a.id} type="button" className={`az-anuncio-anim ${(editando.animacao || 'nenhuma') === a.id ? 'is-on' : ''}`}
+                                                onClick={() => { campo('animacao', a.id); setRever(r => r + 1); }}>
+                                                <i className={`bi ${a.icone}`}></i>{a.nome}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <p className="small text-muted mt-1 mb-3">{ANIMACOES.find(a => a.id === (editando.animacao || 'nenhuma'))?.ajuda} Quem desativa animações no aparelho vê o anúncio parado.</p>
+
                                     <div className="row g-2">
                                         <div className="col-sm-4">
                                             <Form.Label className="fw-bold">Etiqueta</Form.Label>
@@ -311,16 +333,23 @@ const AnunciosPage = () => {
                                 </div>
 
                                 <div className="az-anuncio-editor__previa">
-                                    <div className="az-anuncio-editor__rotulo"><i className="bi bi-eye me-1"></i>Como a loja vai ver</div>
+                                    <div className="az-anuncio-editor__rotulo">
+                                        <span><i className="bi bi-eye me-1"></i>Como a loja vai ver</span>
+                                        {(editando.animacao || 'nenhuma') !== 'nenhuma' && (
+                                            <button type="button" className="btn btn-outline-dark btn-sm" onClick={() => setRever(r => r + 1)}>
+                                                <i className="bi bi-arrow-repeat me-1"></i>Ver de novo
+                                            </button>
+                                        )}
+                                    </div>
                                     {editando.tipo === 'popup' ? (
                                         <div className="az-anuncio-previa-popup">
                                             <div className="az-anuncio-previa-popup__head">
                                                 <span>{editando.etiqueta || 'Novidade'}</span><i className="bi bi-x-lg"></i>
                                             </div>
-                                            <AnuncioVisual anuncio={{ ...editando, etiqueta: '' }} preview />
+                                            <AnuncioVisual key={rever} anuncio={{ ...editando, etiqueta: '' }} preview />
                                         </div>
                                     ) : (
-                                        <AnuncioVisual anuncio={editando} preview />
+                                        <AnuncioVisual key={rever} anuncio={editando} preview />
                                     )}
                                 </div>
                             </div>

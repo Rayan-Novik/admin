@@ -7,11 +7,14 @@ import { useNavigate } from 'react-router-dom';
  * Usado no Início das lojas e na pré-visualização do editor (preview = links não navegam).
  * O texto é mostrado como texto puro (quebras de linha mantidas), nunca como HTML.
  */
+export const ANIMACOES_VALIDAS = ['nenhuma', 'palavras', 'carimbo', 'lado', 'subir', 'quique', 'letreiro'];
+
 const AnuncioVisual = ({ anuncio, preview = false, onAcao }) => {
     const navigate = useNavigate();
     if (!anuncio) return null;
 
-    const { tipo = 'card', cor = 'olho', titulo, texto, etiqueta, imagem_url, botoes = [] } = anuncio;
+    const { tipo = 'card', cor = 'olho', titulo, texto, etiqueta, imagem_url, botoes = [], animacao = 'nenhuma' } = anuncio;
+    const anim = ANIMACOES_VALIDAS.includes(animacao) ? animacao : 'nenhuma';
 
     const clicar = (e, botao) => {
         if (onAcao) onAcao(botao);
@@ -43,7 +46,7 @@ const AnuncioVisual = ({ anuncio, preview = false, onAcao }) => {
     );
 
     return (
-        <article className={`az-anuncio az-anuncio--${tipo} az-anuncio--${cor}`}>
+        <article className={`az-anuncio az-anuncio--${tipo} az-anuncio--${cor} az-anim--${anim}`}>
             {imagem_url && (
                 <div className="az-anuncio__img">
                     <img src={imagem_url} alt="" loading="lazy" />
@@ -51,7 +54,26 @@ const AnuncioVisual = ({ anuncio, preview = false, onAcao }) => {
             )}
             <div className="az-anuncio__corpo">
                 {etiqueta && <span className="az-anuncio__etiqueta">{etiqueta}</span>}
-                {titulo && <h3 className="az-anuncio__titulo">{titulo}</h3>}
+                {titulo && anim === 'palavras' && (
+                    <h3 className="az-anuncio__titulo" aria-label={titulo}>
+                        {titulo.split(/(\s+)/).map((parte, i) => (/^\s+$/.test(parte)
+                            ? parte
+                            : <span key={i} className="az-kin" aria-hidden="true"><span className="az-kin__p" style={{ '--i': i / 2 }}>{parte}</span></span>
+                        ))}
+                    </h3>
+                )}
+                {titulo && anim === 'letreiro' && (
+                    <h3 className="az-anuncio__titulo az-letreiro" aria-label={titulo}>
+                        <span className="az-letreiro__trilho" aria-hidden="true">
+                            {[0, 1].map(k => (
+                                <span key={k} className="az-letreiro__lista">
+                                    {[0, 1, 2].map(j => <span key={j} className="az-letreiro__item">{titulo}</span>)}
+                                </span>
+                            ))}
+                        </span>
+                    </h3>
+                )}
+                {titulo && anim !== 'palavras' && anim !== 'letreiro' && <h3 className="az-anuncio__titulo">{titulo}</h3>}
                 {texto && <p className="az-anuncio__texto">{texto}</p>}
                 {acoes}
             </div>

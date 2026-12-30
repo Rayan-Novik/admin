@@ -1474,7 +1474,7 @@ html body.az-site .az-inicio-ola h4 { font-size: clamp(2.2rem, 3.4vw, 3rem) !imp
 
 /* Títulos de página seguidos de uma linha de texto: o tema antigo (theme-mp.css, seção do
    cabeçalho de página) fixava 24px. Aqui eles voltam ao tamanho grosso do site. */
-html body.az-site main.print-main-content :is(h1, h2, h3, h4):not(.card *):not(.modal *):not(.az-saude-card *):not(.clean-card *):not(td *):has(+ p, + small, + span.small) {
+html body.az-site main.print-main-content :is(h1, h2, h3, h4):not(.card *):not(.modal *):not(.az-saude-card *):not(.clean-card *):not(td *):not(.az-anuncio *):has(+ p, + small, + span.small) {
     font-family: var(--f-display) !important;
     font-weight: 900 !important;
     text-transform: uppercase;
@@ -1550,3 +1550,76 @@ html body.az-site .az-inicio-secao .az-inicio-filtro__btn:hover { background: va
 /* No celular os atalhos ficam sem título (já são poucos e pequenos) */
 html body.az-site .az-dash-mobile-extra .az-atalhos-bloco > .az-inicio-secao { display: none; }
 html body.az-site .az-dash-mobile-extra .az-atalhos-bloco { margin-bottom: .6rem; }
+
+/* =============================================================================
+   19. Animações de texto dos anúncios (as mesmas ideias do site, feitas em CSS)
+   Tocam uma vez quando o anúncio aparece. Quem pede "menos movimento" no
+   aparelho vê tudo parado.
+   ============================================================================= */
+@keyframes az-kin-sobe { from { transform: translateY(105%); } to { transform: none; } }
+@keyframes az-carimbo { 0% { opacity: 0; transform: translateY(-40px) rotate(-8deg) scale(1.3); } 70% { opacity: 1; transform: translateY(3px) rotate(2deg) scale(.96); } 100% { opacity: 1; transform: none; } }
+@keyframes az-aparece { from { opacity: 0; } to { opacity: 1; } }
+@keyframes az-sobe-suave { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+@keyframes az-do-lado { from { opacity: 0; transform: translateX(-60px); } to { opacity: 1; transform: none; } }
+@keyframes az-quique { 0% { opacity: 0; transform: scale(.86) rotate(-2deg); } 55% { opacity: 1; transform: scale(1.06) rotate(1deg); } 75% { transform: scale(.98); } 100% { opacity: 1; transform: none; } }
+@keyframes az-letreiro { to { transform: translateX(-50%); } }
+
+/* Base do letreiro (também sem movimento ele mostra o título inteiro) */
+html body.az-site .az-letreiro { overflow: hidden; padding-right: 0 !important; white-space: nowrap; }
+html body.az-site .az-letreiro__trilho { display: inline-flex; width: max-content; }
+html body.az-site .az-letreiro__lista { display: inline-flex; flex: none; }
+html body.az-site .az-letreiro__item { display: inline-flex; align-items: center; padding-right: .6em; }
+html body.az-site .az-letreiro__item::after { content: "✦"; margin-left: .6em; font-size: .6em; color: var(--anuncio-etq-bg); }
+html body.az-site .az-anuncio--anil .az-letreiro__item::after,
+html body.az-site .az-anuncio--ok .az-letreiro__item::after,
+html body.az-site .az-anuncio--erro .az-letreiro__item::after { color: var(--olho); }
+html body.az-site .az-kin { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: .04em; }
+html body.az-site .az-kin__p { display: inline-block; }
+
+@media (prefers-reduced-motion: no-preference) {
+    /* Palavras subindo + etiqueta de carimbo */
+    html body.az-site .az-anim--palavras .az-kin__p { animation: az-kin-sobe .7s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(.15s + var(--i, 0) * .07s); }
+    html body.az-site .az-anim--palavras .az-anuncio__etiqueta { animation: az-carimbo .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+    html body.az-site .az-anim--palavras .az-anuncio__texto,
+    html body.az-site .az-anim--palavras .az-anuncio__acoes { animation: az-sobe-suave .55s ease-out .55s both; }
+
+    /* Carimbo */
+    html body.az-site .az-anim--carimbo .az-anuncio__etiqueta { animation: az-carimbo .55s cubic-bezier(.3, 1.6, .5, 1) both; }
+    html body.az-site .az-anim--carimbo .az-anuncio__titulo { animation: az-carimbo .6s cubic-bezier(.3, 1.6, .5, 1) .2s both; transform-origin: left center; }
+    html body.az-site .az-anim--carimbo .az-anuncio__texto,
+    html body.az-site .az-anim--carimbo .az-anuncio__acoes { animation: az-aparece .4s ease-out .6s both; }
+
+    /* Entra de lado */
+    html body.az-site .az-anim--lado .az-anuncio__etiqueta,
+    html body.az-site .az-anim--lado .az-anuncio__titulo { animation: az-do-lado .7s cubic-bezier(.2, .8, .2, 1) both; }
+    html body.az-site .az-anim--lado .az-anuncio__titulo { animation-delay: .08s; }
+    html body.az-site .az-anim--lado .az-anuncio__texto { animation: az-do-lado .7s cubic-bezier(.2, .8, .2, 1) .18s both; }
+    html body.az-site .az-anim--lado .az-anuncio__acoes { animation: az-sobe-suave .5s ease-out .4s both; }
+
+    /* Sobe suave */
+    html body.az-site .az-anim--subir { animation: az-sobe-suave .6s ease-out both; }
+
+    /* Pulo */
+    html body.az-site .az-anim--quique .az-anuncio__titulo { animation: az-quique .8s cubic-bezier(.3, 1.4, .5, 1) both; transform-origin: left center; }
+    html body.az-site .az-anim--quique .az-anuncio__acoes { animation: az-quique .7s cubic-bezier(.3, 1.4, .5, 1) .35s both; transform-origin: left center; }
+
+    /* Letreiro correndo; para com o mouse em cima */
+    html body.az-site .az-anim--letreiro .az-letreiro__trilho { animation: az-letreiro 16s linear infinite; }
+    html body.az-site .az-anim--letreiro:hover .az-letreiro__trilho { animation-play-state: paused; }
+}
+
+/* Editor: botões de escolha da animação */
+html body.az-site .az-anuncio-anims { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .45rem; }
+html body.az-site .az-anuncio-anim {
+    display: flex; align-items: center; gap: .45rem;
+    padding: .5rem .6rem;
+    background: var(--paper-3);
+    border: 2px solid var(--ink);
+    border-radius: 4px;
+    font-weight: 800;
+    font-size: .85rem;
+    color: var(--ink);
+    text-align: left;
+}
+html body.az-site .az-anuncio-anim.is-on { background: var(--olho); box-shadow: var(--sh-sm); }
+html body.az-site .az-anuncio-editor__rotulo { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
