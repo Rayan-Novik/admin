@@ -1,0 +1,710 @@
+/* =============================================================================
+   AZUN — Frente de Caixa (/admin/pdv) com o visual do site azuntecnologia.com.br
+   "Cartaz de comércio de bairro": papel creme com grade, tinta escura, azul da
+   arara, amarelo do olho, bordas de tinta e sombras chapadas (sem desfoque).
+
+   Só vale enquanto a página do PDV está aberta: o PDV.jsx põe a classe
+   "pdv-site" no <body> ao montar e tira ao sair. Por isso cobre também os
+   popups (Modal/Offcanvas do react-bootstrap) e os avisos (toast), que são
+   desenhados fora da página, direto no <body>. O resto do admin não muda.
+   ============================================================================= */
+
+@import url("https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Archivo:wght@400;500;600;700;800&display=swap");
+
+/* ---------- 1. Tokens (vale também com o modo escuro ligado) ---------- */
+body.pdv-site,
+body.pdv-site.dark-mode {
+    --ink: #0d1424;
+    --ink-soft: #464e60;
+    --paper: #f7f1e3;
+    --paper-2: #eee3c8;
+    --paper-3: #fffaf0;
+    --arara: #0084fb;
+    --arara-ink: #0058b3;
+    --arara-pale: #d6eaff;
+    --anil: #0b2a78;
+    --olho: #ffd23f;
+    --olho-2: #f2b705;
+    --ok: #0f7a43;
+    --ok-pale: #d9f3e3;
+    --erro: #b3261e;
+    --erro-pale: #fbe3e1;
+    --f-display: "Big Shoulders Display", "Oswald", "Arial Narrow", Impact, sans-serif;
+    --f-sans: "Archivo", "Inter", "Segoe UI", Roboto, Arial, sans-serif;
+    --sh-sm: 3px 3px 0 var(--ink);
+    --sh: 5px 5px 0 var(--ink);
+    --sh-lg: 10px 10px 0 var(--ink);
+
+    /* tema do admin -> paleta do site */
+    --az-primary: var(--arara);
+    --az-primary-rgb: 0, 132, 251;
+    --az-primary-hover: var(--arara-ink);
+    --az-primary-active: var(--arara-ink);
+    --az-primary-soft: var(--arara-pale);
+    --az-primary-soft-hover: #c2dfff;
+    --az-on-primary: var(--ink);
+    --az-accent: var(--arara);
+    --az-success: var(--ok);
+    --az-success-rgb: 15, 122, 67;
+    --az-warning: var(--olho-2);
+    --az-warning-rgb: 242, 183, 5;
+    --az-danger: var(--erro);
+    --az-danger-rgb: 179, 38, 30;
+    --az-info: var(--arara);
+    --az-radius: 4px;
+    --az-radius-lg: 4px;
+    --az-shadow: var(--sh-sm);
+    --az-shadow-md: var(--sh);
+    --az-shadow-lg: var(--sh-lg);
+    --az-font: var(--f-sans);
+
+    --az-bg: var(--paper);
+    --az-surface: var(--paper-3);
+    --az-surface-2: var(--paper);
+    --az-text: var(--ink);
+    --az-text-2: var(--ink-soft);
+    --az-text-3: var(--ink-soft);
+    --az-border: rgba(13, 20, 36, 0.28);
+    --az-input-border: var(--ink);
+    --az-hover: rgba(13, 20, 36, 0.06);
+
+    --bg-main: var(--paper);
+    --bg-sidebar: var(--paper-3);
+    --border-color: rgba(13, 20, 36, 0.28);
+    --text-primary: var(--ink);
+    --text-secondary: var(--ink-soft);
+    --bg-hover: rgba(13, 20, 36, 0.06);
+    --bg-active: var(--arara-pale);
+    --text-active: var(--arara-ink);
+    --bg-tooltip: var(--ink);
+    --text-tooltip: var(--paper);
+
+    --bs-primary: var(--arara);
+    --bs-primary-rgb: 0, 132, 251;
+    --bs-success: var(--ok);
+    --bs-success-rgb: 15, 122, 67;
+    --bs-danger: var(--erro);
+    --bs-danger-rgb: 179, 38, 30;
+    --bs-warning: var(--olho);
+    --bs-warning-rgb: 255, 210, 63;
+    --bs-info: var(--arara);
+    --bs-dark-rgb: 13, 20, 36;
+    --bs-light-rgb: 247, 241, 227;
+    --bs-white-rgb: 255, 250, 240;
+    --bs-body-font-family: var(--f-sans);
+    --bs-body-color: var(--ink);
+    --bs-body-bg: var(--paper);
+    --bs-emphasis-color: var(--ink);
+    --bs-secondary-color: var(--ink-soft);
+    --bs-secondary-bg: var(--paper-2);
+    --bs-tertiary-bg: var(--paper);
+    --bs-border-color: rgba(13, 20, 36, 0.28);
+    --bs-border-color-translucent: rgba(13, 20, 36, 0.2);
+    --bs-link-color: var(--arara-ink);
+    --bs-link-color-rgb: 0, 88, 179;
+    --bs-link-hover-color: var(--ink);
+    --bs-border-radius: 4px;
+    --bs-border-radius-sm: 3px;
+    --bs-border-radius-lg: 4px;
+    --bs-border-radius-xl: 4px;
+    --bs-border-radius-xxl: 4px;
+    --bs-box-shadow-sm: var(--sh-sm);
+    --bs-box-shadow: var(--sh);
+    --bs-box-shadow-lg: var(--sh-lg);
+    --bs-focus-ring-color: rgba(255, 210, 63, 0.9);
+
+    --toastify-color-info: var(--arara);
+    --toastify-color-success: var(--ok);
+    --toastify-color-warning: var(--olho-2);
+    --toastify-color-error: var(--erro);
+    --toastify-font-family: var(--f-sans);
+    --toastify-text-color-light: var(--ink);
+    --toastify-color-light: var(--paper-3);
+}
+
+/* ---------- 2. Base: papel creme com grade ---------- */
+html body.pdv-site {
+    background-color: var(--paper) !important;
+    background-image:
+        linear-gradient(rgba(13, 20, 36, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(13, 20, 36, 0.045) 1px, transparent 1px) !important;
+    background-size: 48px 48px !important;
+    color: var(--ink);
+    font-family: var(--f-sans);
+}
+html body.pdv-site #root > * { background-color: transparent; }
+html body.pdv-site ::selection { background: var(--olho); color: var(--ink); }
+
+html body.pdv-site h1, html body.pdv-site h2, html body.pdv-site h3,
+html body.pdv-site .h1, html body.pdv-site .h2, html body.pdv-site .h3,
+html body.pdv-site .modal-title, html body.pdv-site .offcanvas-title,
+html body.pdv-site .pdv-title {
+    font-family: var(--f-display);
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    color: var(--ink);
+}
+html body.pdv-site h4, html body.pdv-site h5, html body.pdv-site h6 { color: var(--ink); font-weight: 800; }
+
+/* Foco visível do site: contorno amarelo com anel de tinta */
+html body.pdv-site :focus-visible {
+    outline: 3px solid var(--olho) !important;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px var(--ink) !important;
+}
+
+/* ---------- 3. Utilitários do Bootstrap -> paleta do site ---------- */
+html body.pdv-site .bg-white,
+html body.pdv-site .bg-body { background-color: var(--paper-3) !important; }
+html body.pdv-site .bg-light,
+html body.pdv-site .bg-body-tertiary,
+html body.pdv-site .bg-body-secondary { background-color: var(--paper) !important; }
+html body.pdv-site .bg-secondary { background-color: var(--paper-2) !important; color: var(--ink) !important; }
+html body.pdv-site .bg-dark { background-color: var(--ink) !important; }
+html body.pdv-site .bg-primary { background-color: var(--arara) !important; }
+html body.pdv-site .bg-success { background-color: var(--ok) !important; }
+html body.pdv-site .bg-danger { background-color: var(--erro) !important; }
+html body.pdv-site .bg-warning { background-color: var(--olho) !important; color: var(--ink) !important; }
+html body.pdv-site .bg-info { background-color: var(--arara-pale) !important; color: var(--ink) !important; }
+/* fundos suaves (bg-opacity / subtle) */
+html body.pdv-site .bg-primary.bg-opacity-10,
+html body.pdv-site .bg-primary.bg-opacity-25,
+html body.pdv-site .bg-primary-subtle,
+html body.pdv-site .bg-info-subtle { background-color: var(--arara-pale) !important; }
+html body.pdv-site .bg-success.bg-opacity-10,
+html body.pdv-site .bg-success.bg-opacity-25,
+html body.pdv-site .bg-success-subtle { background-color: var(--ok-pale) !important; }
+html body.pdv-site .bg-danger.bg-opacity-10,
+html body.pdv-site .bg-danger.bg-opacity-25,
+html body.pdv-site .bg-danger-subtle { background-color: var(--erro-pale) !important; }
+html body.pdv-site .bg-warning.bg-opacity-10,
+html body.pdv-site .bg-warning.bg-opacity-25,
+html body.pdv-site .bg-warning-subtle { background-color: #fff3c4 !important; }
+html body.pdv-site .bg-dark.bg-opacity-10,
+html body.pdv-site .bg-secondary.bg-opacity-10 { background-color: var(--paper-2) !important; }
+/* texto sobre azul arara e amarelo é sempre tinta (contraste do site) */
+html body.pdv-site .bg-primary:not(.bg-opacity-10):not(.bg-opacity-25),
+html body.pdv-site .bg-primary:not(.bg-opacity-10):not(.bg-opacity-25) .text-white,
+html body.pdv-site .bg-primary.text-white:not(.bg-opacity-10) { color: var(--ink) !important; }
+html body.pdv-site .bg-success:not(.bg-opacity-10):not(.bg-opacity-25),
+html body.pdv-site .bg-danger:not(.bg-opacity-10):not(.bg-opacity-25),
+html body.pdv-site .bg-dark { color: var(--paper-3); }
+
+html body.pdv-site .text-primary { color: var(--arara-ink) !important; }
+html body.pdv-site .text-dark,
+html body.pdv-site .text-body,
+html body.pdv-site .text-body-emphasis { color: var(--ink) !important; }
+html body.pdv-site .text-muted,
+html body.pdv-site .text-secondary,
+html body.pdv-site .text-body-secondary { color: var(--ink-soft) !important; }
+html body.pdv-site .text-success { color: var(--ok) !important; }
+html body.pdv-site .text-danger { color: var(--erro) !important; }
+html body.pdv-site .text-warning,
+html body.pdv-site .text-warning-emphasis { color: #7a5a00 !important; }
+html body.pdv-site .text-info { color: var(--arara-ink) !important; }
+html body.pdv-site .bg-dark .text-muted,
+html body.pdv-site .bg-dark .text-secondary { color: #c9d3ec !important; }
+
+/* cantos quase retos, como no site (círculos continuam círculos) */
+html body.pdv-site .rounded,
+html body.pdv-site .rounded-1, html body.pdv-site .rounded-2,
+html body.pdv-site .rounded-3, html body.pdv-site .rounded-4, html body.pdv-site .rounded-5,
+html body.pdv-site .rounded-pill { border-radius: 4px !important; }
+html body.pdv-site .rounded-top-4, html body.pdv-site .rounded-top-3 { border-radius: 4px 4px 0 0 !important; }
+html body.pdv-site .rounded-bottom-4, html body.pdv-site .rounded-bottom-3 { border-radius: 0 0 4px 4px !important; }
+html body.pdv-site .rounded-circle { border-radius: 50% !important; }
+
+/* sombras chapadas de tinta, sem desfoque */
+html body.pdv-site .shadow-xs,
+html body.pdv-site .shadow-sm { box-shadow: var(--sh-sm) !important; }
+html body.pdv-site .shadow { box-shadow: var(--sh) !important; }
+html body.pdv-site .shadow-lg { box-shadow: var(--sh-lg) !important; }
+html body.pdv-site .shadow-none { box-shadow: none !important; }
+
+/* bordas: quem tem borda ganha o traço de tinta */
+html body.pdv-site .border:not(.border-0) { border-color: rgba(13, 20, 36, 0.35) !important; }
+html body.pdv-site .border-primary { border-color: var(--arara) !important; }
+html body.pdv-site .border-success { border-color: var(--ok) !important; }
+html body.pdv-site .border-danger { border-color: var(--erro) !important; }
+html body.pdv-site .border-warning { border-color: var(--olho-2) !important; }
+html body.pdv-site .border-dark { border-color: var(--ink) !important; }
+html body.pdv-site .border-2:not(.border-0) { border-color: var(--ink) !important; }
+html body.pdv-site .border-primary.border-2,
+html body.pdv-site .border-primary.border-opacity-25,
+html body.pdv-site .border-primary-subtle { border-color: var(--arara) !important; }
+
+/* superfícies que vinham brancas/cinza escritas direto no código */
+html body.pdv-site [style*="background-color: rgb(255, 255, 255)"],
+html body.pdv-site [style*="background-color: #ffffff"],
+html body.pdv-site [style*="background-color: #fff;"] { background-color: var(--paper-3) !important; }
+html body.pdv-site [style*="background-color: rgb(248, 250, 252)"],
+html body.pdv-site [style*="background-color: rgb(241, 245, 249)"],
+html body.pdv-site [style*="background-color: #f8fafc"],
+html body.pdv-site [style*="background-color: #f1f5f9"] { background-color: var(--paper) !important; }
+html body.pdv-site [style*="color: rgb(71, 85, 105)"],
+html body.pdv-site [style*="color: rgb(100, 116, 139)"],
+html body.pdv-site [style*="color: #475569"],
+html body.pdv-site [style*="color: #64748b"] { color: var(--ink-soft) !important; }
+html body.pdv-site [style*="color: rgb(15, 23, 42)"],
+html body.pdv-site [style*="color: #0f172a"] { color: var(--ink) !important; }
+html body.pdv-site [style*="border-color: rgb(226, 232, 240)"],
+html body.pdv-site [style*="border-color: rgb(203, 213, 225)"],
+html body.pdv-site [style*="border-color: #e2e8f0"],
+html body.pdv-site [style*="border-color: #cbd5e1"] { border-color: rgba(13, 20, 36, 0.35) !important; }
+/* fundos escurecidos atrás de popups feitos à mão */
+html body.pdv-site [style*="background-color: rgba(15, 23, 42"],
+html body.pdv-site [style*="background-color: rgba(0, 0, 0, 0.6)"] { background-color: rgba(13, 20, 36, 0.72) !important; }
+
+/* ---------- 4. Botões ---------- */
+html body.pdv-site .btn {
+    --bs-btn-border-width: 2px;
+    border: 2px solid var(--ink);
+    border-radius: 4px !important;
+    font-family: var(--f-sans);
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    box-shadow: var(--sh-sm);
+    transition: transform .12s ease, box-shadow .12s ease, background-color .12s ease, color .12s ease;
+}
+html body.pdv-site .btn:hover:not(:disabled):not(.disabled) { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+html body.pdv-site .btn:active:not(:disabled):not(.disabled),
+html body.pdv-site .btn.active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink) !important; }
+html body.pdv-site .btn:disabled,
+html body.pdv-site .btn.disabled {
+    background-color: var(--paper-2) !important;
+    color: var(--ink-soft) !important;
+    border-color: var(--ink-soft) !important;
+    box-shadow: none !important;
+    opacity: 1;
+}
+/* botões "fantasma" (ícones da barra lateral, links, fechar) ficam sem borda e sem sombra */
+html body.pdv-site .btn.border-0,
+html body.pdv-site .btn-link,
+html body.pdv-site .btn.bg-transparent:not(.active) { box-shadow: none !important; }
+html body.pdv-site .btn.border-0:hover:not(:disabled),
+html body.pdv-site .btn-link:hover { transform: none; box-shadow: none !important; }
+html body.pdv-site .btn.border-0:not(.bg-transparent):not(.btn-link) { border: 2px solid var(--ink) !important; box-shadow: var(--sh-sm) !important; }
+
+html body.pdv-site .btn-primary { background-color: var(--arara) !important; color: var(--ink) !important; border-color: var(--ink) !important; }
+html body.pdv-site .btn-primary:hover:not(:disabled) { background-color: var(--ink) !important; color: var(--paper-3) !important; }
+html body.pdv-site .btn-success { background-color: var(--ok) !important; color: var(--paper-3) !important; border-color: var(--ink) !important; }
+html body.pdv-site .btn-success:hover:not(:disabled) { background-color: var(--ink) !important; color: var(--olho) !important; }
+html body.pdv-site .btn-danger { background-color: var(--erro) !important; color: var(--paper-3) !important; border-color: var(--ink) !important; }
+html body.pdv-site .btn-danger:hover:not(:disabled) { background-color: var(--ink) !important; color: var(--paper-3) !important; }
+html body.pdv-site .btn-warning { background-color: var(--olho) !important; color: var(--ink) !important; border-color: var(--ink) !important; }
+html body.pdv-site .btn-warning:hover:not(:disabled) { background-color: var(--ink) !important; color: var(--olho) !important; }
+html body.pdv-site .btn-info { background-color: var(--arara-pale) !important; color: var(--ink) !important; border-color: var(--ink) !important; }
+html body.pdv-site .btn-dark { background-color: var(--ink) !important; color: var(--paper-3) !important; border-color: var(--ink) !important; }
+html body.pdv-site .btn-dark:hover:not(:disabled) { background-color: var(--olho) !important; color: var(--ink) !important; }
+html body.pdv-site .btn-secondary,
+html body.pdv-site .btn-light,
+html body.pdv-site .btn-outline-secondary,
+html body.pdv-site .btn-outline-dark,
+html body.pdv-site .btn-outline-light { background-color: var(--paper-3) !important; color: var(--ink) !important; border-color: var(--ink) !important; }
+html body.pdv-site .btn-secondary:hover:not(:disabled),
+html body.pdv-site .btn-light:hover:not(:disabled),
+html body.pdv-site .btn-outline-secondary:hover:not(:disabled),
+html body.pdv-site .btn-outline-dark:hover:not(:disabled) { background-color: var(--paper-2) !important; }
+html body.pdv-site .btn-outline-primary { background-color: var(--paper-3) !important; color: var(--arara-ink) !important; border-color: var(--ink) !important; }
+html body.pdv-site .btn-outline-primary:hover:not(:disabled),
+html body.pdv-site .btn-outline-primary.active { background-color: var(--arara) !important; color: var(--ink) !important; }
+html body.pdv-site .btn-outline-success { background-color: var(--paper-3) !important; color: var(--ok) !important; border-color: var(--ink) !important; }
+html body.pdv-site .btn-outline-success:hover:not(:disabled),
+html body.pdv-site .btn-outline-success.active { background-color: var(--ok) !important; color: var(--paper-3) !important; }
+html body.pdv-site .btn-outline-danger { background-color: var(--paper-3) !important; color: var(--erro) !important; border-color: var(--ink) !important; }
+html body.pdv-site .btn-outline-danger:hover:not(:disabled),
+html body.pdv-site .btn-outline-danger.active { background-color: var(--erro) !important; color: var(--paper-3) !important; }
+html body.pdv-site .btn-outline-warning { background-color: var(--paper-3) !important; color: #7a5a00 !important; border-color: var(--ink) !important; }
+html body.pdv-site .btn-outline-warning:hover:not(:disabled) { background-color: var(--olho) !important; color: var(--ink) !important; }
+html body.pdv-site .btn-link { color: var(--arara-ink) !important; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+/* botões grandes viram cartaz */
+html body.pdv-site .btn-lg { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; letter-spacing: 0.02em; font-size: 1.25rem; box-shadow: var(--sh); }
+/* grupos de botões: só o grupo tem sombra */
+html body.pdv-site .btn-group > .btn { box-shadow: none !important; transform: none !important; }
+html body.pdv-site .btn-group { box-shadow: var(--sh-sm); border-radius: 4px; }
+html body.pdv-site .btn-group > .btn + .btn { margin-left: -2px; }
+html body.pdv-site .btn-check:checked + .btn { background-color: var(--arara) !important; color: var(--ink) !important; }
+/* X de fechar */
+html body.pdv-site .btn-close { opacity: 1; filter: none !important; box-shadow: none !important; border: 2px solid var(--ink); border-radius: 4px; background-color: var(--paper-3); padding: .45rem; }
+html body.pdv-site .btn-close:hover { background-color: var(--olho); }
+html body.pdv-site .btn-close-white { background-color: var(--paper-3); filter: none !important; }
+
+/* ---------- 5. Campos ---------- */
+html body.pdv-site .form-control,
+html body.pdv-site .form-select,
+html body.pdv-site .input-group-text {
+    background-color: var(--paper-3) !important;
+    color: var(--ink) !important;
+    border: 2px solid var(--ink) !important;
+    border-radius: 4px;
+    font-weight: 600;
+    box-shadow: none;
+}
+html body.pdv-site .form-control::placeholder { color: var(--ink-soft) !important; opacity: .85; font-weight: 500; }
+html body.pdv-site .form-control:focus,
+html body.pdv-site .form-select:focus {
+    border-color: var(--ink) !important;
+    background-color: #fffdf6 !important;
+    box-shadow: 0 0 0 3px var(--olho) !important;
+    outline: none !important;
+}
+html body.pdv-site .form-control:disabled,
+html body.pdv-site .form-control[readonly],
+html body.pdv-site .form-select:disabled { background-color: var(--paper-2) !important; color: var(--ink-soft) !important; }
+html body.pdv-site .input-group-text { background-color: var(--paper-2) !important; font-weight: 800; }
+html body.pdv-site .input-group > .form-control.border-0,
+html body.pdv-site .input-group > .border-0 { border: 2px solid var(--ink) !important; }
+html body.pdv-site .form-dark-input { background-color: var(--paper-3) !important; color: var(--ink) !important; }
+html body.pdv-site .form-label,
+html body.pdv-site label.small,
+html body.pdv-site .form-text { color: var(--ink); font-weight: 700; }
+html body.pdv-site .form-text { color: var(--ink-soft); font-weight: 500; }
+html body.pdv-site .form-check-input { border: 2px solid var(--ink); border-radius: 3px; }
+html body.pdv-site .form-check-input:checked { background-color: var(--arara); border-color: var(--ink); }
+html body.pdv-site .form-switch .form-check-input { border-radius: 2em; }
+html body.pdv-site .form-control-lg { font-size: 1.15rem; font-weight: 700; }
+
+/* ---------- 6. Cartões, listas, tabelas, avisos ---------- */
+html body.pdv-site .card {
+    background-color: var(--paper-3) !important;
+    border: 2px solid var(--ink) !important;
+    border-radius: 4px !important;
+    box-shadow: var(--sh) !important;
+}
+html body.pdv-site .card-header {
+    background-color: var(--paper-2) !important;
+    border-bottom: 2px solid var(--ink) !important;
+    font-weight: 800;
+}
+html body.pdv-site .card-footer { background-color: var(--paper) !important; border-top: 2px solid var(--ink) !important; }
+
+html body.pdv-site .list-group-item {
+    background-color: var(--paper-3);
+    color: var(--ink);
+    border-color: rgba(13, 20, 36, 0.35);
+}
+html body.pdv-site .list-group-item-action:hover { background-color: var(--arara-pale); }
+html body.pdv-site .list-group-item.active { background-color: var(--arara); color: var(--ink); border-color: var(--ink); }
+
+html body.pdv-site .table { --bs-table-bg: transparent; --bs-table-color: var(--ink); --bs-table-hover-bg: var(--arara-pale); --bs-table-striped-bg: rgba(13, 20, 36, 0.035); color: var(--ink); border-color: rgba(13, 20, 36, 0.3); }
+html body.pdv-site .table thead th,
+html body.pdv-site .table > thead > tr > th {
+    background-color: var(--paper-2) !important;
+    color: var(--ink) !important;
+    border-bottom: 2px solid var(--ink) !important;
+    font-weight: 800;
+    text-transform: uppercase;
+    font-size: .78rem;
+    letter-spacing: .04em;
+}
+
+html body.pdv-site .alert {
+    border: 2px solid var(--ink) !important;
+    border-radius: 4px !important;
+    box-shadow: var(--sh-sm);
+    color: var(--ink) !important;
+    font-weight: 600;
+}
+html body.pdv-site .alert-success { background-color: var(--ok-pale) !important; }
+html body.pdv-site .alert-danger { background-color: var(--erro-pale) !important; }
+html body.pdv-site .alert-warning { background-color: #fff3c4 !important; }
+html body.pdv-site .alert-info,
+html body.pdv-site .alert-primary { background-color: var(--arara-pale) !important; }
+html body.pdv-site .alert-secondary,
+html body.pdv-site .alert-light { background-color: var(--paper) !important; }
+
+/* etiquetas (badge) viram selos do site */
+html body.pdv-site .badge {
+    border: 2px solid var(--ink);
+    border-radius: 3px !important;
+    font-weight: 800;
+    letter-spacing: .02em;
+    color: var(--ink);
+}
+html body.pdv-site .badge.bg-success,
+html body.pdv-site .badge.bg-danger,
+html body.pdv-site .badge.bg-dark { color: var(--paper-3) !important; }
+html body.pdv-site .badge.bg-success.bg-opacity-10,
+html body.pdv-site .badge.bg-danger.bg-opacity-10 { color: var(--ink) !important; }
+html body.pdv-site .badge.bg-primary,
+html body.pdv-site .badge.bg-warning,
+html body.pdv-site .badge.bg-info,
+html body.pdv-site .badge.bg-light,
+html body.pdv-site .badge.bg-secondary { color: var(--ink) !important; }
+
+html body.pdv-site .progress { border: 2px solid var(--ink); border-radius: 3px; background: var(--paper-2); height: 14px; }
+html body.pdv-site .progress-bar { background-color: var(--arara); }
+html body.pdv-site hr { border-color: var(--ink); opacity: .35; }
+html body.pdv-site kbd { background: var(--olho); color: var(--ink); border: 1.5px solid var(--ink); border-radius: 3px; font-weight: 800; box-shadow: 1px 1px 0 var(--ink); }
+
+/* abas e pílulas */
+html body.pdv-site .nav-tabs { border-bottom: 3px solid var(--ink); }
+html body.pdv-site .nav-tabs .nav-link { color: var(--ink); font-weight: 800; border: 2px solid transparent; border-radius: 4px 4px 0 0; }
+html body.pdv-site .nav-tabs .nav-link.active { background: var(--olho); color: var(--ink); border: 2px solid var(--ink); border-bottom-color: var(--olho); }
+html body.pdv-site .nav-pills .nav-link { color: var(--ink); font-weight: 800; border: 2px solid transparent; border-radius: 4px; }
+html body.pdv-site .nav-pills .nav-link.active { background: var(--arara); color: var(--ink); border-color: var(--ink); box-shadow: var(--sh-sm); }
+
+/* menus suspensos e dicas */
+html body.pdv-site .dropdown-menu {
+    background: var(--paper-3);
+    border: 2px solid var(--ink);
+    border-radius: 4px;
+    box-shadow: var(--sh);
+}
+html body.pdv-site .dropdown-item { color: var(--ink); font-weight: 600; }
+html body.pdv-site .dropdown-item:hover,
+html body.pdv-site .dropdown-item:focus { background: var(--olho); color: var(--ink); }
+html body.pdv-site .tooltip-inner { background: var(--ink); color: var(--paper-3); border-radius: 3px; font-weight: 700; }
+
+/* ---------- 7. Popups (Modal / Offcanvas do react-bootstrap) ---------- */
+html body.pdv-site .modal-backdrop { background-color: var(--ink); }
+html body.pdv-site .modal-backdrop.show { opacity: .72; }
+html body.pdv-site .modal-content {
+    background-color: var(--paper-3) !important;
+    color: var(--ink) !important;
+    border: 3px solid var(--ink) !important;
+    border-radius: 4px !important;
+    box-shadow: var(--sh-lg) !important;
+    overflow: hidden;
+}
+html body.pdv-site .modal-header {
+    background-color: var(--olho) !important;
+    color: var(--ink) !important;
+    border-bottom: 3px solid var(--ink) !important;
+    border-radius: 0 !important;
+    padding-top: .85rem;
+    padding-bottom: .85rem;
+}
+html body.pdv-site .modal-header .modal-title,
+html body.pdv-site .modal-header h4,
+html body.pdv-site .modal-header h5,
+html body.pdv-site .modal-header h6 {
+    font-family: var(--f-display);
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 1.55rem;
+    line-height: 1.05;
+    color: var(--ink) !important;
+}
+html body.pdv-site .modal-header .text-muted,
+html body.pdv-site .modal-header .text-secondary,
+html body.pdv-site .modal-header small { color: var(--ink) !important; opacity: .8; }
+html body.pdv-site .modal-header svg { color: var(--ink) !important; }
+/* cabeçalhos coloridos à mão (bg-primary, bg-dark...) seguem a faixa amarela */
+html body.pdv-site .modal-header.bg-primary,
+html body.pdv-site .modal-header.bg-dark,
+html body.pdv-site .modal-header.bg-success,
+html body.pdv-site .modal-header.bg-danger,
+html body.pdv-site .modal-header.text-white { background-color: var(--olho) !important; color: var(--ink) !important; }
+html body.pdv-site .modal-header.bg-danger { background-color: var(--erro) !important; }
+html body.pdv-site .modal-header.bg-danger,
+html body.pdv-site .modal-header.bg-danger .modal-title,
+html body.pdv-site .modal-header.bg-danger svg { color: var(--paper-3) !important; }
+html body.pdv-site .modal-body { background-color: var(--paper-3) !important; color: var(--ink) !important; }
+html body.pdv-site .modal-footer {
+    background-color: var(--paper) !important;
+    border-top: 2px solid var(--ink) !important;
+    gap: .6rem;
+}
+html body.pdv-site .modal-footer > * { margin: 0; }
+html body.pdv-site .modal.show .modal-dialog { transform: none; }
+@media (prefers-reduced-motion: no-preference) {
+    html body.pdv-site .modal.fade .modal-dialog { transition: transform .18s cubic-bezier(.2, .8, .2, 1); transform: translate(0, 14px); }
+    html body.pdv-site .modal.show .modal-dialog { transform: none; }
+}
+
+html body.pdv-site .offcanvas {
+    background-color: var(--paper) !important;
+    color: var(--ink) !important;
+    border-color: var(--ink) !important;
+    border-width: 3px !important;
+}
+html body.pdv-site .offcanvas-header {
+    background-color: var(--olho) !important;
+    border-bottom: 3px solid var(--ink) !important;
+}
+html body.pdv-site .offcanvas-backdrop.show { background-color: var(--ink); opacity: .72; }
+
+/* popups feitos à mão (div fixa com cartão branco no meio) */
+html body.pdv-site .position-fixed > .bg-white,
+html body.pdv-site .position-fixed > div > .bg-white,
+html body.pdv-site .position-fixed > .card,
+html body.pdv-site .position-fixed > div > .card {
+    border: 3px solid var(--ink) !important;
+    box-shadow: var(--sh-lg) !important;
+}
+
+/* ---------- 8. Avisos (react-toastify) ---------- */
+html body.pdv-site .Toastify__toast {
+    background: var(--paper-3);
+    color: var(--ink);
+    border: 2px solid var(--ink);
+    border-radius: 4px;
+    box-shadow: var(--sh);
+    font-family: var(--f-sans);
+    font-weight: 700;
+}
+html body.pdv-site .Toastify__toast--success { border-left: 10px solid var(--ok); }
+html body.pdv-site .Toastify__toast--error { border-left: 10px solid var(--erro); }
+html body.pdv-site .Toastify__toast--warning { border-left: 10px solid var(--olho-2); }
+html body.pdv-site .Toastify__toast--info { border-left: 10px solid var(--arara); }
+html body.pdv-site .Toastify__close-button { color: var(--ink); opacity: .8; }
+html body.pdv-site .Toastify__progress-bar { height: 4px; }
+
+/* ---------- 9. Barra superior e peças próprias do PDV ---------- */
+html body.pdv-site .pdv-topbar {
+    background: var(--arara) !important;
+    box-shadow: none !important;
+    border-bottom: 3px solid var(--ink);
+    height: 60px !important;
+}
+html body.pdv-site .pdv-topbar .pdv-title { font-size: 26px; line-height: 1; color: var(--ink); }
+html body.pdv-site .pdv-hbtn {
+    background: var(--paper-3) !important;
+    color: var(--ink) !important;
+    border: 2px solid var(--ink) !important;
+    border-radius: 4px !important;
+    box-shadow: var(--sh-sm);
+    font-weight: 800;
+    transition: transform .12s ease, box-shadow .12s ease, background-color .12s ease;
+}
+html body.pdv-site .pdv-hbtn:hover { background: var(--olho) !important; transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+html body.pdv-site .pdv-hbtn:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
+html body.pdv-site .pdv-hbtn .ico { color: var(--arara-ink) !important; }
+html body.pdv-site .pdv-hbtn.quiet { background: var(--paper-2) !important; color: var(--ink) !important; }
+html body.pdv-site .pdv-kbd { background: var(--olho) !important; color: var(--ink) !important; border: 1.5px solid var(--ink); border-radius: 3px !important; font-weight: 800; }
+html body.pdv-site .pdv-chip {
+    border: 2px solid var(--ink);
+    border-radius: 3px !important;
+    font-weight: 800;
+    color: var(--ink) !important;
+    background: var(--paper-3) !important;
+}
+html body.pdv-site .pdv-chip.ok { background: var(--ok-pale) !important; color: var(--ok) !important; }
+html body.pdv-site .pdv-chip.off { background: var(--erro) !important; color: var(--paper-3) !important; }
+html body.pdv-site .pdv-chip.neutral { background: var(--paper-3) !important; }
+html body.pdv-site .pdv-fiscal.is-on { background: var(--ok-pale) !important; color: var(--ok) !important; border-color: var(--ink) !important; }
+
+html body.pdv-site .hover-bg:hover { background-color: var(--olho) !important; color: var(--ink) !important; }
+html body.pdv-site .hover-text-primary:hover { color: var(--arara-ink) !important; }
+
+/* Rolagem com a cara do site */
+html body.pdv-site ::-webkit-scrollbar { width: 12px; height: 12px; }
+html body.pdv-site ::-webkit-scrollbar-track { background: var(--paper-2); }
+html body.pdv-site ::-webkit-scrollbar-thumb { background: var(--ink); border: 3px solid var(--paper-2); border-radius: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+    html body.pdv-site .btn,
+    html body.pdv-site .pdv-hbtn { transition: none; }
+    html body.pdv-site .btn:hover,
+    html body.pdv-site .pdv-hbtn:hover { transform: none; }
+}
+
+/* blocos com sombra ganham também o traço de tinta (cartões feitos com utilitários) */
+html body.pdv-site .border.shadow-sm:not(.border-0),
+html body.pdv-site .border.shadow:not(.border-0),
+html body.pdv-site .border.shadow-lg:not(.border-0) { border: 2px solid var(--ink) !important; }
+
+/* ---------- 10. Cabeçalhos de popup feitos de jeitos diferentes ---------- */
+/* espaço uniforme na faixa do título */
+html body.pdv-site .modal-header { padding: .9rem 1.25rem !important; gap: .75rem; }
+/* entrada (verde) e saída (vermelho) de caixa mantêm o significado da cor */
+html body.pdv-site .modal-header.bg-success { background-color: var(--ok) !important; }
+html body.pdv-site .modal-header.bg-success,
+html body.pdv-site .modal-header.bg-success .modal-title,
+html body.pdv-site .modal-header.bg-success svg,
+html body.pdv-site .modal-header.bg-success .text-white { color: var(--paper-3) !important; }
+html body.pdv-site .modal-header.bg-danger .text-white { color: var(--paper-3) !important; }
+html body.pdv-site .modal-header .text-white:not(.bg-success *):not(.bg-danger *) { color: var(--ink) !important; }
+html body.pdv-site .modal-header.bg-success .btn-close,
+html body.pdv-site .modal-header.bg-danger .btn-close { background-color: var(--paper-3); }
+/* cabeçalho montado com <div class="... border-bottom"> no topo do popup */
+html body.pdv-site .modal-content > div:first-child.border-bottom,
+html body.pdv-site .modal-content > div:first-child.border-bottom[style] {
+    background-color: var(--olho) !important;
+    border-bottom: 3px solid var(--ink) !important;
+    color: var(--ink) !important;
+}
+html body.pdv-site .modal-content > div:first-child.border-bottom h4,
+html body.pdv-site .modal-content > div:first-child.border-bottom h5,
+html body.pdv-site .modal-content > div:first-child.border-bottom h6 {
+    font-family: var(--f-display);
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 1.55rem;
+    line-height: 1.05;
+    color: var(--ink) !important;
+}
+html body.pdv-site .modal-content > div:first-child.border-bottom .text-primary,
+html body.pdv-site .modal-content > div:first-child.border-bottom .text-muted,
+html body.pdv-site .modal-content > div:first-child.border-bottom .text-secondary,
+html body.pdv-site .modal-content > div:first-child.border-bottom small { color: var(--ink) !important; }
+html body.pdv-site .modal-content > div:first-child.border-bottom .bg-primary.bg-opacity-10,
+html body.pdv-site .modal-header .bg-primary.bg-opacity-10,
+html body.pdv-site .modal-header .rounded-circle { background-color: var(--paper-3) !important; border: 2px solid var(--ink); }
+/* rodapé montado à mão (div com border-top no fim do popup) */
+html body.pdv-site .modal-content > div:last-child.border-top { background-color: var(--paper) !important; border-top: 2px solid var(--ink) !important; }
+/* fundo escuro dos popups do react-bootstrap */
+html body.pdv-site .modal-backdrop,
+html body.pdv-site .modal-backdrop.show { background-color: #0d1424 !important; opacity: .72 !important; }
+
+/* ---------- 11. Ajustes finos de campos e cantos ---------- */
+html body.pdv-site .form-control,
+html body.pdv-site .form-select { border-radius: 4px !important; }
+html body.pdv-site .form-control.border:not(.border-0),
+html body.pdv-site .form-select.border:not(.border-0) { border-color: var(--ink) !important; }
+/* campo "sem borda" dentro de um quadro (ex.: valor do fundo de troco) continua sem borda */
+html body.pdv-site .form-control.border-0.bg-transparent { border-color: transparent !important; background-color: transparent !important; }
+html body.pdv-site .input-group > .form-control.border-0.bg-transparent { border-color: var(--ink) !important; background-color: var(--paper-3) !important; }
+/* cantos arredondados escritos direto no código viram os cantos do site */
+html body.pdv-site [style*="border-radius"]:not([style*="50%"]):not([style*="999"]) { border-radius: 4px !important; }
+
+/* ---------- 12. Mapa de mesas e comandas ---------- */
+html body.pdv-site .mesa-droppable {
+    border: 2px solid var(--ink) !important;
+    box-shadow: var(--sh-sm) !important;
+    transition: transform .12s ease, box-shadow .12s ease;
+}
+html body.pdv-site .mesa-droppable:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink) !important; }
+html body.pdv-site .mesa-droppable .fs-3 { font-family: var(--f-display); font-weight: 900; font-size: 2rem !important; }
+/* texto branco sobre fundos que ficaram claros (papel, amarelo, azul claro) vira tinta */
+html body.pdv-site .bg-secondary .text-white, html body.pdv-site .bg-secondary.text-white,
+html body.pdv-site .bg-warning .text-white, html body.pdv-site .bg-warning.text-white,
+html body.pdv-site .bg-info .text-white, html body.pdv-site .bg-info.text-white,
+html body.pdv-site .bg-light .text-white, html body.pdv-site .bg-light.text-white { color: var(--ink) !important; }
+
+/* cabeçalho de popup com a linha de baixo escrita no style (ex.: Finalizar Venda) */
+html body.pdv-site .modal-content > div:first-child[style*="border-bottom"] {
+    background-color: var(--olho) !important;
+    border-bottom: 3px solid var(--ink) !important;
+    color: var(--ink) !important;
+}
+html body.pdv-site .modal-content > div:first-child[style*="border-bottom"] h4,
+html body.pdv-site .modal-content > div:first-child[style*="border-bottom"] h5 {
+    font-family: var(--f-display);
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 1.55rem;
+    line-height: 1.05;
+    color: var(--ink) !important;
+}
+html body.pdv-site .modal-content > div:first-child[style*="border-bottom"] small,
+html body.pdv-site .modal-content > div:first-child[style*="border-bottom"] .text-muted { color: var(--ink) !important; }
+
+/* ---------- 13. Celular: barra de cima azul arara e barra de baixo de papel ---------- */
+html body.pdv-site .pdv-mobilebar {
+    background-color: var(--arara) !important;
+    border-bottom: 3px solid var(--ink) !important;
+    box-shadow: none !important;
+}
+html body.pdv-site .pdv-mobilebar,
+html body.pdv-site .pdv-mobilebar .text-dark,
+html body.pdv-site .pdv-mobilebar .text-secondary,
+html body.pdv-site .pdv-mobilebar [style*="color"] { color: var(--ink) !important; }
+html body.pdv-site .pdv-mobilefoot {
+    background-color: var(--paper-3) !important;
+    border-top: 3px solid var(--ink) !important;
+    box-shadow: none !important;
+}
+html body.pdv-site .offcanvas-bottom { border-top: 3px solid var(--ink) !important; }

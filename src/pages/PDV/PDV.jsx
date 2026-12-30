@@ -54,6 +54,7 @@ import { Offcanvas, Button, Badge } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import { usePermission } from '../../hooks/usePermission';
 import api from '../../services/api';
+import '../../styles/pdv-site.css';
 
 export default function PDV() {
     const navigate = useNavigate();
@@ -122,6 +123,12 @@ export default function PDV() {
     const barcodeBuffer = useRef('');
     const barcodeTimeout = useRef(null);
     const isProcessingRef = useRef(false);
+
+    // Visual do site (papel, tinta, azul arara e amarelo) só nesta página, inclusive nos popups
+    useEffect(() => {
+        document.body.classList.add('pdv-site');
+        return () => document.body.classList.remove('pdv-site');
+    }, []);
 
     useEffect(() => {
         loadStatus();
@@ -448,7 +455,7 @@ export default function PDV() {
     return (
         <div className="d-flex flex-column flex-md-row vh-100 overflow-hidden position-relative" style={{ backgroundColor: 'var(--bg-main)' }}>
             {/* Topbar Mobile */}
-            <div className="d-md-none p-3 d-flex justify-content-between align-items-center border-bottom shadow-sm z-3" style={{ backgroundColor: 'var(--bg-sidebar)', borderColor: 'var(--border-color)' }}>
+            <div className="pdv-mobilebar d-md-none p-3 d-flex justify-content-between align-items-center border-bottom shadow-sm z-3" style={{ backgroundColor: 'var(--bg-sidebar)', borderColor: 'var(--border-color)' }}>
                 <Button variant="light" className="p-2 border-0 bg-transparent" onClick={() => setShowMobileMenu(true)} style={{ color: 'var(--text-primary)' }}>
                     <Menu size={24} />
                 </Button>
@@ -926,7 +933,7 @@ export default function PDV() {
             {/* Barra Flutuante Mobile */}
             {abaAtiva === 'PDV' && cart.length > 0 && (
                 <div
-                    className="d-md-none position-fixed bottom-0 start-0 w-100 border-top shadow-lg p-3 d-flex align-items-center justify-content-between z-3"
+                    className="pdv-mobilefoot d-md-none position-fixed bottom-0 start-0 w-100 border-top shadow-lg p-3 d-flex align-items-center justify-content-between z-3"
                     style={{ height: '90px', backgroundColor: 'var(--bg-sidebar)', borderColor: 'var(--border-color)' }}
                 >
                     <div onClick={() => setShowMobileCart(true)} className="d-flex align-items-center gap-3 flex-grow-1 cursor-pointer px-2">
