@@ -9,6 +9,8 @@ import InventoryStatus from '../../components/dashboard/InventoryStatus';
 import TopProductsChart from '../../components/dashboard/TopProductsChart';
 import MostViewedProductsChart from '../../components/dashboard/MostViewedProductsChart';
 import ReviewsSummary from '../../components/dashboard/ReviewsSummary';
+import AnunciosInicio from '../../components/anuncios/AnunciosInicio';
+import InicioAtalhos from '../../components/dashboard/InicioAtalhos';
 
 const DashboardMobile = ({
     dateRange, activeFilter, handlePresetChange, storeUrl,
@@ -59,6 +61,12 @@ const DashboardMobile = ({
                     {{ hoje: 'Hoje', mes: 'Este mês', '30d': '30 dias', '90d': '90 dias', all: 'Tudo', custom: 'Período' }[activeFilter] || 'Período'}
                     <i className="bi bi-chevron-down"></i>
                 </button>
+            </div>
+
+            {/* AVISOS DA AZUN E ATALHOS */}
+            <div className="az-dash-mobile-extra">
+                <AnunciosInicio />
+                <InicioAtalhos navigate={navigate} />
             </div>
 
             {/* CONTEÚDO DOS GRÁFICOS: O StatCards envolve os outros gráficos no Mobile para criar a área branca */}

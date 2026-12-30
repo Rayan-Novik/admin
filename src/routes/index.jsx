@@ -61,6 +61,7 @@ import NfceView from '../pages/fiscal/NfceView';
 // 🟢 NOVA TELA DE ENTRADA (XML)
 import ImportadorXml from '../pages/fiscal/ImportadorXml';
 import ModulosPage from '../pages/saas/ModulosPage';
+import AnunciosPage from '../pages/saas/AnunciosPage';
 import NotasFiscaisList from '../pages/fiscal/NotasFiscaisList'; // 🟢 O NOME DO SEU NOVO COMPONENTE DE NOTAS
 import CenariosFiscais from '../pages/fiscal/CenariosFiscais';
 import EmissaoNfePage from '../pages/fiscal/EmissaoNfePage';
@@ -233,6 +234,7 @@ const AppRoutes = ({ adminInfo, handleLogin, handleLogout }) => {
                             <Route path="/admin/saas/planos" element={<PrivateRoute><PlanosPage /></PrivateRoute>} />
                             <Route path="/admin/saas/whatsapp" element={<PrivateRoute><WhatsappMaster /></PrivateRoute>} />
                             <Route path="/admin/saas/modulos" element={<PrivateRoute><ModulosPage /></PrivateRoute>} />
+                            <Route path="/admin/saas/anuncios" element={<PrivateRoute><AnunciosPage /></PrivateRoute>} />
 
                             {/* PRODUTOS */}
                             <Route path="/products" element={<PrivateRoute requiredPermission="PRODUTOS_VIEW"><ProductListPage /></PrivateRoute>} />

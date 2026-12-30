@@ -138,6 +138,7 @@ export const MENU_GROUPS_CONFIG = [
         items: [
             { to: "/admin/saas/tenants", icon: "bi bi-buildings", text: "Empresas Cadastradas" },
             { to: "/admin/saas/modulos", icon: "bi bi-puzzle", text: "Controle de Módulos" },
+            { to: "/admin/saas/anuncios", icon: "bi bi-megaphone", text: "Anúncios no Início" },
             { to: "/admin/saas/planos", icon: "bi bi-tags", text: "Gerenciar Planos" },
             { to: "/admin/saas/faturamento", icon: "bi bi-pie-chart", text: "Faturamento Global" },
             { to: "/admin/saas/whatsapp", icon: "bi bi-whatsapp", text: "WhatsApp Central" },

@@ -9,19 +9,39 @@ import InventoryStatus from '../../components/dashboard/InventoryStatus';
 import TopProductsChart from '../../components/dashboard/TopProductsChart';
 import MostViewedProductsChart from '../../components/dashboard/MostViewedProductsChart';
 import ReviewsSummary from '../../components/dashboard/ReviewsSummary';
+import AnunciosInicio from '../../components/anuncios/AnunciosInicio';
+import InicioAtalhos from '../../components/dashboard/InicioAtalhos';
+
+const PERIODOS = [
+    ['hoje', 'Hoje', 'bi-sun'],
+    ['mes', 'Este mês', 'bi-calendar-month'],
+    ['30d', 'Últimos 30 dias', 'bi-calendar3'],
+    ['90d', 'Últimos 90 dias', 'bi-calendar-range'],
+    ['all', 'Tudo', 'bi-infinity'],
+];
 
 const DashboardDesktop = ({
     dateRange, activeFilter, showFilterModal, setShowFilterModal, customDates, setCustomDates,
     storeUrl, copySuccess, handleCopyLink, handlePresetChange, applyCustomFilter,
-    totalNotifications, totalNewOrders, totalUnreadWhatsapp, isMlEnabled, navigate
+    totalNotifications, totalNewOrders, totalUnreadWhatsapp, isMlEnabled, navigate,
+    userName = ''
 }) => {
+    const hora = new Date().getHours();
+    const saudacao = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
+    const primeiroNome = String(userName || '').trim().split(' ')[0];
+    const dataBR = (s) => (s ? s.split('-').reverse().join('/') : '');
+    const nomePeriodo = activeFilter === 'custom' && dateRange?.startDate
+        ? `${dataBR(dateRange.startDate)} a ${dataBR(dateRange.endDate)}`
+        : (PERIODOS.find(([id]) => id === activeFilter)?.[1] || 'Período');
+    const hoje = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
     return (
         <div className="container-fluid mt-3 pb-5 az-inicio">
                 {/* --- CABEÇALHO --- */}
                 <div className="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
-                    <div>
-                        <h4 className="fw-bold mb-1">Início</h4>
-                        <p className="text-muted mb-0">Resumo da loja no período escolhido.</p>
+                    <div className="az-inicio-ola">
+                        <span className="az-inicio-ola__data">{hoje}</span>
+                        <h4 className="fw-bold mb-1">{saudacao}{primeiroNome ? `, ${primeiroNome}` : ''}</h4>
+                        <p className="text-muted mb-0">Veja como a loja está e comece pelo que precisa.</p>
                     </div>
                     <div className="d-flex align-items-center gap-2">
                         <button type="button" className="btn btn-light az-inicio-link" onClick={handleCopyLink} title="Copiar o link da loja">
@@ -63,14 +83,20 @@ const DashboardDesktop = ({
                     </div>
                 </div>
 
-                {/* --- PERÍODO --- */}
-                <div className="btn-group az-inicio-periodo mb-4" role="group" aria-label="Período">
-                    {[['hoje','Hoje'],['mes','Este mês'],['30d','30 dias'],['90d','90 dias'],['all','Tudo']].map(([id, nome]) => (
-                        <button key={id} type="button" className={`btn ${activeFilter === id ? 'ativo' : ''}`} onClick={() => handlePresetChange(id)}>{nome}</button>
-                    ))}
-                    <button type="button" className={`btn ${activeFilter === 'custom' ? 'ativo' : ''}`} onClick={() => setShowFilterModal(true)}>
-                        <i className="bi bi-calendar3 me-1"></i>
-                        {activeFilter === 'custom' && dateRange?.startDate ? `${dateRange.startDate.split('-').reverse().join('/')} a ${dateRange.endDate.split('-').reverse().join('/')}` : 'Escolher datas'}
+                {/* AVISOS DA AZUN E ATALHOS */}
+                <AnunciosInicio />
+                <InicioAtalhos navigate={navigate} />
+
+                {/* --- RESUMO: título da seção com o filtro de período ao lado --- */}
+                <div className="az-inicio-secao">
+                    <div>
+                        <h5 className="az-inicio-secao__titulo">Resumo da loja</h5>
+                        <span className="az-inicio-secao__sub">Vendas, caixa e estoque no período escolhido</span>
+                    </div>
+                    <button type="button" className="btn az-inicio-filtro__btn" onClick={() => setShowFilterModal(true)} title="Mudar o período">
+                        <i className="bi bi-calendar3 me-2"></i>
+                        {nomePeriodo}
+                        <i className="bi bi-chevron-down ms-2"></i>
                     </button>
                 </div>
 
@@ -97,26 +123,41 @@ const DashboardDesktop = ({
                     <Col xs={12}><div className="clean-card h-100"><ReviewsSummary dateRange={dateRange} /></div></Col>
                 </Row>
 
-                {/* MODAL DE SELEÇÃO DE DATA */}
-                <Modal show={showFilterModal} onHide={() => setShowFilterModal(false)} centered size="sm">
+                {/* POPUP DO FILTRO DE PERÍODO */}
+                <Modal show={showFilterModal} onHide={() => setShowFilterModal(false)} centered>
                     <Modal.Header closeButton>
-                        <Modal.Title className="fs-6 fw-semibold">Escolher datas</Modal.Title>
+                        <Modal.Title>Filtrar período</Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
-                        <Form>
-                            <Form.Group className="mb-3">
-                                <Form.Label className="small">Início</Form.Label>
+                        <p className="small fw-semibold mb-2">Mostrar os números de:</p>
+                        <div className="az-filtro-opcoes">
+                            {PERIODOS.map(([id, nome, icone]) => (
+                                <button
+                                    key={id}
+                                    type="button"
+                                    className={`az-filtro-op ${activeFilter === id ? 'is-on' : ''}`}
+                                    onClick={() => { handlePresetChange(id); setShowFilterModal(false); }}
+                                >
+                                    <i className={`bi ${icone}`}></i>{nome}
+                                </button>
+                            ))}
+                        </div>
+
+                        <p className="small fw-semibold mt-4 mb-2">Ou escolha as datas:</p>
+                        <Form className="row g-2" onSubmit={(e) => { e.preventDefault(); applyCustomFilter(); }}>
+                            <Form.Group className="col-6">
+                                <Form.Label className="small">De</Form.Label>
                                 <Form.Control type="date" value={customDates.start} onChange={(e) => setCustomDates({...customDates, start: e.target.value})} />
                             </Form.Group>
-                            <Form.Group>
-                                <Form.Label className="small">Fim</Form.Label>
+                            <Form.Group className="col-6">
+                                <Form.Label className="small">Até</Form.Label>
                                 <Form.Control type="date" value={customDates.end} onChange={(e) => setCustomDates({...customDates, end: e.target.value})} />
                             </Form.Group>
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="light" onClick={() => setShowFilterModal(false)}>Cancelar</Button>
-                        <Button variant="primary" onClick={applyCustomFilter} className="px-4">Aplicar</Button>
+                        <Button variant="outline-dark" onClick={() => setShowFilterModal(false)}>Cancelar</Button>
+                        <Button variant="warning" onClick={applyCustomFilter} disabled={!customDates.start || !customDates.end} className="px-4">Aplicar datas</Button>
                     </Modal.Footer>
                 </Modal>
         </div>
