@@ -115,7 +115,7 @@ const MobileMenu = ({
     if (!hasNotificationPermission) {
         systemItems.push({ name: 'Alertas', action: 'NOTIFICATIONS', icon: 'bi-bell-fill', colorClass: 'text-success', bgClass: 'bg-success bg-opacity-10' });
     }
-    systemItems.push({ name: 'Tema', action: 'THEME', icon: isDarkMode ? 'bi-sun-fill' : 'bi-moon-stars-fill', colorClass: 'text-warning', bgClass: 'bg-warning bg-opacity-10' });
+    if (toggleTheme) systemItems.push({ name: 'Tema', action: 'THEME', icon: isDarkMode ? 'bi-sun-fill' : 'bi-moon-stars-fill', colorClass: 'text-warning', bgClass: 'bg-warning bg-opacity-10' });
     systemItems.push({ name: 'Sair', action: 'LOGOUT', icon: 'bi-box-arrow-right', colorClass: 'text-danger', bgClass: 'bg-danger bg-opacity-10' });
 
     // 🟢 DEFINE O QUE VAI RENDERIZAR NA TELA BASEADO SE ESTÁ EXPANDIDO OU NÃO

@@ -1,0 +1,1158 @@
+/* =============================================================================
+   AZUN — Painel inteiro com o visual do site azuntecnologia.com.br
+   "Cartaz de comércio de bairro": papel creme com grade, tinta escura, azul da
+   arara, amarelo do olho, bordas de tinta e sombras chapadas (sem desfoque).
+
+   O App.js põe a classe "az-site" no <body>. Como os popups (Modal/Offcanvas)
+   e os avisos (toast) são desenhados direto no <body>, eles também ficam no
+   visual do site. O painel usa sempre o visual claro do site.
+   ============================================================================= */
+
+/* Fontes do site: carregadas no public/index.html */
+
+/* ---------- 1. Tokens (vale também com o modo escuro ligado) ---------- */
+body.az-site,
+body.az-site.dark-mode {
+    --ink: #0d1424;
+    --ink-soft: #464e60;
+    --paper: #f7f1e3;
+    --paper-2: #eee3c8;
+    --paper-3: #fffaf0;
+    --arara: #0084fb;
+    --arara-ink: #0058b3;
+    --arara-pale: #d6eaff;
+    --anil: #0b2a78;
+    --olho: #ffd23f;
+    --olho-2: #f2b705;
+    --ok: #0f7a43;
+    --ok-pale: #d9f3e3;
+    --erro: #b3261e;
+    --erro-pale: #fbe3e1;
+    --f-display: "Big Shoulders Display", "Oswald", "Arial Narrow", Impact, sans-serif;
+    --f-sans: "Archivo", "Inter", "Segoe UI", Roboto, Arial, sans-serif;
+    --sh-sm: 3px 3px 0 var(--ink);
+    --sh: 5px 5px 0 var(--ink);
+    --sh-lg: 10px 10px 0 var(--ink);
+
+    /* tema do admin -> paleta do site */
+    --az-primary: var(--arara);
+    --az-primary-rgb: 0, 132, 251;
+    --az-primary-hover: var(--arara-ink);
+    --az-primary-active: var(--arara-ink);
+    --az-primary-soft: var(--arara-pale);
+    --az-primary-soft-hover: #c2dfff;
+    --az-on-primary: var(--ink);
+    --az-accent: var(--arara);
+    --az-success: var(--ok);
+    --az-success-rgb: 15, 122, 67;
+    --az-warning: var(--olho-2);
+    --az-warning-rgb: 242, 183, 5;
+    --az-danger: var(--erro);
+    --az-danger-rgb: 179, 38, 30;
+    --az-info: var(--arara);
+    --az-radius: 4px;
+    --az-radius-lg: 4px;
+    --az-shadow: var(--sh-sm);
+    --az-shadow-md: var(--sh);
+    --az-shadow-lg: var(--sh-lg);
+    --az-font: var(--f-sans);
+
+    --az-bg: var(--paper);
+    --az-surface: var(--paper-3);
+    --az-surface-2: var(--paper);
+    --az-text: var(--ink);
+    --az-text-2: var(--ink-soft);
+    --az-text-3: var(--ink-soft);
+    --az-border: rgba(13, 20, 36, 0.28);
+    --az-input-border: var(--ink);
+    --az-hover: rgba(13, 20, 36, 0.06);
+
+    --bg-main: var(--paper);
+    --bg-sidebar: var(--paper-3);
+    --border-color: rgba(13, 20, 36, 0.28);
+    --text-primary: var(--ink);
+    --text-secondary: var(--ink-soft);
+    --bg-hover: rgba(13, 20, 36, 0.06);
+    --bg-active: var(--arara-pale);
+    --text-active: var(--arara-ink);
+    --bg-tooltip: var(--ink);
+    --text-tooltip: var(--paper);
+
+    --bs-primary: var(--arara);
+    --bs-primary-rgb: 0, 132, 251;
+    --bs-success: var(--ok);
+    --bs-success-rgb: 15, 122, 67;
+    --bs-danger: var(--erro);
+    --bs-danger-rgb: 179, 38, 30;
+    --bs-warning: var(--olho);
+    --bs-warning-rgb: 255, 210, 63;
+    --bs-info: var(--arara);
+    --bs-dark-rgb: 13, 20, 36;
+    --bs-light-rgb: 247, 241, 227;
+    --bs-white-rgb: 255, 250, 240;
+    --bs-body-font-family: var(--f-sans);
+    --bs-body-color: var(--ink);
+    --bs-body-bg: var(--paper);
+    --bs-emphasis-color: var(--ink);
+    --bs-secondary-color: var(--ink-soft);
+    --bs-secondary-bg: var(--paper-2);
+    --bs-tertiary-bg: var(--paper);
+    --bs-border-color: rgba(13, 20, 36, 0.28);
+    --bs-border-color-translucent: rgba(13, 20, 36, 0.2);
+    --bs-link-color: var(--arara-ink);
+    --bs-link-color-rgb: 0, 88, 179;
+    --bs-link-hover-color: var(--ink);
+    --bs-border-radius: 4px;
+    --bs-border-radius-sm: 3px;
+    --bs-border-radius-lg: 4px;
+    --bs-border-radius-xl: 4px;
+    --bs-border-radius-xxl: 4px;
+    --bs-box-shadow-sm: var(--sh-sm);
+    --bs-box-shadow: var(--sh);
+    --bs-box-shadow-lg: var(--sh-lg);
+    --bs-focus-ring-color: rgba(255, 210, 63, 0.9);
+
+    --toastify-color-info: var(--arara);
+    --toastify-color-success: var(--ok);
+    --toastify-color-warning: var(--olho-2);
+    --toastify-color-error: var(--erro);
+    --toastify-font-family: var(--f-sans);
+    --toastify-text-color-light: var(--ink);
+    --toastify-color-light: var(--paper-3);
+}
+
+/* ---------- 2. Base: papel creme com grade ---------- */
+html body.az-site {
+    background-color: var(--paper) !important;
+    background-image:
+        linear-gradient(rgba(13, 20, 36, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(13, 20, 36, 0.045) 1px, transparent 1px) !important;
+    background-size: 48px 48px !important;
+    color: var(--ink);
+    font-family: var(--f-sans);
+}
+html body.az-site #root > * { background-color: transparent; }
+html body.az-site ::selection { background: var(--olho); color: var(--ink); }
+
+html body.az-site h1, html body.az-site h2, html body.az-site h3,
+html body.az-site .h1, html body.az-site .h2, html body.az-site .h3,
+html body.az-site .modal-title, html body.az-site .offcanvas-title,
+html body.az-site .pdv-title {
+    font-family: var(--f-display);
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    color: var(--ink);
+}
+html body.az-site h4, html body.az-site h5, html body.az-site h6 { color: var(--ink); font-weight: 800; }
+
+/* Foco visível do site: contorno amarelo com anel de tinta */
+html body.az-site :focus-visible {
+    outline: 3px solid var(--olho) !important;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px var(--ink) !important;
+}
+
+/* ---------- 3. Utilitários do Bootstrap -> paleta do site ---------- */
+html body.az-site .bg-white,
+html body.az-site .bg-body { background-color: var(--paper-3) !important; }
+html body.az-site .bg-light,
+html body.az-site .bg-body-tertiary,
+html body.az-site .bg-body-secondary { background-color: var(--paper) !important; }
+html body.az-site .bg-secondary { background-color: var(--paper-2) !important; color: var(--ink) !important; }
+html body.az-site .bg-dark { background-color: var(--ink) !important; }
+html body.az-site .bg-primary { background-color: var(--arara) !important; }
+html body.az-site .bg-success { background-color: var(--ok) !important; }
+html body.az-site .bg-danger { background-color: var(--erro) !important; }
+html body.az-site .bg-warning { background-color: var(--olho) !important; color: var(--ink) !important; }
+html body.az-site .bg-info { background-color: var(--arara-pale) !important; color: var(--ink) !important; }
+/* fundos suaves (bg-opacity / subtle) */
+html body.az-site .bg-primary.bg-opacity-10,
+html body.az-site .bg-primary.bg-opacity-25,
+html body.az-site .bg-primary-subtle,
+html body.az-site .bg-info-subtle { background-color: var(--arara-pale) !important; }
+html body.az-site .bg-success.bg-opacity-10,
+html body.az-site .bg-success.bg-opacity-25,
+html body.az-site .bg-success-subtle { background-color: var(--ok-pale) !important; }
+html body.az-site .bg-danger.bg-opacity-10,
+html body.az-site .bg-danger.bg-opacity-25,
+html body.az-site .bg-danger-subtle { background-color: var(--erro-pale) !important; }
+html body.az-site .bg-warning.bg-opacity-10,
+html body.az-site .bg-warning.bg-opacity-25,
+html body.az-site .bg-warning-subtle { background-color: #fff3c4 !important; }
+html body.az-site .bg-dark.bg-opacity-10,
+html body.az-site .bg-secondary.bg-opacity-10 { background-color: var(--paper-2) !important; }
+/* texto sobre azul arara e amarelo é sempre tinta (contraste do site) */
+html body.az-site .bg-primary:not(.bg-opacity-10):not(.bg-opacity-25),
+html body.az-site .bg-primary:not(.bg-opacity-10):not(.bg-opacity-25) .text-white,
+html body.az-site .bg-primary.text-white:not(.bg-opacity-10) { color: var(--ink) !important; }
+html body.az-site .bg-success:not(.bg-opacity-10):not(.bg-opacity-25),
+html body.az-site .bg-danger:not(.bg-opacity-10):not(.bg-opacity-25),
+html body.az-site .bg-dark { color: var(--paper-3); }
+
+html body.az-site .text-primary { color: var(--arara-ink) !important; }
+html body.az-site .text-dark,
+html body.az-site .text-body,
+html body.az-site .text-body-emphasis { color: var(--ink) !important; }
+html body.az-site .text-muted,
+html body.az-site .text-secondary,
+html body.az-site .text-body-secondary { color: var(--ink-soft) !important; }
+html body.az-site .text-success { color: var(--ok) !important; }
+html body.az-site .text-danger { color: var(--erro) !important; }
+html body.az-site .text-warning,
+html body.az-site .text-warning-emphasis { color: #7a5a00 !important; }
+html body.az-site .text-info { color: var(--arara-ink) !important; }
+html body.az-site .bg-dark .text-muted,
+html body.az-site .bg-dark .text-secondary { color: #c9d3ec !important; }
+
+/* cantos quase retos, como no site (círculos continuam círculos) */
+html body.az-site .rounded,
+html body.az-site .rounded-1, html body.az-site .rounded-2,
+html body.az-site .rounded-3, html body.az-site .rounded-4, html body.az-site .rounded-5,
+html body.az-site .rounded-pill { border-radius: 4px !important; }
+html body.az-site .rounded-top-4, html body.az-site .rounded-top-3 { border-radius: 4px 4px 0 0 !important; }
+html body.az-site .rounded-bottom-4, html body.az-site .rounded-bottom-3 { border-radius: 0 0 4px 4px !important; }
+html body.az-site .rounded-circle { border-radius: 50% !important; }
+
+/* sombras chapadas de tinta, sem desfoque */
+html body.az-site .shadow-xs,
+html body.az-site .shadow-sm { box-shadow: var(--sh-sm) !important; }
+html body.az-site .shadow { box-shadow: var(--sh) !important; }
+html body.az-site .shadow-lg { box-shadow: var(--sh-lg) !important; }
+html body.az-site .shadow-none { box-shadow: none !important; }
+
+/* bordas: quem tem borda ganha o traço de tinta */
+html body.az-site .border:not(.border-0) { border-color: rgba(13, 20, 36, 0.35) !important; }
+html body.az-site .border-primary { border-color: var(--arara) !important; }
+html body.az-site .border-success { border-color: var(--ok) !important; }
+html body.az-site .border-danger { border-color: var(--erro) !important; }
+html body.az-site .border-warning { border-color: var(--olho-2) !important; }
+html body.az-site .border-dark { border-color: var(--ink) !important; }
+html body.az-site .border-2:not(.border-0) { border-color: var(--ink) !important; }
+html body.az-site .border-primary.border-2,
+html body.az-site .border-primary.border-opacity-25,
+html body.az-site .border-primary-subtle { border-color: var(--arara) !important; }
+
+/* superfícies que vinham brancas/cinza escritas direto no código */
+html body.az-site [style*="background-color: rgb(255, 255, 255)"],
+html body.az-site [style*="background-color: #ffffff"],
+html body.az-site [style*="background-color: #fff;"] { background-color: var(--paper-3) !important; }
+html body.az-site [style*="background-color: rgb(248, 250, 252)"],
+html body.az-site [style*="background-color: rgb(241, 245, 249)"],
+html body.az-site [style*="background-color: #f8fafc"],
+html body.az-site [style*="background-color: #f1f5f9"] { background-color: var(--paper) !important; }
+html body.az-site [style*="color: rgb(71, 85, 105)"],
+html body.az-site [style*="color: rgb(100, 116, 139)"],
+html body.az-site [style*="color: #475569"],
+html body.az-site [style*="color: #64748b"] { color: var(--ink-soft) !important; }
+html body.az-site [style*="color: rgb(15, 23, 42)"],
+html body.az-site [style*="color: #0f172a"] { color: var(--ink) !important; }
+html body.az-site [style*="border-color: rgb(226, 232, 240)"],
+html body.az-site [style*="border-color: rgb(203, 213, 225)"],
+html body.az-site [style*="border-color: #e2e8f0"],
+html body.az-site [style*="border-color: #cbd5e1"] { border-color: rgba(13, 20, 36, 0.35) !important; }
+/* fundos escurecidos atrás de popups feitos à mão */
+html body.az-site [style*="background-color: rgba(15, 23, 42"],
+html body.az-site [style*="background-color: rgba(0, 0, 0, 0.6)"] { background-color: rgba(13, 20, 36, 0.72) !important; }
+
+/* ---------- 4. Botões ---------- */
+html body.az-site .btn {
+    --bs-btn-border-width: 2px;
+    border: 2px solid var(--ink);
+    border-radius: 4px !important;
+    font-family: var(--f-sans);
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    box-shadow: var(--sh-sm);
+    transition: transform .12s ease, box-shadow .12s ease, background-color .12s ease, color .12s ease;
+}
+html body.az-site .btn:hover:not(:disabled):not(.disabled) { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+html body.az-site .btn:active:not(:disabled):not(.disabled),
+html body.az-site .btn.active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink) !important; }
+html body.az-site .btn:disabled,
+html body.az-site .btn.disabled {
+    background-color: var(--paper-2) !important;
+    color: var(--ink-soft) !important;
+    border-color: var(--ink-soft) !important;
+    box-shadow: none !important;
+    opacity: 1;
+}
+/* botões "fantasma" (ícones da barra lateral, links, fechar) ficam sem borda e sem sombra */
+html body.az-site .btn.border-0,
+html body.az-site .btn-link,
+html body.az-site .btn.bg-transparent:not(.active) { box-shadow: none !important; }
+html body.az-site .btn.border-0:hover:not(:disabled),
+html body.az-site .btn-link:hover { transform: none; box-shadow: none !important; }
+html body.az-site .btn.border-0:not(.bg-transparent):not(.btn-link) { border: 2px solid var(--ink) !important; box-shadow: var(--sh-sm) !important; }
+
+html body.az-site .btn-primary { background-color: var(--arara) !important; color: var(--ink) !important; border-color: var(--ink) !important; }
+html body.az-site .btn-primary:hover:not(:disabled) { background-color: var(--ink) !important; color: var(--paper-3) !important; }
+html body.az-site .btn-success { background-color: var(--ok) !important; color: var(--paper-3) !important; border-color: var(--ink) !important; }
+html body.az-site .btn-success:hover:not(:disabled) { background-color: var(--ink) !important; color: var(--olho) !important; }
+html body.az-site .btn-danger { background-color: var(--erro) !important; color: var(--paper-3) !important; border-color: var(--ink) !important; }
+html body.az-site .btn-danger:hover:not(:disabled) { background-color: var(--ink) !important; color: var(--paper-3) !important; }
+html body.az-site .btn-warning { background-color: var(--olho) !important; color: var(--ink) !important; border-color: var(--ink) !important; }
+html body.az-site .btn-warning:hover:not(:disabled) { background-color: var(--ink) !important; color: var(--olho) !important; }
+html body.az-site .btn-info { background-color: var(--arara-pale) !important; color: var(--ink) !important; border-color: var(--ink) !important; }
+html body.az-site .btn-dark { background-color: var(--ink) !important; color: var(--paper-3) !important; border-color: var(--ink) !important; }
+html body.az-site .btn-dark:hover:not(:disabled) { background-color: var(--olho) !important; color: var(--ink) !important; }
+html body.az-site .btn-secondary,
+html body.az-site .btn-light,
+html body.az-site .btn-outline-secondary,
+html body.az-site .btn-outline-dark,
+html body.az-site .btn-outline-light { background-color: var(--paper-3) !important; color: var(--ink) !important; border-color: var(--ink) !important; }
+html body.az-site .btn-secondary:hover:not(:disabled),
+html body.az-site .btn-light:hover:not(:disabled),
+html body.az-site .btn-outline-secondary:hover:not(:disabled),
+html body.az-site .btn-outline-dark:hover:not(:disabled) { background-color: var(--paper-2) !important; }
+html body.az-site .btn-outline-primary { background-color: var(--paper-3) !important; color: var(--arara-ink) !important; border-color: var(--ink) !important; }
+html body.az-site .btn-outline-primary:hover:not(:disabled),
+html body.az-site .btn-outline-primary.active { background-color: var(--arara) !important; color: var(--ink) !important; }
+html body.az-site .btn-outline-success { background-color: var(--paper-3) !important; color: var(--ok) !important; border-color: var(--ink) !important; }
+html body.az-site .btn-outline-success:hover:not(:disabled),
+html body.az-site .btn-outline-success.active { background-color: var(--ok) !important; color: var(--paper-3) !important; }
+html body.az-site .btn-outline-danger { background-color: var(--paper-3) !important; color: var(--erro) !important; border-color: var(--ink) !important; }
+html body.az-site .btn-outline-danger:hover:not(:disabled),
+html body.az-site .btn-outline-danger.active { background-color: var(--erro) !important; color: var(--paper-3) !important; }
+html body.az-site .btn-outline-warning { background-color: var(--paper-3) !important; color: #7a5a00 !important; border-color: var(--ink) !important; }
+html body.az-site .btn-outline-warning:hover:not(:disabled) { background-color: var(--olho) !important; color: var(--ink) !important; }
+html body.az-site .btn-link { color: var(--arara-ink) !important; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+/* botões grandes viram cartaz */
+html body.az-site .btn-lg { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; letter-spacing: 0.02em; font-size: 1.25rem; box-shadow: var(--sh); }
+/* grupos de botões: só o grupo tem sombra */
+html body.az-site .btn-group > .btn { box-shadow: none !important; transform: none !important; }
+html body.az-site .btn-group { box-shadow: var(--sh-sm); border-radius: 4px; }
+html body.az-site .btn-group > .btn + .btn { margin-left: -2px; }
+html body.az-site .btn-check:checked + .btn { background-color: var(--arara) !important; color: var(--ink) !important; }
+/* X de fechar */
+html body.az-site .btn-close { opacity: 1; filter: none !important; box-shadow: none !important; border: 2px solid var(--ink); border-radius: 4px; background-color: var(--paper-3); padding: .45rem; }
+html body.az-site .btn-close:hover { background-color: var(--olho); }
+html body.az-site .btn-close-white { background-color: var(--paper-3); filter: none !important; }
+
+/* ---------- 5. Campos ---------- */
+html body.az-site .form-control,
+html body.az-site .form-select,
+html body.az-site .input-group-text {
+    background-color: var(--paper-3) !important;
+    color: var(--ink) !important;
+    border: 2px solid var(--ink) !important;
+    border-radius: 4px;
+    font-weight: 600;
+    box-shadow: none;
+}
+html body.az-site .form-control::placeholder { color: var(--ink-soft) !important; opacity: .85; font-weight: 500; }
+html body.az-site .form-control:focus,
+html body.az-site .form-select:focus {
+    border-color: var(--ink) !important;
+    background-color: #fffdf6 !important;
+    box-shadow: 0 0 0 3px var(--olho) !important;
+    outline: none !important;
+}
+html body.az-site .form-control:disabled,
+html body.az-site .form-control[readonly],
+html body.az-site .form-select:disabled { background-color: var(--paper-2) !important; color: var(--ink-soft) !important; }
+html body.az-site .input-group-text { background-color: var(--paper-2) !important; font-weight: 800; }
+html body.az-site .input-group > .form-control.border-0,
+html body.az-site .input-group > .border-0 { border: 2px solid var(--ink) !important; }
+html body.az-site .form-dark-input { background-color: var(--paper-3) !important; color: var(--ink) !important; }
+html body.az-site .form-label,
+html body.az-site label.small,
+html body.az-site .form-text { color: var(--ink); font-weight: 700; }
+html body.az-site .form-text { color: var(--ink-soft); font-weight: 500; }
+html body.az-site .form-check-input { border: 2px solid var(--ink); border-radius: 3px; }
+html body.az-site .form-check-input:checked { background-color: var(--arara); border-color: var(--ink); }
+html body.az-site .form-switch .form-check-input { border-radius: 2em; }
+html body.az-site .form-control-lg { font-size: 1.15rem; font-weight: 700; }
+
+/* ---------- 6. Cartões, listas, tabelas, avisos ---------- */
+html body.az-site .card {
+    background-color: var(--paper-3) !important;
+    border: 2px solid var(--ink) !important;
+    border-radius: 4px !important;
+    box-shadow: var(--sh) !important;
+}
+html body.az-site .card-header {
+    background-color: var(--paper-2) !important;
+    border-bottom: 2px solid var(--ink) !important;
+    font-weight: 800;
+}
+html body.az-site .card-footer { background-color: var(--paper) !important; border-top: 2px solid var(--ink) !important; }
+
+html body.az-site .list-group-item {
+    background-color: var(--paper-3);
+    color: var(--ink);
+    border-color: rgba(13, 20, 36, 0.35);
+}
+html body.az-site .list-group-item-action:hover { background-color: var(--arara-pale); }
+html body.az-site .list-group-item.active { background-color: var(--arara); color: var(--ink); border-color: var(--ink); }
+
+html body.az-site .table { --bs-table-bg: transparent; --bs-table-color: var(--ink); --bs-table-hover-bg: var(--arara-pale); --bs-table-striped-bg: rgba(13, 20, 36, 0.035); color: var(--ink); border-color: rgba(13, 20, 36, 0.3); }
+html body.az-site .table thead th,
+html body.az-site .table > thead > tr > th {
+    background-color: var(--paper-2) !important;
+    color: var(--ink) !important;
+    border-bottom: 2px solid var(--ink) !important;
+    font-weight: 800;
+    text-transform: uppercase;
+    font-size: .78rem;
+    letter-spacing: .04em;
+}
+
+html body.az-site .alert {
+    border: 2px solid var(--ink) !important;
+    border-radius: 4px !important;
+    box-shadow: var(--sh-sm);
+    color: var(--ink) !important;
+    font-weight: 600;
+}
+html body.az-site .alert-success { background-color: var(--ok-pale) !important; }
+html body.az-site .alert-danger { background-color: var(--erro-pale) !important; }
+html body.az-site .alert-warning { background-color: #fff3c4 !important; }
+html body.az-site .alert-info,
+html body.az-site .alert-primary { background-color: var(--arara-pale) !important; }
+html body.az-site .alert-secondary,
+html body.az-site .alert-light { background-color: var(--paper) !important; }
+
+/* etiquetas (badge) viram selos do site */
+html body.az-site .badge {
+    border: 2px solid var(--ink);
+    border-radius: 3px !important;
+    font-weight: 800;
+    letter-spacing: .02em;
+    color: var(--ink);
+}
+html body.az-site .badge.bg-success,
+html body.az-site .badge.bg-danger,
+html body.az-site .badge.bg-dark { color: var(--paper-3) !important; }
+html body.az-site .badge.bg-success.bg-opacity-10,
+html body.az-site .badge.bg-danger.bg-opacity-10 { color: var(--ink) !important; }
+html body.az-site .badge.bg-primary,
+html body.az-site .badge.bg-warning,
+html body.az-site .badge.bg-info,
+html body.az-site .badge.bg-light,
+html body.az-site .badge.bg-secondary { color: var(--ink) !important; }
+
+html body.az-site .progress { border: 2px solid var(--ink); border-radius: 3px; background: var(--paper-2); height: 14px; }
+html body.az-site .progress-bar { background-color: var(--arara); }
+html body.az-site hr { border-color: var(--ink); opacity: .35; }
+html body.az-site kbd { background: var(--olho); color: var(--ink); border: 1.5px solid var(--ink); border-radius: 3px; font-weight: 800; box-shadow: 1px 1px 0 var(--ink); }
+
+/* abas e pílulas */
+html body.az-site .nav-tabs { border-bottom: 3px solid var(--ink); }
+html body.az-site .nav-tabs .nav-link { color: var(--ink); font-weight: 800; border: 2px solid transparent; border-radius: 4px 4px 0 0; }
+html body.az-site .nav-tabs .nav-link.active { background: var(--olho); color: var(--ink); border: 2px solid var(--ink); border-bottom-color: var(--olho); }
+html body.az-site .nav-pills .nav-link { color: var(--ink); font-weight: 800; border: 2px solid transparent; border-radius: 4px; }
+html body.az-site .nav-pills .nav-link.active { background: var(--arara); color: var(--ink); border-color: var(--ink); box-shadow: var(--sh-sm); }
+
+/* menus suspensos e dicas */
+html body.az-site .dropdown-menu {
+    background: var(--paper-3);
+    border: 2px solid var(--ink);
+    border-radius: 4px;
+    box-shadow: var(--sh);
+}
+html body.az-site .dropdown-item { color: var(--ink); font-weight: 600; }
+html body.az-site .dropdown-item:hover,
+html body.az-site .dropdown-item:focus { background: var(--olho); color: var(--ink); }
+html body.az-site .tooltip-inner { background: var(--ink); color: var(--paper-3); border-radius: 3px; font-weight: 700; }
+
+/* ---------- 7. Popups (Modal / Offcanvas do react-bootstrap) ---------- */
+html body.az-site .modal-backdrop { background-color: var(--ink); }
+html body.az-site .modal-backdrop.show { opacity: .72; }
+html body.az-site .modal-content {
+    background-color: var(--paper-3) !important;
+    color: var(--ink) !important;
+    border: 3px solid var(--ink) !important;
+    border-radius: 4px !important;
+    box-shadow: var(--sh-lg) !important;
+    overflow: hidden;
+}
+html body.az-site .modal-header {
+    background-color: var(--olho) !important;
+    color: var(--ink) !important;
+    border-bottom: 3px solid var(--ink) !important;
+    border-radius: 0 !important;
+    padding-top: .85rem;
+    padding-bottom: .85rem;
+}
+html body.az-site .modal-header .modal-title,
+html body.az-site .modal-header h4,
+html body.az-site .modal-header h5,
+html body.az-site .modal-header h6 {
+    font-family: var(--f-display);
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 1.55rem;
+    line-height: 1.05;
+    color: var(--ink) !important;
+}
+html body.az-site .modal-header .text-muted,
+html body.az-site .modal-header .text-secondary,
+html body.az-site .modal-header small { color: var(--ink) !important; opacity: .8; }
+html body.az-site .modal-header svg { color: var(--ink) !important; }
+/* cabeçalhos coloridos à mão (bg-primary, bg-dark...) seguem a faixa amarela */
+html body.az-site .modal-header.bg-primary,
+html body.az-site .modal-header.bg-dark,
+html body.az-site .modal-header.bg-success,
+html body.az-site .modal-header.bg-danger,
+html body.az-site .modal-header.text-white { background-color: var(--olho) !important; color: var(--ink) !important; }
+html body.az-site .modal-header.bg-danger { background-color: var(--erro) !important; }
+html body.az-site .modal-header.bg-danger,
+html body.az-site .modal-header.bg-danger .modal-title,
+html body.az-site .modal-header.bg-danger svg { color: var(--paper-3) !important; }
+html body.az-site .modal-body { background-color: var(--paper-3) !important; color: var(--ink) !important; }
+html body.az-site .modal-footer {
+    background-color: var(--paper) !important;
+    border-top: 2px solid var(--ink) !important;
+    gap: .6rem;
+}
+html body.az-site .modal-footer > * { margin: 0; }
+html body.az-site .modal.show .modal-dialog { transform: none; }
+@media (prefers-reduced-motion: no-preference) {
+    html body.az-site .modal.fade .modal-dialog { transition: transform .18s cubic-bezier(.2, .8, .2, 1); transform: translate(0, 14px); }
+    html body.az-site .modal.show .modal-dialog { transform: none; }
+}
+
+html body.az-site .offcanvas {
+    background-color: var(--paper) !important;
+    color: var(--ink) !important;
+    border-color: var(--ink) !important;
+    border-width: 3px !important;
+}
+html body.az-site .offcanvas-header {
+    background-color: var(--olho) !important;
+    border-bottom: 3px solid var(--ink) !important;
+}
+html body.az-site .offcanvas-backdrop.show { background-color: var(--ink); opacity: .72; }
+
+/* popups feitos à mão (div fixa com cartão branco no meio) */
+html body.az-site .position-fixed > .bg-white,
+html body.az-site .position-fixed > div > .bg-white,
+html body.az-site .position-fixed > .card,
+html body.az-site .position-fixed > div > .card {
+    border: 3px solid var(--ink) !important;
+    box-shadow: var(--sh-lg) !important;
+}
+
+/* ---------- 8. Avisos (react-toastify) ---------- */
+html body.az-site .Toastify__toast {
+    background: var(--paper-3);
+    color: var(--ink);
+    border: 2px solid var(--ink);
+    border-radius: 4px;
+    box-shadow: var(--sh);
+    font-family: var(--f-sans);
+    font-weight: 700;
+}
+html body.az-site .Toastify__toast--success { border-left: 10px solid var(--ok); }
+html body.az-site .Toastify__toast--error { border-left: 10px solid var(--erro); }
+html body.az-site .Toastify__toast--warning { border-left: 10px solid var(--olho-2); }
+html body.az-site .Toastify__toast--info { border-left: 10px solid var(--arara); }
+html body.az-site .Toastify__close-button { color: var(--ink); opacity: .8; }
+html body.az-site .Toastify__progress-bar { height: 4px; }
+
+/* ---------- 9. Barra superior e peças próprias do PDV ---------- */
+html body.az-site .pdv-topbar {
+    background: var(--arara) !important;
+    box-shadow: none !important;
+    border-bottom: 3px solid var(--ink);
+    height: 60px !important;
+}
+html body.az-site .pdv-topbar .pdv-title { font-size: 26px; line-height: 1; color: var(--ink); }
+html body.az-site .pdv-hbtn {
+    background: var(--paper-3) !important;
+    color: var(--ink) !important;
+    border: 2px solid var(--ink) !important;
+    border-radius: 4px !important;
+    box-shadow: var(--sh-sm);
+    font-weight: 800;
+    transition: transform .12s ease, box-shadow .12s ease, background-color .12s ease;
+}
+html body.az-site .pdv-hbtn:hover { background: var(--olho) !important; transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+html body.az-site .pdv-hbtn:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
+html body.az-site .pdv-hbtn .ico { color: var(--arara-ink) !important; }
+html body.az-site .pdv-hbtn.quiet { background: var(--paper-2) !important; color: var(--ink) !important; }
+html body.az-site .pdv-kbd { background: var(--olho) !important; color: var(--ink) !important; border: 1.5px solid var(--ink); border-radius: 3px !important; font-weight: 800; }
+html body.az-site .pdv-chip {
+    border: 2px solid var(--ink);
+    border-radius: 3px !important;
+    font-weight: 800;
+    color: var(--ink) !important;
+    background: var(--paper-3) !important;
+}
+html body.az-site .pdv-chip.ok { background: var(--ok-pale) !important; color: var(--ok) !important; }
+html body.az-site .pdv-chip.off { background: var(--erro) !important; color: var(--paper-3) !important; }
+html body.az-site .pdv-chip.neutral { background: var(--paper-3) !important; }
+html body.az-site .pdv-fiscal.is-on { background: var(--ok-pale) !important; color: var(--ok) !important; border-color: var(--ink) !important; }
+
+html body.az-site .hover-bg:hover { background-color: var(--olho) !important; color: var(--ink) !important; }
+html body.az-site .hover-text-primary:hover { color: var(--arara-ink) !important; }
+
+/* Rolagem com a cara do site */
+html body.az-site ::-webkit-scrollbar { width: 12px; height: 12px; }
+html body.az-site ::-webkit-scrollbar-track { background: var(--paper-2); }
+html body.az-site ::-webkit-scrollbar-thumb { background: var(--ink); border: 3px solid var(--paper-2); border-radius: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+    html body.az-site .btn,
+    html body.az-site .pdv-hbtn { transition: none; }
+    html body.az-site .btn:hover,
+    html body.az-site .pdv-hbtn:hover { transform: none; }
+}
+
+/* blocos com sombra ganham também o traço de tinta (cartões feitos com utilitários) */
+html body.az-site .border.shadow-sm:not(.border-0),
+html body.az-site .border.shadow:not(.border-0),
+html body.az-site .border.shadow-lg:not(.border-0) { border: 2px solid var(--ink) !important; }
+
+/* ---------- 10. Cabeçalhos de popup feitos de jeitos diferentes ---------- */
+/* espaço uniforme na faixa do título */
+html body.az-site .modal-header { padding: .9rem 1.25rem !important; gap: .75rem; }
+/* entrada (verde) e saída (vermelho) de caixa mantêm o significado da cor */
+html body.az-site .modal-header.bg-success { background-color: var(--ok) !important; }
+html body.az-site .modal-header.bg-success,
+html body.az-site .modal-header.bg-success .modal-title,
+html body.az-site .modal-header.bg-success svg,
+html body.az-site .modal-header.bg-success .text-white { color: var(--paper-3) !important; }
+html body.az-site .modal-header.bg-danger .text-white { color: var(--paper-3) !important; }
+html body.az-site .modal-header .text-white:not(.bg-success *):not(.bg-danger *) { color: var(--ink) !important; }
+html body.az-site .modal-header.bg-success .btn-close,
+html body.az-site .modal-header.bg-danger .btn-close { background-color: var(--paper-3); }
+/* cabeçalho montado com <div class="... border-bottom"> no topo do popup */
+html body.az-site .modal-content > div:first-child.border-bottom,
+html body.az-site .modal-content > div:first-child.border-bottom[style] {
+    background-color: var(--olho) !important;
+    border-bottom: 3px solid var(--ink) !important;
+    color: var(--ink) !important;
+}
+html body.az-site .modal-content > div:first-child.border-bottom h4,
+html body.az-site .modal-content > div:first-child.border-bottom h5,
+html body.az-site .modal-content > div:first-child.border-bottom h6 {
+    font-family: var(--f-display);
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 1.55rem;
+    line-height: 1.05;
+    color: var(--ink) !important;
+}
+html body.az-site .modal-content > div:first-child.border-bottom .text-primary,
+html body.az-site .modal-content > div:first-child.border-bottom .text-muted,
+html body.az-site .modal-content > div:first-child.border-bottom .text-secondary,
+html body.az-site .modal-content > div:first-child.border-bottom small { color: var(--ink) !important; }
+html body.az-site .modal-content > div:first-child.border-bottom .bg-primary.bg-opacity-10,
+html body.az-site .modal-header .bg-primary.bg-opacity-10,
+html body.az-site .modal-header .rounded-circle { background-color: var(--paper-3) !important; border: 2px solid var(--ink); }
+/* rodapé montado à mão (div com border-top no fim do popup) */
+html body.az-site .modal-content > div:last-child.border-top { background-color: var(--paper) !important; border-top: 2px solid var(--ink) !important; }
+/* fundo escuro dos popups do react-bootstrap */
+html body.az-site .modal-backdrop,
+html body.az-site .modal-backdrop.show { background-color: #0d1424 !important; opacity: .72 !important; }
+
+/* ---------- 11. Ajustes finos de campos e cantos ---------- */
+html body.az-site .form-control,
+html body.az-site .form-select { border-radius: 4px !important; }
+html body.az-site .form-control.border:not(.border-0),
+html body.az-site .form-select.border:not(.border-0) { border-color: var(--ink) !important; }
+/* campo "sem borda" dentro de um quadro (ex.: valor do fundo de troco) continua sem borda */
+html body.az-site .form-control.border-0.bg-transparent { border-color: transparent !important; background-color: transparent !important; }
+html body.az-site .input-group > .form-control.border-0.bg-transparent { border-color: var(--ink) !important; background-color: var(--paper-3) !important; }
+/* cantos arredondados escritos direto no código viram os cantos do site */
+html body.az-site [style*="border-radius"]:not([style*="50%"]):not([style*="999"]) { border-radius: 4px !important; }
+
+/* ---------- 12. Mapa de mesas e comandas ---------- */
+html body.az-site .mesa-droppable {
+    border: 2px solid var(--ink) !important;
+    box-shadow: var(--sh-sm) !important;
+    transition: transform .12s ease, box-shadow .12s ease;
+}
+html body.az-site .mesa-droppable:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink) !important; }
+html body.az-site .mesa-droppable .fs-3 { font-family: var(--f-display); font-weight: 900; font-size: 2rem !important; }
+/* texto branco sobre fundos que ficaram claros (papel, amarelo, azul claro) vira tinta */
+html body.az-site .bg-secondary .text-white, html body.az-site .bg-secondary.text-white,
+html body.az-site .bg-warning .text-white, html body.az-site .bg-warning.text-white,
+html body.az-site .bg-info .text-white, html body.az-site .bg-info.text-white,
+html body.az-site .bg-light .text-white, html body.az-site .bg-light.text-white { color: var(--ink) !important; }
+
+/* cabeçalho de popup com a linha de baixo escrita no style (ex.: Finalizar Venda) */
+html body.az-site .modal-content > div:first-child[style*="border-bottom"] {
+    background-color: var(--olho) !important;
+    border-bottom: 3px solid var(--ink) !important;
+    color: var(--ink) !important;
+}
+html body.az-site .modal-content > div:first-child[style*="border-bottom"] h4,
+html body.az-site .modal-content > div:first-child[style*="border-bottom"] h5 {
+    font-family: var(--f-display);
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 1.55rem;
+    line-height: 1.05;
+    color: var(--ink) !important;
+}
+html body.az-site .modal-content > div:first-child[style*="border-bottom"] small,
+html body.az-site .modal-content > div:first-child[style*="border-bottom"] .text-muted { color: var(--ink) !important; }
+
+/* ---------- 13. Celular: barra de cima azul arara e barra de baixo de papel ---------- */
+html body.az-site .pdv-mobilebar {
+    background-color: var(--arara) !important;
+    border-bottom: 3px solid var(--ink) !important;
+    box-shadow: none !important;
+}
+html body.az-site .pdv-mobilebar,
+html body.az-site .pdv-mobilebar .text-dark,
+html body.az-site .pdv-mobilebar .text-secondary,
+html body.az-site .pdv-mobilebar [style*="color"] { color: var(--ink) !important; }
+html body.az-site .pdv-mobilefoot {
+    background-color: var(--paper-3) !important;
+    border-top: 3px solid var(--ink) !important;
+    box-shadow: none !important;
+}
+html body.az-site .offcanvas-bottom { border-top: 3px solid var(--ink) !important; }
+
+/* =============================================================================
+   14. Peças próprias do painel: menu lateral, barra do topo, cabeçalho de página
+   ============================================================================= */
+
+/* ----- Menu lateral (computador) ----- */
+html body.az-site .az-sidebar {
+    background-color: var(--paper-2) !important;
+    box-shadow: none !important;
+    border-right: 3px solid var(--ink);
+}
+html body.az-site .az-sidebar-brand,
+html body.az-site .az-sidebar .az-sidebar-brand {
+    height: 60px;
+    background-color: var(--arara) !important;
+    border-bottom: 3px solid var(--ink) !important;
+}
+html body.az-site .az-sidebar .az-sidebar-brand::after { display: none; }
+html body.az-site .az-sidebar-brand img {
+    background: var(--paper-3);
+    border: 2px solid var(--ink);
+    border-radius: 4px;
+    padding: 2px;
+}
+html body.az-site .az-sidebar .az-brand-name {
+    font-family: var(--f-display);
+    font-weight: 900;
+    font-size: 24px;
+    text-transform: uppercase;
+    letter-spacing: .01em;
+    color: var(--ink) !important;
+    line-height: 1;
+}
+html body.az-site .az-sidebar .az-brand-sub { color: var(--ink) !important; opacity: .85; font-weight: 700; font-size: 11px; }
+
+html body.az-site .az-menu-search input {
+    height: 40px;
+    background: var(--paper-3);
+    border: 2px solid var(--ink);
+    border-radius: 4px;
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: var(--sh-sm);
+}
+html body.az-site .az-menu-search input::placeholder { color: var(--ink-soft); }
+html body.az-site .az-menu-search input:focus { border-color: var(--ink); box-shadow: 0 0 0 3px var(--olho); }
+html body.az-site .az-menu-search i.bi-search { color: var(--ink); }
+
+html body.az-site .az-nav-item {
+    color: var(--ink) !important;
+    font-weight: 600;
+    border-left: 4px solid transparent !important;
+    border-radius: 3px;
+}
+html body.az-site .az-nav-item:hover { background-color: var(--paper-3); }
+html body.az-site .az-nav-item:not(.active) .az-nav-icon { color: var(--ink); }
+html body.az-site .az-nav-item.active {
+    background-color: var(--olho) !important;
+    color: var(--ink) !important;
+    font-weight: 800;
+    border-left-color: var(--ink) !important;
+    box-shadow: var(--sh-sm);
+}
+html body.az-site .az-nav-item.active::before { display: none; }
+html body.az-site .az-group-header { font-weight: 700; }
+html body.az-site .az-group-header.has-active { font-weight: 800; }
+html body.az-site .az-group-header.has-active .az-nav-icon { color: var(--arara-ink); }
+html body.az-site .az-group-header .az-chevron { color: var(--ink); }
+html body.az-site .az-nav-item.nested { font-weight: 600; }
+html body.az-site .az-nav-dot { background: var(--erro); box-shadow: 0 0 0 2px var(--paper-2); }
+html body.az-site .az-sidebar-footer { border-top: 3px solid var(--ink); background: var(--paper); }
+html body.az-site .az-footer-btn.tone-danger,
+html body.az-site .az-footer-btn.tone-danger .az-nav-icon { color: var(--erro) !important; }
+html body.az-site .az-footer-btn.tone-danger:hover { background-color: var(--erro-pale); }
+html body.az-site .az-footer-btn.tone-success,
+html body.az-site .az-footer-btn.tone-success .az-nav-icon { color: var(--ok) !important; }
+html body.az-site .az-empty { color: var(--ink-soft); }
+
+/* ----- Barra do topo ----- */
+html body.az-site .az-topbar {
+    height: 60px;
+    background-color: var(--arara) !important;
+    color: var(--ink) !important;
+    border-bottom: 3px solid var(--ink) !important;
+    box-shadow: none !important;
+}
+html body.az-site .az-topbar::after { display: none; }
+html body.az-site .az-topbar-title {
+    font-family: var(--f-display);
+    font-weight: 900;
+    font-size: 24px;
+    text-transform: uppercase;
+    letter-spacing: .01em;
+    line-height: 1;
+    color: var(--ink) !important;
+}
+html body.az-site .az-topbar-sub { color: var(--ink) !important; opacity: .85; font-weight: 700; }
+html body.az-site .az-topbar-btn {
+    background: var(--paper-3) !important;
+    color: var(--ink) !important;
+    border: 2px solid var(--ink) !important;
+    border-radius: 4px !important;
+    box-shadow: var(--sh-sm);
+    transition: transform .12s ease, box-shadow .12s ease, background-color .12s ease;
+}
+html body.az-site .az-topbar-btn:hover { background: var(--olho) !important; transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+html body.az-site .az-topbar-btn:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
+html body.az-site .az-topbar-avatar {
+    background: var(--olho);
+    color: var(--ink);
+    border: 2px solid var(--ink);
+    border-radius: 4px;
+    font-family: var(--f-display);
+    font-weight: 900;
+    font-size: 18px;
+}
+
+/* ----- Cabeçalho e corpo das páginas ----- */
+html body.az-site .az-page { background-color: transparent !important; }
+html body.az-site .az-page-header {
+    background-color: var(--paper-3) !important;
+    border-bottom: 3px solid var(--ink);
+    box-shadow: none !important;
+}
+html body.az-site .az-page-header h1,
+html body.az-site .az-page-header h2,
+html body.az-site .az-page-header h3,
+html body.az-site .az-page-header h4,
+html body.az-site .az-page-header .fw-bold:first-child {
+    font-family: var(--f-display);
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: .01em;
+    line-height: 1.02;
+    color: var(--ink);
+}
+html body.az-site .az-page-header h1,
+html body.az-site .az-page-header h2,
+html body.az-site .az-page-header h3,
+html body.az-site .az-page-header h4 { font-size: clamp(1.7rem, 2.6vw, 2.3rem); }
+
+/* Fundo do conteúdo: papel com grade (a grade vem do <body>) */
+html body.az-site .admin-layout-root > main { background-color: transparent !important; }
+
+/* Cartões "limpos" e blocos brancos usados no painel */
+html body.az-site .clean-card,
+html body.az-site .az-card,
+html body.az-site .az-pf-card,
+html body.az-site .az-saude-card,
+html body.az-site .az-forn-kpi {
+    background-color: var(--paper-3) !important;
+    border: 2px solid var(--ink) !important;
+    border-radius: 4px !important;
+    box-shadow: var(--sh) !important;
+}
+
+/* Barras de busca de listas (produtos, clientes, fornecedores...) */
+html body.az-site .az-search,
+html body.az-site .az-forn-busca,
+html body.az-site .az-prod-busca-campo,
+html body.az-site .az-np-busca { border-radius: 4px !important; }
+html body.az-site .az-search input,
+html body.az-site .az-forn-busca input,
+html body.az-site .az-prod-busca-campo input,
+html body.az-site .az-np-busca input,
+html body.az-site input[type="search"] {
+    background-color: var(--paper-3) !important;
+    border: 2px solid var(--ink) !important;
+    border-radius: 4px !important;
+    color: var(--ink) !important;
+    font-weight: 600;
+    box-shadow: var(--sh-sm);
+}
+html body.az-site .az-search input:focus,
+html body.az-site input[type="search"]:focus { box-shadow: 0 0 0 3px var(--olho) !important; outline: none; }
+
+/* Paginação */
+html body.az-site .pagination { gap: 6px; }
+html body.az-site .page-link {
+    background: var(--paper-3);
+    color: var(--ink);
+    border: 2px solid var(--ink) !important;
+    border-radius: 4px !important;
+    font-weight: 800;
+    box-shadow: var(--sh-sm);
+}
+html body.az-site .page-link:hover { background: var(--olho); color: var(--ink); }
+html body.az-site .page-item.active .page-link { background: var(--arara); color: var(--ink); }
+html body.az-site .page-item.disabled .page-link { background: var(--paper-2); color: var(--ink-soft); box-shadow: none; }
+
+/* Tabelas soltas (sem .table) e cabeçalhos "table-light" */
+html body.az-site .table-light,
+html body.az-site .table-light > th,
+html body.az-site .table-light > td { --bs-table-bg: var(--paper-2); --bs-table-color: var(--ink); }
+html body.az-site .table-responsive { border: 2px solid var(--ink); border-radius: 4px; background: var(--paper-3); box-shadow: var(--sh-sm); }
+html body.az-site .card .table-responsive,
+html body.az-site .modal .table-responsive { box-shadow: none; }
+html body.az-site .table > tbody > tr > td { border-color: rgba(13, 20, 36, 0.18); }
+
+/* Abas do react-bootstrap em formato "underline" */
+html body.az-site .nav-underline .nav-link { color: var(--ink); font-weight: 800; }
+html body.az-site .nav-underline .nav-link.active { border-bottom: 3px solid var(--ink); color: var(--ink); background: var(--olho); }
+
+/* Acordeão */
+html body.az-site .accordion-item { background: var(--paper-3); border: 2px solid var(--ink) !important; border-radius: 4px !important; margin-bottom: 8px; box-shadow: var(--sh-sm); }
+html body.az-site .accordion-button { background: var(--paper-3); color: var(--ink); font-weight: 800; box-shadow: none !important; }
+html body.az-site .accordion-button:not(.collapsed) { background: var(--olho); color: var(--ink); border-bottom: 2px solid var(--ink); }
+
+/* Selos de status do painel */
+html body.az-site .az-tag,
+html body.az-site .az-status,
+html body.az-site .az-forn-status,
+html body.az-site .az-conta-status {
+    border: 2px solid var(--ink) !important;
+    border-radius: 3px !important;
+    font-weight: 800;
+}
+
+/* Popups do próprio painel (cabeçalho "az-modal-head") */
+html body.az-site .az-modal-head,
+html body.az-site .az-modal-head-bs {
+    background-color: var(--olho) !important;
+    color: var(--ink) !important;
+    border-bottom: 3px solid var(--ink) !important;
+}
+html body.az-site .az-modal-head h4, html body.az-site .az-modal-head h5,
+html body.az-site .az-modal-head .modal-title,
+html body.az-site .az-modal-head-bs .modal-title {
+    font-family: var(--f-display);
+    font-weight: 900;
+    text-transform: uppercase;
+    color: var(--ink) !important;
+}
+
+/* ----- Celular: barra de baixo e menu em grade ----- */
+html body.az-site .az-tabbar {
+    background: var(--paper-3) !important;
+    border-top: 3px solid var(--ink) !important;
+    box-shadow: none !important;
+}
+html body.az-site .az-tab { color: var(--ink) !important; font-weight: 700; }
+html body.az-site .az-tab.active { color: var(--ink) !important; font-weight: 900; }
+html body.az-site .az-tab.active::before { background: var(--ink) !important; }
+html body.az-site .az-tab.active .bi { color: var(--arara-ink); }
+html body.az-site .az-tab-ponto { background: var(--erro); color: var(--paper-3); border: 2px solid var(--ink); }
+html body.az-site .az-tab-menu-icone { background: var(--olho) !important; color: var(--ink) !important; border: 2px solid var(--ink); border-radius: 4px !important; }
+html body.az-site .mobile-menu-wrapper { font-family: var(--f-sans); }
+html body.az-site .mobile-sheet {
+    background: var(--paper) !important;
+    border-top: 3px solid var(--ink) !important;
+    border-radius: 0 !important;
+    box-shadow: 0 -6px 0 var(--ink) !important;
+}
+html body.az-site .grid-icon-box {
+    border: 2px solid var(--ink) !important;
+    border-radius: 4px !important;
+    box-shadow: var(--sh-sm);
+}
+html body.az-site .grid-item span { color: var(--ink) !important; font-weight: 700; }
+html body.az-site .info-banner-box { background-color: var(--arara); border: 2px solid var(--ink); border-radius: 4px; }
+
+/* ----- Tela de login ----- */
+html body.az-site .login-card,
+html body.az-site .auth-card { background: var(--paper-3) !important; border: 3px solid var(--ink) !important; border-radius: 4px !important; box-shadow: var(--sh-lg) !important; }
+
+/* Títulos de página escritos como <h4 class="fw-bold"> viram o título grosso do site */
+html body.az-site main h3.fw-bold:not(.card *):not(.modal *):not(td *),
+html body.az-site main h4.fw-bold:not(.card *):not(.modal *):not(td *) {
+    font-family: var(--f-display);
+    font-weight: 900 !important;
+    text-transform: uppercase;
+    letter-spacing: .01em;
+    line-height: 1.02;
+    font-size: clamp(1.8rem, 2.8vw, 2.4rem) !important;
+    color: var(--ink);
+}
+/* Bolinhas de ícone dos cartões de número viram quadrados com borda */
+html body.az-site .card .rounded-circle:not(img):not(.az-nav-dot) {
+    border-radius: 4px !important;
+    border: 2px solid var(--ink);
+}
+
+/* Cartões de número no celular: 2 por linha, sem apertar o texto */
+@media (max-width: 575px) {
+    html body.az-site .az-forn-kpis,
+    html body.az-site .az-prod-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    html body.az-site .az-forn-kpi { min-width: 0; overflow: hidden; }
+}
+html body.az-site .az-forn-kpi.ativo { box-shadow: 0 0 0 3px var(--olho), var(--sh) !important; }
+html body.az-site .az-forn-kpi-icone { border: 2px solid var(--ink); border-radius: 4px !important; }
+html body.az-site .az-forn-kpi-valor { font-family: var(--f-display); font-weight: 900; font-size: 28px; line-height: 1; }
+
+/* =============================================================================
+   15. Tela de login (pages/LoginPage.jsx)
+   Esquerda: painel anil com a arara e a frase do site. Direita: papel com grade
+   e o cartão de entrar. No celular, só o cartão.
+   ============================================================================= */
+html body.az-site .az-login {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr;
+    background: transparent;
+}
+@media (min-width: 992px) {
+    html body.az-site .az-login { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+}
+html body.az-site .az-login__marca {
+    display: none;
+    position: relative;
+    overflow: hidden;
+    padding: clamp(2rem, 5vw, 4rem);
+    background-color: var(--anil);
+    background-image:
+        linear-gradient(rgba(255, 250, 240, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 250, 240, 0.06) 1px, transparent 1px);
+    background-size: 48px 48px;
+    color: var(--paper-3);
+    border-right: 3px solid var(--ink);
+    flex-direction: column;
+    justify-content: center;
+    gap: 1.4rem;
+}
+@media (min-width: 992px) { html body.az-site .az-login__marca { display: flex; } }
+html body.az-site .az-login__marca::after {
+    content: "";
+    position: absolute;
+    right: -60px;
+    bottom: -60px;
+    width: 260px;
+    height: 260px;
+    background: var(--olho);
+    border: 3px solid var(--ink);
+    transform: rotate(12deg);
+    opacity: .9;
+}
+html body.az-site .az-login__marca > * { position: relative; z-index: 1; }
+html body.az-site .az-login__marca-topo,
+html body.az-site .az-login__marca-celular { display: flex; align-items: center; gap: .8rem; }
+html body.az-site .az-login__marca-topo img,
+html body.az-site .az-login__marca-celular img {
+    background: var(--paper-3);
+    border: 3px solid var(--ink);
+    border-radius: 4px;
+    box-shadow: var(--sh-sm);
+    padding: 2px;
+    object-fit: contain;
+}
+html body.az-site .az-login__marca-topo img { box-shadow: 5px 5px 0 var(--olho); }
+html body.az-site .az-login__nome {
+    font-family: var(--f-display);
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 2.6rem;
+    line-height: 1;
+    color: var(--paper-3);
+}
+html body.az-site .az-login__marca-celular .az-login__nome { color: var(--ink); font-size: 2.2rem; }
+html body.az-site .az-login__selo {
+    align-self: flex-start;
+    margin: 0;
+    padding: .3rem .6rem;
+    background: var(--olho);
+    color: var(--ink);
+    border: 2px solid var(--ink);
+    font-size: .75rem;
+    font-weight: 800;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+}
+html body.az-site .az-login__frase {
+    margin: 0;
+    max-width: 14ch;
+    font-family: var(--f-display);
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: clamp(2.8rem, 5vw, 4.6rem);
+    line-height: .95;
+    color: var(--paper-3) !important;
+}
+html body.az-site .az-login__frase span { color: var(--olho); }
+html body.az-site .az-login__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+html body.az-site .az-login__lista li { display: flex; align-items: center; gap: .6rem; font-weight: 700; font-size: 1.05rem; color: #c9d3ec; }
+html body.az-site .az-login__lista i { color: var(--olho); font-size: 1.2rem; }
+
+html body.az-site .az-login__lado {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(1.5rem, 5vw, 3rem) 1.1rem;
+}
+html body.az-site .az-login__caixa { width: 100%; max-width: 440px; display: grid; gap: 1.2rem; }
+html body.az-site .az-login__marca-celular { justify-content: center; }
+@media (min-width: 992px) { html body.az-site .az-login__marca-celular { display: none; } }
+
+html body.az-site .az-login__cartao {
+    background: var(--paper-3);
+    border: 3px solid var(--ink);
+    border-radius: 4px;
+    box-shadow: var(--sh-lg);
+    overflow: hidden;
+}
+html body.az-site .az-login__faixa {
+    background: var(--olho);
+    border-bottom: 3px solid var(--ink);
+    padding: 1.1rem 1.5rem;
+}
+html body.az-site .az-login__titulo {
+    margin: 0;
+    font-family: var(--f-display);
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 2.2rem;
+    line-height: 1;
+    color: var(--ink);
+}
+html body.az-site .az-login__sub { margin: .35rem 0 0; font-weight: 600; color: var(--ink); }
+html body.az-site .az-login__corpo { padding: 1.5rem; }
+html body.az-site .az-login__rotulo { font-weight: 800; color: var(--ink); margin-bottom: .35rem; }
+html body.az-site .az-login .az-search { box-shadow: var(--sh-sm); border-radius: 4px; }
+html body.az-site .az-login .az-search .input-group-text,
+html body.az-site .az-login .az-search .form-control,
+html body.az-site .az-login .az-search .btn { min-height: 48px; }
+html body.az-site .az-login .az-search .form-control { font-size: 1rem; }
+html body.az-site .az-login .az-search .btn { border-left: 0 !important; box-shadow: none !important; background: var(--paper-3) !important; }
+html body.az-site .az-login__link { color: var(--arara-ink); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+html body.az-site .az-login__link:hover { color: var(--ink); background: var(--olho); }
+html body.az-site .az-login__entrar { min-height: 56px; font-size: 1.5rem !important; }
+html body.az-site .az-login__criar { margin: 1.2rem 0 0; text-align: center; color: var(--ink-soft); font-weight: 600; }
+html body.az-site .az-login__rodape {
+    background: var(--paper);
+    border-top: 2px solid var(--ink);
+    padding: .7rem 1.5rem;
+    text-align: center;
+    font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: .75rem;
+    font-weight: 700;
+    color: var(--ink-soft);
+}
+html body.az-site .az-login__copy { margin: 0; text-align: center; font-size: .85rem; font-weight: 600; color: var(--ink-soft); }
+
+/* Tela de cadastro (pages/SignupPage.jsx): fundo de papel com grade, como o site */
+html body.az-site .az-cadastro { background: transparent !important; }
+html body.az-site .az-cadastro img[src="/logologin2.png"] {
+    background: var(--paper-3);
+    border: 3px solid var(--ink);
+    border-radius: 4px;
+    box-shadow: var(--sh);
+    padding: 10px 18px;
+}

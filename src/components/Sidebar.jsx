@@ -151,7 +151,8 @@ const notificationAudio = new Audio('/notificacao.mp3');
 const Sidebar = ({ onLogout }) => {
     const [isCollapsed, setIsCollapsed] = useState(localStorage.getItem('sidebarCollapsed') === 'true');
     const [openMenus, setOpenMenus] = useState({});
-    const [isDarkMode, setIsDarkMode] = useState(localStorage.getItem('themeMode') === 'dark');
+    // O painel usa sempre o visual claro do site (styles/admin-site.css)
+    const isDarkMode = false;
 
     const [totalUnreadWhatsapp, setTotalUnreadWhatsapp] = useState(0);
     const [totalNewOrders, setTotalNewOrders] = useState(0);
@@ -312,10 +313,6 @@ const Sidebar = ({ onLogout }) => {
         setOpenMenus(prev => ({ [id]: !prev[id] }));
     };
 
-    const toggleTheme = () => {
-        setIsDarkMode(!isDarkMode);
-    };
-
     const requestNotificationPermissionManually = () => {
         if ('Notification' in window) {
             Notification.requestPermission().then(permission => {
@@ -338,7 +335,7 @@ const Sidebar = ({ onLogout }) => {
                 openMenus={openMenus}
                 toggleMenu={toggleMenu}
                 isDarkMode={isDarkMode}
-                toggleTheme={toggleTheme}
+                toggleTheme={null}
                 onLogout={onLogout}
                 totalUnreadWhatsapp={totalUnreadWhatsapp}
                 totalNewOrders={totalNewOrders}
@@ -351,7 +348,7 @@ const Sidebar = ({ onLogout }) => {
                 totalNewOrders={totalNewOrders}
                 totalUnreadWhatsapp={totalUnreadWhatsapp}
                 isDarkMode={isDarkMode}
-                toggleTheme={toggleTheme}
+                toggleTheme={null}
                 onLogout={onLogout}
                 hasNotificationPermission={hasNotificationPermission}
                 requestNotificationPermissionManually={requestNotificationPermissionManually}

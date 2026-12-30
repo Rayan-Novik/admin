@@ -195,9 +195,7 @@ const SignupPage = () => {
   };
 
   return (
-    <div style={styles.page} className="d-flex align-items-center py-5">
-      <div style={styles.blobA} aria-hidden="true" />
-      <div style={styles.blobB} aria-hidden="true" />
+    <div style={styles.page} className="d-flex align-items-center py-5 az-cadastro">
 
       <Container className="position-relative py-4" style={{ zIndex: 1 }}>
         <Row className="justify-content-center">

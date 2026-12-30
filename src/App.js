@@ -13,6 +13,7 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 // 🎨 Tema global estilo Mercado Pago (precisa vir DEPOIS do Bootstrap)
 import './styles/theme-mp.css';
+import './styles/admin-site.css';
 import { loadAdminTheme } from './theme/adminTheme';
 
 // Remove sufixo /api para o Socket.IO conectar no namespace raiz "/" (evita Invalid namespace)

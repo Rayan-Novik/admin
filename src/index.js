@@ -4,6 +4,10 @@ import './index.css';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
 
+// Visual do site em todo o painel (ver styles/admin-site.css)
+document.body.classList.add('az-site');
+document.body.classList.remove('dark-mode');
+
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <React.StrictMode>

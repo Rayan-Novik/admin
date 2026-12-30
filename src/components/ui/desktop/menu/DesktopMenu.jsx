@@ -296,11 +296,13 @@ const DesktopMenu = ({
                     {!hasNotificationPermission && (
                         <FooterButton icon="bi bi-bell" label="Ativar alertas" onClick={requestNotificationPermissionManually} tone="success" />
                     )}
-                    <FooterButton
-                        icon={`bi ${isDarkMode ? 'bi-sun' : 'bi-moon-stars'}`}
-                        label={isDarkMode ? 'Modo claro' : 'Modo escuro'}
-                        onClick={toggleTheme}
-                    />
+                    {toggleTheme && (
+                        <FooterButton
+                            icon={`bi ${isDarkMode ? 'bi-sun' : 'bi-moon-stars'}`}
+                            label={isDarkMode ? 'Modo claro' : 'Modo escuro'}
+                            onClick={toggleTheme}
+                        />
+                    )}
                     <FooterButton
                         icon={`bi bi-chevron-double-${isCollapsed ? 'right' : 'left'}`}
                         label={isCollapsed ? 'Expandir menu' : 'Recolher menu'}

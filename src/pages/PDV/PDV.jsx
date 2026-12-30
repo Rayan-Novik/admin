@@ -54,7 +54,6 @@ import { Offcanvas, Button, Badge } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import { usePermission } from '../../hooks/usePermission';
 import api from '../../services/api';
-import '../../styles/pdv-site.css';
 
 export default function PDV() {
     const navigate = useNavigate();
