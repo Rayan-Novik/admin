@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Container } from 'react-bootstrap';
 import { ToastContainer } from 'react-toastify';
 
 // 🟢 1. IMPORTANDO O HOOK DE PERMISSÃO
 import { usePermission } from '../hooks/usePermission';
+import { lerModulosAtivos, lerModulosForaDoPlano, carregarModulosDaLoja, EVENTO_MODULOS } from '../services/modulosLoja';
+import ModuloForaDoPlano from '../components/permissoes/ModuloForaDoPlano';
 
 import Sidebar from '../components/Sidebar';
 import AdminTopbar from '../components/AdminTopbar';
@@ -62,6 +64,7 @@ import NfceView from '../pages/fiscal/NfceView';
 import ImportadorXml from '../pages/fiscal/ImportadorXml';
 import ModulosPage from '../pages/saas/ModulosPage';
 import AnunciosPage from '../pages/saas/AnunciosPage';
+import NotasServicoPage from '../pages/fiscal/NotasServicoPage';
 import NotasFiscaisList from '../pages/fiscal/NotasFiscaisList'; // 🟢 O NOME DO SEU NOVO COMPONENTE DE NOTAS
 import CenariosFiscais from '../pages/fiscal/CenariosFiscais';
 import EmissaoNfePage from '../pages/fiscal/EmissaoNfePage';
@@ -75,6 +78,7 @@ import MaintenancePage from '../pages/MaintenancePage';
 
 import TenantsPage from '../pages/saas/TenantsPage';
 import PlanosPage from '../pages/saas/PlanosPage';
+import RevendaPage from '../pages/saas/RevendaPage';
 import { WhatsappMaster } from '../pages/saas/WhatsappMaster';
 import WhatsAppChatPage from '../pages/whatsapp/WhatsAppChatPage';
 import RespostasRapidasPage from '../pages/whatsapp/RespostasRapidasPage';
@@ -90,8 +94,23 @@ import MPCallback from '../pages/MPCallback';
 const PrivateRoute = ({ children, requiredPermission, requiredModule }) => {
     const { can, user } = usePermission();
 
-    // 🟢 Busca os módulos ativos no localStorage (Garante que se não houver nada, o FISCAL fica ativo por padrão para não quebrar)
-    const activeModules = JSON.parse(localStorage.getItem('activeModules') || '["FISCAL"]');
+    // Redesenha quando chegam os módulos da loja; telas cheias (PDV, comandas) não têm o menu, então buscam aqui
+    const [, setVersaoModulos] = useState(0);
+    useEffect(() => {
+        if (!requiredModule) return undefined;
+        const atualizar = () => setVersaoModulos(v => v + 1);
+        window.addEventListener(EVENTO_MODULOS, atualizar);
+        carregarModulosDaLoja().catch(() => { /* sem rede: usa o que já estava salvo */ });
+        return () => window.removeEventListener(EVENTO_MODULOS, atualizar);
+    }, [requiredModule]);
+
+    // 🟢 Módulos que a loja pode usar (plano + manutenção), guardados pelo Sidebar ao abrir o painel
+    const activeModules = lerModulosAtivos();
+
+    // 🟢 BARREIRA 0: O plano da loja não inclui este módulo
+    if (requiredModule && lerModulosForaDoPlano().includes(requiredModule)) {
+        return <ModuloForaDoPlano modulo={requiredModule} />;
+    }
 
     // 🟢 BARREIRA 1: Verifica se o Módulo está em manutenção (Só entra aqui se a rota tiver exigido um requiredModule)
     if (requiredModule && !activeModules.includes(requiredModule)) {
@@ -182,13 +201,13 @@ const AppRoutes = ({ adminInfo, handleLogin, handleLogout }) => {
                 <Route path="/manutencao" element={<MaintenancePage />} />
 
                 <Route path="/admin/pdv" element={
-                    <PrivateRoute requiredPermission="PDV_ACCESS">
+                    <PrivateRoute requiredPermission="PDV_ACCESS" requiredModule="PDV">
                         <PDVPage />
                     </PrivateRoute>
                 } />
 
                 <Route path="/admin/comandas" element={
-                    <PrivateRoute requiredPermission="PDV_ACCESS">
+                    <PrivateRoute requiredPermission="PDV_ACCESS" requiredModule="MESAS">
                         <ComandasPage />
                     </PrivateRoute>
                 } />
@@ -200,12 +219,12 @@ const AppRoutes = ({ adminInfo, handleLogin, handleLogout }) => {
                             <Route path="/" element={<PrivateRoute requiredPermission="DASHBOARD_VIEW"><DashboardPage /></PrivateRoute>} />
 
                             {/* CAIXAS E TERMINAIS PDV */}
-                            <Route path="/admin/caixas" element={<PrivateRoute requiredPermission="PDV_ACCESS"><CaixasManagerPage /></PrivateRoute>} />
+                            <Route path="/admin/caixas" element={<PrivateRoute requiredPermission="PDV_ACCESS" requiredModule="PDV"><CaixasManagerPage /></PrivateRoute>} />
 
                             {/* CONFIGURAÇÕES DA LOJA */}
                             <Route path="/admin/perfil-loja" element={<PrivateRoute requiredPermission="CONFIG_UNIDADES"><PerfilLoja /></PrivateRoute>} />
                             <Route path="/admin/customizer" element={<PrivateRoute requiredPermission="CONFIG_APARENCIA"><CustomizerPage /></PrivateRoute>} />
-                            <Route path="/admin/domain" element={<PrivateRoute requiredPermission="CONFIG_DOMINIO"><DomainManager /></PrivateRoute>} />
+                            <Route path="/admin/domain" element={<PrivateRoute requiredPermission="CONFIG_DOMINIO" requiredModule="DOMINIO"><DomainManager /></PrivateRoute>} />
                             <Route path="/admin/stores" element={<PrivateRoute requiredPermission="CONFIG_UNIDADES"><StoresManager /></PrivateRoute>} />
                             <Route path="/admin/shipping" element={<PrivateRoute requiredPermission="CONFIG_ENVIO"><ShippingManager /></PrivateRoute>} />
                             <Route path="/admin/pix-discount" element={<PrivateRoute requiredPermission="CONFIG_PIX"><PixDiscountModule /></PrivateRoute>} />
@@ -214,6 +233,7 @@ const AppRoutes = ({ adminInfo, handleLogin, handleLogout }) => {
 
                             {/* 🟢 MÓDULO FISCAL COM A NOVA TRAVA requiredModule="FISCAL" */}
                             <Route path="/admin/notas-fiscais" element={<PrivateRoute requiredPermission="FINANCEIRO_VIEW" requiredModule="FISCAL"><NotasFiscaisList /></PrivateRoute>} />
+                            <Route path="/admin/notas-servico" element={<PrivateRoute requiredPermission="FINANCEIRO_VIEW" requiredModule="NFSE"><NotasServicoPage /></PrivateRoute>} />
                             <Route path="/admin/cenarios-fiscais" element={<PrivateRoute requiredPermission="CONFIG_INTEGRATIONS" requiredModule="FISCAL"><CenariosFiscais /></PrivateRoute>} />
                             <Route path="/admin/regras-tributarias" element={<PrivateRoute requiredPermission="CONFIG_INTEGRATIONS" requiredModule="FISCAL"><RegrasTributarias /></PrivateRoute>} />
                             <Route path="/admin/contador" element={<PrivateRoute requiredPermission="FINANCEIRO_VIEW" requiredModule="FISCAL"><PacoteContador /></PrivateRoute>} />
@@ -232,6 +252,7 @@ const AppRoutes = ({ adminInfo, handleLogin, handleLogout }) => {
                             {/* MASTER SAAS */}
                             <Route path="/admin/saas/tenants" element={<PrivateRoute><TenantsPage /></PrivateRoute>} />
                             <Route path="/admin/saas/planos" element={<PrivateRoute><PlanosPage /></PrivateRoute>} />
+                            <Route path="/admin/saas/revendedores" element={<PrivateRoute><RevendaPage /></PrivateRoute>} />
                             <Route path="/admin/saas/whatsapp" element={<PrivateRoute><WhatsappMaster /></PrivateRoute>} />
                             <Route path="/admin/saas/modulos" element={<PrivateRoute><ModulosPage /></PrivateRoute>} />
                             <Route path="/admin/saas/anuncios" element={<PrivateRoute><AnunciosPage /></PrivateRoute>} />
@@ -244,16 +265,16 @@ const AppRoutes = ({ adminInfo, handleLogin, handleLogout }) => {
                             {/* PEDIDOS E LOGÍSTICA */}
                             <Route path="/orders" element={<PrivateRoute requiredPermission="PEDIDOS_VIEW"><OrderListPage /></PrivateRoute>} />
                             <Route path="/orders/novo" element={<PrivateRoute requiredPermission="PEDIDOS_MANAGE"><NovoPedidoPage /></PrivateRoute>} />
-                            <Route path="/admin/entregas" element={<PrivateRoute requiredPermission="ENTREGAS_MAPA_VIEW"><MapaEntregasPage /></PrivateRoute>} />
+                            <Route path="/admin/entregas" element={<PrivateRoute requiredPermission="ENTREGAS_MAPA_VIEW" requiredModule="ENTREGADOR"><MapaEntregasPage /></PrivateRoute>} />
                             <Route path="/admin/order/:id" element={<PrivateRoute requiredPermission="PEDIDOS_VIEW"><OrderDetailPage /></PrivateRoute>} />
                             <Route path='/admin/mercadolivre/order/:id' element={<PrivateRoute requiredPermission="PEDIDOS_VIEW"><OrderDetailMLPage /></PrivateRoute>} />
 
                             {/* AVALIAÇÕES E FORNECEDORES */}
                             <Route path="/admin/reviews" element={<PrivateRoute requiredPermission="PRODUTOS_VIEW"><ReviewListPage /></PrivateRoute>} />
-                            <Route path="/admin/suppliers" element={<PrivateRoute requiredPermission="ESTOQUE_MANAGE"><SupplierListPage /></PrivateRoute>} />
+                            <Route path="/admin/suppliers" element={<PrivateRoute requiredPermission="ESTOQUE_MANAGE" requiredModule="FORNECEDORES"><SupplierListPage /></PrivateRoute>} />
 
                             {/* MARKETING E RELATÓRIOS */}
-                            <Route path="/admin/marketing" element={<PrivateRoute requiredPermission="MARKETING_VIEW"><MarketingPage /></PrivateRoute>} />
+                            <Route path="/admin/marketing" element={<PrivateRoute requiredPermission="MARKETING_VIEW" requiredModule="MARKETING"><MarketingPage /></PrivateRoute>} />
                             <Route path="/reports" element={<PrivateRoute requiredPermission="FINANCEIRO_VIEW"><ReportsPage /></PrivateRoute>} />
                             <Route path="/admin/relatorios/flash-caixa" element={<PrivateRoute requiredPermission="FINANCEIRO_VIEW"><FlashCaixaPage /></PrivateRoute>} />
 
@@ -262,8 +283,8 @@ const AppRoutes = ({ adminInfo, handleLogin, handleLogout }) => {
                             <Route path="/settings/gateways" element={<PrivateRoute requiredPermission="CONFIG_GATEWAYS"><GatewayConfigPage /></PrivateRoute>} />
                             <Route path="/admin/financeiro" element={<PrivateRoute requiredPermission="FINANCEIRO_VIEW"><FinancialAuditPage /></PrivateRoute>} />
                             <Route path="/admin/minha-fatura" element={<PrivateRoute requiredPermission="FINANCEIRO_VIEW"><FaturaPage /></PrivateRoute>} />
-                            <Route path="/admin/crediario" element={<PrivateRoute requiredPermission="CONTAS_MANAGE"><CrediarioPage /></PrivateRoute>} />
-                            <Route path="/admin/gestao-financeira" element={<PrivateRoute requiredPermission="CONTAS_MANAGE"><FinancialModule /></PrivateRoute>} />
+                            <Route path="/admin/crediario" element={<PrivateRoute requiredPermission="CONTAS_MANAGE" requiredModule="CREDIARIO"><CrediarioPage /></PrivateRoute>} />
+                            <Route path="/admin/gestao-financeira" element={<PrivateRoute requiredPermission="CONTAS_MANAGE" requiredModule="FINANCEIRO"><FinancialModule /></PrivateRoute>} />
 
                             {/* EQUIPE E PERMISSÕES */}
                             <Route path="/admin/auditoria-global" element={<PrivateRoute requiredPermission="ESTOQUE_MANAGE"><GlobalAuditPage /></PrivateRoute>} />
@@ -272,17 +293,17 @@ const AppRoutes = ({ adminInfo, handleLogin, handleLogout }) => {
 
                             {/* INTEGRAÇÕES E API */}
                             <Route path="/admin/api-keys" element={<PrivateRoute requiredPermission="CONFIG_INTEGRATIONS"><ApiKeysPage /></PrivateRoute>} />
-                            <Route path="/admin/public-api" element={<PrivateRoute requiredPermission="CONFIG_INTEGRATIONS"><IntegrationApiPage /></PrivateRoute>} />
+                            <Route path="/admin/public-api" element={<PrivateRoute requiredPermission="CONFIG_INTEGRATIONS" requiredModule="API"><IntegrationApiPage /></PrivateRoute>} />
 
                             {/* AJUDA: só depois do login */}
                             <Route path="/admin/aprender" element={<PrivateRoute><DocsPainelPage qual="aprender" /></PrivateRoute>} />
-                            <Route path="/admin/api-docs" element={<PrivateRoute requiredPermission="CONFIG_INTEGRATIONS"><DocsPainelPage qual="api" /></PrivateRoute>} />
-                            <Route path="/admin/chat" element={<PrivateRoute requiredPermission="WHATSAPP_VIEW"><WhatsAppChatPage /></PrivateRoute>} />
-                            <Route path="/admin/respostas-rapidas" element={<PrivateRoute requiredPermission="WHATSAPP_VIEW"><RespostasRapidasPage /></PrivateRoute>} />
-                            <Route path="/admin/kanban" element={<PrivateRoute requiredPermission="KANBAN_VIEW"><KanbanPage /></PrivateRoute>} />
-                            <Route path="/admin/ifood" element={<PrivateRoute requiredPermission="IFOOD_VIEW"><IfoodDashboard /></PrivateRoute>} />
+                            <Route path="/admin/api-docs" element={<PrivateRoute requiredPermission="CONFIG_INTEGRATIONS" requiredModule="API"><DocsPainelPage qual="api" /></PrivateRoute>} />
+                            <Route path="/admin/chat" element={<PrivateRoute requiredPermission="WHATSAPP_VIEW" requiredModule="WHATSAPP"><WhatsAppChatPage /></PrivateRoute>} />
+                            <Route path="/admin/respostas-rapidas" element={<PrivateRoute requiredPermission="WHATSAPP_VIEW" requiredModule="WHATSAPP"><RespostasRapidasPage /></PrivateRoute>} />
+                            <Route path="/admin/kanban" element={<PrivateRoute requiredPermission="KANBAN_VIEW" requiredModule="CRM"><KanbanPage /></PrivateRoute>} />
+                            <Route path="/admin/ifood" element={<PrivateRoute requiredPermission="IFOOD_VIEW" requiredModule="IFOOD"><IfoodDashboard /></PrivateRoute>} />
 
-                            <Route path="/admin/mesas" element={<PrivateRoute requiredPermission="CONFIG_UNIDADES"><GerenciarMesas /></PrivateRoute>} />
+                            <Route path="/admin/mesas" element={<PrivateRoute requiredPermission="CONFIG_UNIDADES" requiredModule="MESAS"><GerenciarMesas /></PrivateRoute>} />
 
                             {/* ROTA PADRÃO (FALLBACK) */}
                             <Route path="*" element={<Navigate to="/" replace />} />

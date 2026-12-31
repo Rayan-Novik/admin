@@ -3,6 +3,10 @@ import ReactDOM from 'react-dom/client';
 import './index.css';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
+import { receberAcessoDeSuporte } from './services/suporteRevenda';
+
+// Acesso de suporte vindo do Portal do Revendedor (antes de montar o painel)
+receberAcessoDeSuporte();
 
 // Visual do site em todo o painel (ver styles/admin-site.css)
 document.body.classList.add('az-site');

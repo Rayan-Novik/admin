@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import api from '../services/api'; // Ajuste o caminho se necessário
+import { lerModulosAtivos } from '../services/modulosLoja';
 
 // 🟢 1. Importa o hook de permissões
 import { usePermission } from '../hooks/usePermission'; 
@@ -177,7 +178,8 @@ export default function EmissorNotaPedido({ idPedido, notaInicial }) {
                             )}
                             
                             {/* Oculta se já existir nota de Serviço */}
-                            {!temNotaServico && (
+                            {/* NFS-e só aparece se o plano da loja inclui o módulo */}
+                            {!temNotaServico && lerModulosAtivos().includes('NFSE') && (
                                 <button className="btn btn-outline-info btn-sm" onClick={() => gerarRascunho('NFSE')} disabled={loading}>
                                     Gerar NFS-e (Serviço)
                                 </button>

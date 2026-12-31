@@ -143,6 +143,7 @@ function App() {
         localStorage.removeItem('adminInfo');
         localStorage.removeItem('tenantId');
         localStorage.removeItem('tenantSlug');
+        localStorage.removeItem('suporteRevenda');
         
         setAdminInfo(null);
         window.location.href = '/login';

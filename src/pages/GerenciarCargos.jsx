@@ -1,14 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Modal, Spinner } from 'react-bootstrap';
-import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-toastify';
 import api from '../services/api';
 
-// 🟢 NOSSOS COMPONENTES UNIVERSAIS DE UI
-import { CustomInput } from '../components/ui/SearchInput/SearchInput';
-import { CtaButton, LightButton } from '../components/ui/buttons/CtaButton';
-import { SquareButton, RedSquareButton } from '../components/ui/buttons/SquareButton';
-import { FlatListContainer, FlatListHeader, FlatListItem } from '../components/ui/listagem/FlatList';
+import PainelAcessos, { IconeGrupo } from '../components/permissoes/PainelAcessos';
 
 // 🟢 PERMISSÕES FOCADAS NA OPERAÇÃO + CONFIGURAÇÕES DA LOJA
 const PERMISSOES_AGRUPADAS = [
@@ -121,6 +116,15 @@ const PERMISSOES_AGRUPADAS = [
     }
 ];
 
+const MODELOS_CARGO = [
+    { id: 'caixa', nome: 'Caixa', icone: 'bi-pc-display', ajuda: 'Vende no caixa, faz sangria e cadastra cliente', ids: ['PDV_ACCESS', 'PDV_VENDAS', 'PDV_MESAS', 'PDV_SANGRIA_SUPRIMENTO', 'CLIENTES_MANAGE', 'PEDIDOS_VIEW'] },
+    { id: 'garcom', nome: 'Garçom', icone: 'bi-cup-hot', ajuda: 'Abre e lança pedidos nas mesas', ids: ['PDV_MESAS', 'PDV_AGENDA', 'PEDIDOS_VIEW'] },
+    { id: 'entregador', nome: 'Entregador', icone: 'bi-bicycle', ajuda: 'Usa o app do entregador', ids: ['DRIVER_APP_ACCESS', 'PEDIDOS_VIEW'] },
+    { id: 'estoque', nome: 'Estoquista', icone: 'bi-boxes', ajuda: 'Cuida de produtos, estoque e fornecedores', ids: ['PRODUTOS_VIEW', 'PRODUTOS_MANAGE', 'ESTOQUE_MANAGE'] },
+    { id: 'atendente', nome: 'Atendente', icone: 'bi-headset', ajuda: 'Pedidos online, clientes e WhatsApp', ids: ['PEDIDOS_VIEW', 'PEDIDOS_MANAGE', 'CLIENTES_MANAGE', 'WHATSAPP_VIEW', 'WHATSAPP_SEND', 'IFOOD_VIEW', 'IFOOD_SEND', 'ENTREGAS_MAPA_VIEW'] },
+    { id: 'gerente', nome: 'Gerente', icone: 'bi-briefcase', ajuda: 'Tudo da operação, sem configurações da loja', ids: PERMISSOES_AGRUPADAS.flatMap(g => g.itens.map(i => i.id)).filter(id => !id.startsWith('CONFIG_') && !['EQUIPE_MANAGE', 'WHATSAPP_MANAGE', 'IFOOD_MANAGE'].includes(id)) }
+];
+
 const TODAS_PERMISSOES = PERMISSOES_AGRUPADAS.flatMap(grupo => grupo.itens.map(item => item.id));
 
 const GerenciarCargos = () => {
@@ -157,6 +161,7 @@ const GerenciarCargos = () => {
 
     const [showModal, setShowModal] = useState(false);
     const [saving, setSaving] = useState(false);
+    const [apagando, setApagando] = useState(null);
     const [formData, setFormData] = useState({
         id_cargo: null,
         nome: '',
@@ -221,27 +226,13 @@ const GerenciarCargos = () => {
         if (!podeEditar) return;
         if (id === 'master_dono') return; 
 
-        if (window.confirm('Tem certeza que deseja excluir este cargo?')) {
-            try {
-                await api.delete(`/cargos/${id}`);
-                toast.success('Cargo excluído com sucesso!');
-                fetchCargos();
-            } catch (error) {
-                toast.error(error.response?.data?.message || 'Erro ao excluir cargo.');
-            }
+        try {
+            await api.delete(`/cargos/${id}`);
+            toast.success('Cargo excluído com sucesso!');
+            fetchCargos();
+        } catch (error) {
+            toast.error(error.response?.data?.message || 'Erro ao excluir cargo.');
         }
-    };
-
-    const handleCheckboxToggle = (permId) => {
-        if (!podeEditar) return;
-        setFormData(prev => {
-            const hasPerm = prev.permissoes.includes(permId);
-            if (hasPerm) {
-                return { ...prev, permissoes: prev.permissoes.filter(p => p !== permId) };
-            } else {
-                return { ...prev, permissoes: [...prev.permissoes, permId] };
-            }
-        });
     };
 
     const handleSave = async (e) => {
@@ -279,235 +270,150 @@ const GerenciarCargos = () => {
         );
     }
 
+    const totalAcessos = TODAS_PERMISSOES.length;
+    const resumoGrupos = (perms) => PERMISSOES_AGRUPADAS
+        .map(g => ({ g, n: g.itens.filter(i => perms.includes(i.id)).length }))
+        .filter(x => x.n > 0);
+
     return (
-        <div style={{ backgroundColor: 'var(--bg-main, #f8fafc)', minHeight: '100vh', paddingBottom: '3rem' }}>
-            <div className="w-100 mx-auto pt-lg-4 pt-3 px-3 px-lg-4" style={{ maxWidth: '1200px' }}>
-
-                {/* ========================================================= */}
-                {/* CABEÇALHO */}
-                {/* ========================================================= */}
-                <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
-                    <div>
-                        <h4 className="fw-bold m-0 d-flex align-items-center" style={{ fontSize: '1.25rem', color: 'var(--text-primary)' }}>
-                            <i className="bi bi-shield-lock me-3 opacity-75"></i>
-                            Cargos e Permissões
-                        </h4>
-                        <p className="mb-0 mt-1" style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>
-                            {podeEditar
-                                ? "Crie funções personalizadas e defina o que cada membro da equipe pode acessar."
-                                : "Lista de cargos da equipe e suas respectivas permissões de acesso."}
-                        </p>
-                    </div>
-
-                    <div className="d-flex gap-2">
-                        <SquareButton onClick={fetchCargos} disabled={loading} color="var(--bg-sidebar, #FFFFFF)" style={{ height: '46px' }}>
-                            {loading ? <i className="bi bi-arrow-clockwise d-inline-block" style={{ animation: 'spin 1s linear infinite' }}></i> : <i className="bi bi-arrow-clockwise fs-5"></i>}
-                        </SquareButton>
-                        
-                        {podeEditar && (
-                            <CtaButton onClick={handleCreateClick} className="px-4 text-white" style={{ height: '46px', borderRadius: '12px' }}>
-                                <i className="bi bi-plus-lg me-2"></i> Novo Cargo
-                            </CtaButton>
-                        )}
-                    </div>
+        <div className="az-cargos">
+            <div className="az-cargos__topo">
+                <div>
+                    <h1 className="az-cargos__titulo">Cargos e permissões</h1>
+                    <p className="az-cargos__sub">
+                        {podeEditar
+                            ? 'Cada cargo diz o que a pessoa pode ver e fazer na loja. Depois, em Usuários, você coloca cada funcionário num cargo.'
+                            : 'Os cargos da equipe e o que cada um pode acessar.'}
+                    </p>
                 </div>
-
-                {/* ========================================================= */}
-                {/* LISTAGEM DE CARGOS (FlatList Inteligente) */}
-                {/* ========================================================= */}
-                <div className="p-0 px-lg-0">
-                    <AnimatePresence mode='wait'>
-                        {loading ? (
-                            <motion.div initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="d-flex flex-column align-items-center justify-content-center py-5 mt-4">
-                                <i className="bi bi-arrow-clockwise display-4 text-primary" style={{ animation: 'spin 1s linear infinite' }}></i>
-                                <p className="mt-3 text-secondary fw-medium">Carregando cargos...</p>
-                            </motion.div>
-                        ) : (
-                            <FlatListContainer 
-                                loading={false} 
-                                empty={cargos.length === 0} 
-                                emptyMessage="Nenhum cargo encontrado." 
-                                emptyIcon="bi-shield-lock"
-                            >
-                                <FlatListHeader>
-                                    <div className="col-lg-4 ps-2">Nome do Cargo</div>
-                                    <div className="col-lg-2">Membros</div>
-                                    <div className="col-lg-4">Permissões</div>
-                                    {podeEditar && <div className="col-lg-2 text-end pe-2">Ações</div>}
-                                </FlatListHeader>
-
-                                {cargos.map((cargo) => {
-                                    const isMaster = cargo.id_cargo === 'master_dono';
-
-                                    return (
-                                        <motion.div key={cargo.id_cargo} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="w-100">
-                                            <FlatListItem 
-                                                className="py-3" 
-                                                style={{ 
-                                                    backgroundColor: isMaster ? 'rgba(245, 158, 11, 0.05)' : 'var(--bg-main, #FFFFFF)',
-                                                    borderColor: isMaster ? 'rgba(245, 158, 11, 0.2)' : 'var(--az-border)' 
-                                                }}
-                                            >
-                                                <div className="row w-100 m-0 align-items-center">
-                                                    
-                                                    {/* 1. Nome do Cargo */}
-                                                    <div className="col-12 col-lg-4 p-0 mb-3 mb-lg-0 d-flex flex-column justify-content-center">
-                                                        <div className="fw-bold d-flex align-items-center mb-1" style={{ color: isMaster ? '#b45309' : 'var(--text-primary)', fontSize: '15px' }}>
-                                                            {isMaster && <i className="bi bi-star-fill me-2 text-warning"></i>}
-                                                            {cargo.nome}
-                                                        </div>
-                                                        <div className="text-secondary small fw-medium text-truncate" style={{ fontSize: '12px' }}>
-                                                            {cargo.descricao || 'Sem descrição'}
-                                                        </div>
-                                                    </div>
-
-                                                    {/* 2. Membros */}
-                                                    <div className="col-6 col-lg-2 p-0 mb-3 mb-lg-0">
-                                                        <span className="d-inline d-lg-none text-muted fw-normal me-1 small">Membros:</span>
-                                                        <span className={`px-3 py-1 rounded-pill fw-bold bg-opacity-10 border border-opacity-25 ${isMaster ? 'bg-warning text-warning border-warning' : 'bg-secondary text-secondary border-secondary'}`} style={{ fontSize: '11px' }}>
-                                                            <i className="bi bi-people-fill me-1"></i> {cargo._count?.funcionarios || 0}
-                                                        </span>
-                                                    </div>
-
-                                                    {/* 3. Permissões */}
-                                                    <div className="col-6 col-lg-4 p-0 mb-3 mb-lg-0">
-                                                        <div className="fw-bold" style={{ color: 'var(--text-primary)', fontSize: '13px' }}>
-                                                            <i className="bi bi-key-fill text-warning me-2"></i>
-                                                            {isMaster ? 'Acesso Total ao Sistema' : `${cargo.permissoes?.length || 0} acessos liberados`}
-                                                        </div>
-                                                    </div>
-
-                                                    {/* 4. Ações */}
-                                                    {podeEditar && (
-                                                        <div className="col-12 col-lg-2 p-0 mt-2 mt-lg-0 d-flex flex-wrap justify-content-lg-end align-items-center gap-2">
-                                                            {isMaster ? (
-                                                                <span className="bg-dark bg-opacity-10 text-secondary rounded-pill px-3 py-2 fw-medium" style={{ fontSize: '11px' }}>
-                                                                    <i className="bi bi-lock-fill me-1"></i> Inalterável
-                                                                </span>
-                                                            ) : (
-                                                                <>
-                                                                    <SquareButton onClick={() => handleEditClick(cargo)} color="var(--bg-sidebar, var(--az-surface-2))">
-                                                                        <i className="bi bi-pencil text-primary"></i>
-                                                                    </SquareButton>
-                                                                    <RedSquareButton onClick={() => handleDeleteClick(cargo.id_cargo)} disabled={cargo._count?.funcionarios > 0} title={cargo._count?.funcionarios > 0 ? "Remova os funcionários deste cargo primeiro" : "Excluir"}>
-                                                                        <i className="bi bi-trash"></i>
-                                                                    </RedSquareButton>
-                                                                </>
-                                                            )}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </FlatListItem>
-                                        </motion.div>
-                                    );
-                                })}
-                            </FlatListContainer>
-                        )}
-                    </AnimatePresence>
+                <div className="d-flex gap-2">
+                    <button type="button" className="btn btn-light" onClick={fetchCargos} disabled={loading} title="Atualizar" aria-label="Atualizar lista">
+                        <i className={`bi bi-arrow-clockwise ${loading ? 'az-girando' : ''}`}></i>
+                    </button>
+                    {podeEditar && (
+                        <button type="button" className="btn btn-primary px-4" onClick={handleCreateClick}>
+                            <i className="bi bi-plus-lg me-2"></i>Novo cargo
+                        </button>
+                    )}
                 </div>
             </div>
 
-            {/* ========================================================= */}
-            {/* MODAL DE CRIAÇÃO E EDIÇÃO (Com switches fixos na borda) */}
-            {/* ========================================================= */}
-            {podeEditar && (
-                <Modal show={showModal} onHide={() => setShowModal(false)} centered backdrop="static" size="lg" contentClassName="border-0 rounded-4 shadow-lg overflow-hidden">
-                    <div className="az-modal-head position-relative">
-                        <button onClick={() => setShowModal(false)} className="position-absolute top-0 end-0 m-3 bg-white rounded-circle d-flex align-items-center justify-content-center shadow-sm" style={{ width: '32px', height: '32px', zIndex: 10, border: 'none' }}>
-                            <i className="bi bi-x-lg text-dark" style={{ fontSize: '14px' }}></i>
-                        </button>
-                        <h4 className="fw-bold mb-1">{formData.id_cargo ? 'Editar Cargo' : 'Novo Cargo'}</h4>
-                        <p className="mb-0 opacity-75 small">Defina o nome do cargo e escolha o que ele pode acessar na loja.</p>
-                    </div>
-
-                    <form onSubmit={handleSave}>
-                        <Modal.Body className="p-4" style={{ backgroundColor: 'var(--bg-sidebar)' }}>
-                            <div className="row g-3 mb-4">
-                                <div className="col-md-12">
-                                    <label className="fw-semibold small text-dark mb-1">Nome do Cargo (Ex: Gerente, Atendente)</label>
-                                    <CustomInput required value={formData.nome} onChange={(e) => setFormData({ ...formData, nome: e.target.value })} placeholder="Digite o nome..." />
-                                </div>
-                                <div className="col-md-12">
-                                    <label className="fw-semibold small text-dark mb-1">Descrição (Opcional)</label>
-                                    <CustomInput value={formData.descricao} onChange={(e) => setFormData({ ...formData, descricao: e.target.value })} placeholder="Descreva brevemente as responsabilidades..." />
-                                </div>
-                            </div>
-
-                            <hr style={{ borderColor: 'var(--border-color)', opacity: 0.5 }} className="mb-4" />
-
-                            <div className="mt-2">
-                                {PERMISSOES_AGRUPADAS.map((grupo, idx) => (
-                                    <div key={idx} className="mb-4">
-                                        
-                                        {/* Título do Grupo */}
-                                        <h6 className="fw-bold text-primary mb-3 d-flex align-items-center text-uppercase" style={{ fontSize: '0.8rem', letterSpacing: '0.5px' }}>
-                                            {grupo.icone.startsWith('/') ? ( 
-                                                <img src={grupo.icone} alt={grupo.categoria} style={{ width: 20, height: 20, objectFit: 'contain', marginRight: 8, filter: 'brightness(0) saturate(100%) invert(35%) sepia(96%) saturate(2202%) hue-rotate(206deg) brightness(101%) contrast(105%)' }} /> 
-                                            ) : ( 
-                                                <i className={`bi ${grupo.icone} me-2 fs-5`}></i> 
-                                            )} 
-                                            {grupo.categoria}
-                                        </h6>
-
-                                        {/* Permissões do Grupo */}
-                                        <div className="row g-3">
-                                            {grupo.itens.map((perm) => {
-                                                const isChecked = formData.permissoes.includes(perm.id);
-                                                
-                                                return (
-                                                    <div className="col-md-6" key={perm.id}>
-                                                        <div 
-                                                            className="form-check form-switch m-0 d-flex align-items-center p-3 rounded-4 border" 
-                                                            style={{ 
-                                                                cursor: 'pointer',
-                                                                borderColor: isChecked ? 'var(--az-primary)' : 'var(--az-border)',
-                                                                backgroundColor: isChecked ? 'rgba(var(--az-primary-rgb), 0.05)' : 'var(--bg-main, #FFFFFF)',
-                                                                transition: 'all 0.2s ease'
-                                                            }} 
-                                                            onClick={() => handleCheckboxToggle(perm.id)}
-                                                        >
-                                                            {/* 🟢 O segredo do fix: ms-0 anula a margem negativa que joga o botão pra fora */}
-                                                            <input 
-                                                                className="form-check-input m-0 ms-0 me-3 shadow-none flex-shrink-0" 
-                                                                type="checkbox" 
-                                                                checked={isChecked} 
-                                                                onChange={() => {}} 
-                                                                style={{ cursor: 'pointer', width: '36px', height: '18px' }}
-                                                            />
-                                                            <label className="form-check-label d-flex align-items-center m-0 w-100" style={{ cursor: 'pointer' }}>
-                                                                <i className={`bi ${perm.icon} me-2 fs-5 ${isChecked ? 'text-primary' : 'text-secondary'}`}></i>
-                                                                <span className="fw-bold" style={{ fontSize: '13px', color: isChecked ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
-                                                                    {perm.label}
-                                                                </span>
-                                                            </label>
-                                                        </div>
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-
+            {loading ? (
+                <div className="az-cargos__carregando"><Spinner animation="border" /> Carregando cargos…</div>
+            ) : (
+                <div className="az-cargos__grade">
+                    {cargos.map((cargo) => {
+                        const isMaster = cargo.id_cargo === 'master_dono';
+                        const perms = cargo.permissoes || [];
+                        const n = isMaster ? totalAcessos : perms.filter(p => TODAS_PERMISSOES.includes(p)).length;
+                        const pct = Math.round((n / totalAcessos) * 100);
+                        const grupos = isMaster ? [] : resumoGrupos(perms);
+                        return (
+                            <article key={cargo.id_cargo} className={`az-cargo ${isMaster ? 'is-dono' : ''} ${cargo.ativo === false ? 'is-off' : ''}`}>
+                                <div className="az-cargo__topo">
+                                    <span className="az-cargo__icone"><i className={`bi ${isMaster ? 'bi-star-fill' : 'bi-person-badge'}`}></i></span>
+                                    <div className="min-w-0 flex-grow-1">
+                                        <h2 className="az-cargo__nome">{cargo.nome}</h2>
+                                        <p className="az-cargo__desc">{cargo.descricao || 'Sem descrição'}</p>
                                     </div>
-                                ))}
-                            </div>
+                                </div>
 
-                            <div className="text-muted small mt-4 p-3 bg-warning bg-opacity-10 rounded-4 text-warning border border-warning border-opacity-25 fw-medium">
-                                <i className="bi bi-info-circle-fill me-2"></i>
-                                <strong>Atenção:</strong> O Proprietário (Dono) já possui acesso total garantido pelo sistema, por isso não precisa marcar essas opções.
+                                <div className="az-cargo__numeros">
+                                    <span><i className="bi bi-people-fill"></i> {isMaster ? 'Dono da loja' : `${cargo._count?.funcionarios || 0} pessoa(s)`}</span>
+                                    <span><i className="bi bi-key-fill"></i> {isMaster ? 'Acesso total' : `${n} de ${totalAcessos} acessos`}</span>
+                                </div>
+                                <div className="az-cargo__barra"><span style={{ width: `${pct}%` }}></span></div>
+
+                                {!isMaster && (
+                                    <div className="az-cargo__areas">
+                                        {grupos.length === 0
+                                            ? <span className="az-cargo__vazio">Nenhum acesso liberado ainda</span>
+                                            : grupos.slice(0, 5).map(({ g, n: q }) => (
+                                                <span key={g.categoria} className="az-cargo__area" title={`${q} de ${g.itens.length}`}>
+                                                    <IconeGrupo icone={g.icone} nome={g.categoria} /> {g.categoria}
+                                                </span>
+                                            ))}
+                                        {grupos.length > 5 && <span className="az-cargo__area">+{grupos.length - 5}</span>}
+                                    </div>
+                                )}
+
+                                <div className="az-cargo__acoes">
+                                    {isMaster ? (
+                                        <span className="az-cargo__trava"><i className="bi bi-lock-fill"></i> Não pode ser alterado</span>
+                                    ) : podeEditar ? (
+                                        <>
+                                            <button type="button" className="btn btn-light flex-grow-1" onClick={() => handleEditClick(cargo)}>
+                                                <i className="bi bi-pencil me-2"></i>Editar acessos
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="btn btn-light az-btn-excluir"
+                                                onClick={() => setApagando(cargo)}
+                                                disabled={cargo._count?.funcionarios > 0}
+                                                title={cargo._count?.funcionarios > 0 ? 'Tire as pessoas deste cargo antes de apagar' : 'Apagar cargo'}
+                                                aria-label="Apagar cargo"
+                                            >
+                                                <i className="bi bi-trash3"></i>
+                                            </button>
+                                        </>
+                                    ) : null}
+                                </div>
+                            </article>
+                        );
+                    })}
+                </div>
+            )}
+
+            {/* Editor de cargo */}
+            {podeEditar && (
+                <Modal show={showModal} onHide={() => setShowModal(false)} centered backdrop="static" size="xl" fullscreen="md-down" scrollable dialogClassName="az-cargo-modal">
+                    <Modal.Header closeButton>
+                        <Modal.Title>{formData.id_cargo ? 'Editar cargo' : 'Novo cargo'}</Modal.Title>
+                    </Modal.Header>
+                    <form onSubmit={handleSave} className="az-cargo-form">
+                        <Modal.Body className="az-cargo-editor">
+                            <aside className="az-cargo-editor__lado">
+                                <label className="az-cargo-editor__campo">
+                                    <span>Nome do cargo</span>
+                                    <input className="form-control" required value={formData.nome} onChange={(e) => setFormData({ ...formData, nome: e.target.value })} placeholder="Ex.: Caixa, Garçom, Gerente" />
+                                </label>
+                                <label className="az-cargo-editor__campo">
+                                    <span>Descrição (opcional)</span>
+                                    <textarea className="form-control" rows={3} value={formData.descricao} onChange={(e) => setFormData({ ...formData, descricao: e.target.value })} placeholder="O que essa pessoa faz na loja" />
+                                </label>
+                                <div className="az-cargo-editor__aviso">
+                                    <i className="bi bi-info-circle"></i>
+                                    O dono da loja já tem acesso a tudo. Os acessos aqui valem para quem estiver neste cargo.
+                                </div>
+                            </aside>
+                            <div className="az-cargo-editor__acessos">
+                                <PainelAcessos
+                                    grupos={PERMISSOES_AGRUPADAS}
+                                    marcados={formData.permissoes}
+                                    onChange={(permissoes) => setFormData(prev => ({ ...prev, permissoes }))}
+                                    modelos={MODELOS_CARGO}
+                                />
                             </div>
                         </Modal.Body>
-                        
-                        <Modal.Footer className="border-0 pt-0 px-4 pb-4 d-flex gap-2" style={{ backgroundColor: 'var(--bg-sidebar)' }}>
-                            <LightButton type="button" onClick={() => setShowModal(false)} className="flex-grow-1" style={{ height: '46px' }}>
-                                Cancelar
-                            </LightButton>
-                            <CtaButton type="submit" disabled={saving} className="flex-grow-1" style={{ height: '46px' }}>
-                                {saving ? <i className="bi bi-arrow-clockwise me-2 d-inline-block" style={{ animation: 'spin 1s linear infinite' }}></i> : null}
-                                Salvar Cargo
-                            </CtaButton>
+                        <Modal.Footer>
+                            <button type="button" className="btn btn-light" onClick={() => setShowModal(false)}>Cancelar</button>
+                            <button type="submit" className="btn btn-primary px-4" disabled={saving}>
+                                {saving && <Spinner size="sm" className="me-2" />}Salvar cargo
+                            </button>
                         </Modal.Footer>
                     </form>
                 </Modal>
             )}
+
+            {/* Confirmar apagar */}
+            <Modal show={!!apagando} onHide={() => setApagando(null)} centered>
+                <Modal.Header closeButton className="bg-danger"><Modal.Title>Apagar cargo</Modal.Title></Modal.Header>
+                <Modal.Body>Apagar o cargo <strong>{apagando?.nome}</strong>? Isso não pode ser desfeito.</Modal.Body>
+                <Modal.Footer>
+                    <button type="button" className="btn btn-light" onClick={() => setApagando(null)}>Cancelar</button>
+                    <button type="button" className="btn btn-danger" onClick={() => { const id = apagando.id_cargo; setApagando(null); handleDeleteClick(id); }}>Apagar</button>
+                </Modal.Footer>
+            </Modal>
         </div>
     );
 };

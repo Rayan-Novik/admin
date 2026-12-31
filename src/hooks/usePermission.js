@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { lerModulosAtivos } from '../services/modulosLoja';
 
 export const usePermission = () => {
     // Lê o localStorage instantaneamente no momento que o componente carrega
@@ -8,11 +9,8 @@ export const usePermission = () => {
     });
 
     // 🟢 Lê os módulos ativos para o sistema de Feature Flags (Bloqueio de Manutenção)
-    const [activeModules] = useState(() => {
-        const modules = localStorage.getItem('activeModules');
-        // Se não existir no localStorage, assume que o FISCAL está ativo por padrão para não quebrar sua tela
-        return modules ? JSON.parse(modules) : ['FISCAL']; 
-    });
+    // (plano da loja + manutenção global, guardados por services/modulosLoja.js)
+    const [activeModules] = useState(lerModulosAtivos);
 
     // 🟢 Função para verificar permissão do cargo (RBAC)
     const can = (requiredPermission) => {

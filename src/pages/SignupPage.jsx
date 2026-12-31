@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Container, Row, Col, Card, Alert } from 'react-bootstrap';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import "../styles/login.css";
 
@@ -49,6 +49,17 @@ const SignupPage = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+
+  // 🤝 Link de indicação de revendedor: /register?ref=CODIGO
+  const [searchParams] = useSearchParams();
+  const [indicacao, setIndicacao] = useState(null); // { codigo, nome }
+  useEffect(() => {
+    const ref = String(searchParams.get('ref') || localStorage.getItem('azun_ref') || '').trim().toUpperCase();
+    if (!/^[A-Z0-9]{4,20}$/.test(ref)) return;
+    api.get(`/portal-revenda/indicacao/${ref}`)
+      .then(({ data }) => { setIndicacao({ codigo: ref, nome: data.nome }); localStorage.setItem('azun_ref', ref); })
+      .catch(() => localStorage.removeItem('azun_ref'));
+  }, [searchParams]);
 
   useEffect(() => {
     const loadPlanos = async () => {
@@ -102,6 +113,7 @@ const SignupPage = () => {
         email: formData.email,
         senha: formData.senha,
         plano: formData.planoSelecionado,
+        codigo_revendedor: indicacao?.codigo || undefined,
         appearance: {
           SITE_TITLE: formData.nomeFantasia,
           STORE_LAYOUT_STYLE: formData.layoutStyle,
@@ -132,6 +144,7 @@ const SignupPage = () => {
         localStorage.setItem('tenantSlug', data.slug);
       }
 
+      localStorage.removeItem('azun_ref');
       setSuccess(true);
       setTimeout(() => navigate('/login'), 3000);
     } catch (err) {
@@ -218,6 +231,13 @@ const SignupPage = () => {
 
             <Card style={styles.card} className="border-0 overflow-hidden">
               <Card.Body className="p-4 p-md-5">
+
+                {indicacao && (
+                  <Alert variant="info" className="d-flex align-items-center gap-2 py-2 mb-4">
+                    <i className="bi bi-person-check-fill"></i>
+                    <span>Indicação de <strong>{indicacao.nome}</strong>, que vai acompanhar a instalação da sua loja.</span>
+                  </Alert>
+                )}
 
                 {/* Barra de Progresso */}
                 <div className="d-flex justify-content-between mb-5 position-relative">

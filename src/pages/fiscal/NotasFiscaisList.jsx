@@ -4,7 +4,13 @@ import { toast } from 'react-toastify';
 import api from '../../services/api';
 import { CustomInput } from '../../components/ui/SearchInput/SearchInput';
 import { CtaButton, LightButton, RedButton } from '../../components/ui/buttons/CtaButton';
-import { MoreVertical, FileText, XCircle, Edit3, RotateCw, List, Copy, Download, Clock, Sliders, CornerUpLeft, PlusCircle, CheckCircle, Calendar, User, Monitor, Search, Filter } from 'lucide-react';
+import { MoreVertical, FileText, XCircle, Edit3, RotateCw, List, Copy, Download, Clock, Sliders, CornerUpLeft, PlusCircle, CheckCircle, Calendar, User, Monitor, Search, Filter, MinusCircle, HelpCircle } from 'lucide-react';
+import NotaCreditoDebitoModal from '../../components/fiscal/NotaCreditoDebitoModal';
+import { AntesDeCancelar, ComoResolver, ResumoErros } from '../../components/fiscal/OrientacaoNota';
+
+// Nota de crédito/débito: só a partir de NF-e (55) de venda autorizada, com cliente
+const podeCreditoDebito = (nota) => String(nota.modelo) === '55' && [1, 2].includes(Number(nota.finalidade)) && !!nota.destinatario_id;
+const ROTULO_FINALIDADE = { 2: 'Complementar', 3: 'Ajuste', 4: 'Devolução', 5: 'Nota de crédito', 6: 'Nota de débito' };
 
 const NotasFiscaisList = () => {
     const [notas, setNotas] = useState([]);
@@ -24,6 +30,10 @@ const NotasFiscaisList = () => {
     const [processando, setProcessando] = useState(false);
 
     const [drawerEventos, setDrawerEventos] = useState({ isOpen: false, eventos: [], notaId: '' });
+
+    // Nota de crédito/débito e "como resolver" a recusa da SEFAZ
+    const [modalCredito, setModalCredito] = useState({ show: false, nota: null });
+    const [modalResolver, setModalResolver] = useState({ show: false, notaId: '' });
 
     // Modal de Correção de Impostos (Rascunho / Rejeitada)
     const [modalImpostos, setModalImpostos] = useState({ isOpen: false, nota: null, itens: [] });
@@ -331,6 +341,8 @@ const NotasFiscaisList = () => {
                 </div>
             </div>
 
+            <ResumoErros />
+
             {/* ABAS RÁPIDAS DE SEPARAÇÃO: TODAS / NFC-E (65) / NF-E (55) / CANCELADAS */}
             <div className="d-flex flex-wrap gap-2 mb-3 border-bottom pb-3">
                 <button
@@ -500,6 +512,11 @@ const NotasFiscaisList = () => {
                                             <td className="py-3 px-4">
                                                 <div className="fw-bold text-dark mb-1">
                                                     {nota.numero || '-'} <small className="text-muted fw-normal">/ {typeof nota.serie === 'object' ? nota.serie?.serie : (nota.serie || '1')}</small>
+                                                    {ROTULO_FINALIDADE[Number(nota.finalidade)] && (
+                                                        <Badge bg={Number(nota.finalidade) === 5 ? 'info' : Number(nota.finalidade) === 6 ? 'warning' : 'secondary'} text="dark" className="ms-2 fw-semibold" style={{ fontSize: '10px' }}>
+                                                            {ROTULO_FINALIDADE[Number(nota.finalidade)]}
+                                                        </Badge>
+                                                    )}
                                                 </div>
                                                 {nota.data_emissao && (
                                                     <div className="small text-muted mb-1" style={{ fontSize: '11px' }}>
@@ -543,7 +560,7 @@ const NotasFiscaisList = () => {
                                             </td>
                                             <td className="py-3 px-3">
                                                 <div className="small fw-semibold text-dark text-truncate" style={{ maxWidth: '160px' }}>
-                                                    👤 {nota.operador_nome || 'Caixa'}
+                                                    <User size={11} className="me-1" />{nota.operador_nome || 'Caixa'}
                                                 </div>
                                                 <small className="text-muted d-block" style={{ fontSize: '11px' }}>
                                                     Caixa #{nota.caixa_numero || '01'}
@@ -551,6 +568,7 @@ const NotasFiscaisList = () => {
                                             </td>
                                             <td className="py-3 px-4 text-center">
                                                 {getStatusBadge(nota.status || nota.situacao)}
+                                                {Number(nota.ambiente) === 2 && <Badge bg="warning" text="dark" className="px-2 py-1 ms-1" title="Nota emitida no ambiente de teste da SEFAZ (homologação). Não tem valor fiscal.">Teste</Badge>}
                                                 {(statusStr === 'REJEITADA' || statusStr === 'ERRO') && (
                                                     <div className="text-danger mt-1 text-truncate" style={{ fontSize: '10px', maxWidth: '220px', margin: '0 auto' }} title={nota.motivo_status_sefaz}>
                                                         {nota.motivo_status_sefaz}
@@ -581,6 +599,11 @@ const NotasFiscaisList = () => {
                                                         {['REJEITADA', 'RASCUNHO', 'ERRO', 'PROCESSANDO'].includes(statusStr) && (
                                                             <>
                                                                 <Dropdown.Divider />
+                                                                {statusStr === 'REJEITADA' && (
+                                                                    <Dropdown.Item onClick={() => setModalResolver({ show: true, notaId: nota.id })} className="rounded py-2 fw-semibold">
+                                                                        <HelpCircle size={16} className="me-2 text-danger" /> Por que foi recusada? Como resolver
+                                                                    </Dropdown.Item>
+                                                                )}
                                                                 <Dropdown.Item onClick={() => handleReenviar(nota.id)} className="rounded py-2 fw-bold text-warning">
                                                                     <RotateCw size={16} className="me-2" /> Retransmitir para SEFAZ
                                                                 </Dropdown.Item>
@@ -599,6 +622,11 @@ const NotasFiscaisList = () => {
                                                                 <Dropdown.Item onClick={() => { setJustificativa(''); setModalAction({ isOpen: true, tipo: 'cce', notaId: nota.id }); }} className="rounded py-2">
                                                                     <Edit3 size={16} className="me-2 text-secondary" /> Carta de Correção (CC-e)
                                                             </Dropdown.Item>
+                                                            {podeCreditoDebito(nota) && (
+                                                                <Dropdown.Item onClick={() => setModalCredito({ show: true, nota })} className="rounded py-2">
+                                                                    <MinusCircle size={16} className="me-2 text-primary" /> Nota de crédito ou débito
+                                                                </Dropdown.Item>
+                                                            )}
                                                             <Dropdown.Item onClick={() => abrirModalEspecial(nota, 'devolucao')} className="rounded py-2">
                                                                 <CornerUpLeft size={16} className="me-2 text-warning" /> Emitir NF-e de Devolução
                                                             </Dropdown.Item>
@@ -633,6 +661,18 @@ const NotasFiscaisList = () => {
                         {modalAction.tipo === 'cancelar' ? 'Atenção: O cancelamento é irreversível e só é aceito dentro do prazo legal da Sefaz.' : 'A CC-e não pode alterar valores, impostos ou destinatário da nota.'}
                     </p>
 
+                    {modalAction.tipo === 'cancelar' && modalAction.isOpen && (
+                        <AntesDeCancelar
+                            notaId={modalAction.notaId}
+                            onUsarCce={() => { setJustificativa(''); setModalAction({ isOpen: true, tipo: 'cce', notaId: modalAction.notaId }); }}
+                            onUsarCredito={() => {
+                                const n = notas.find((x) => x.id === modalAction.notaId);
+                                setModalAction({ isOpen: false, tipo: '', notaId: '' });
+                                if (n) setModalCredito({ show: true, nota: n });
+                            }}
+                        />
+                    )}
+
                     {modalAction.tipo === 'cce' && (
                         <div className="mb-3">
                             <Form.Label className="small fw-semibold mb-1">Número do Sequencial</Form.Label>
@@ -651,6 +691,25 @@ const NotasFiscaisList = () => {
                     ) : (
                         <CtaButton onClick={handleAcaoFiscal} disabled={processando}>{processando ? <Spinner size="sm" /> : 'Transmitir CC-e'}</CtaButton>
                     )}
+                </Modal.Footer>
+            </Modal>
+
+            <NotaCreditoDebitoModal
+                show={modalCredito.show}
+                nota={modalCredito.nota}
+                onHide={() => setModalCredito({ show: false, nota: null })}
+                onEmitida={() => fetchNotas()}
+            />
+
+            <Modal show={modalResolver.show} onHide={() => setModalResolver({ show: false, notaId: '' })} centered>
+                <Modal.Header closeButton className="border-0 pb-0">
+                    <Modal.Title className="fw-bold fs-5">Por que a SEFAZ recusou</Modal.Title>
+                </Modal.Header>
+                <Modal.Body>
+                    {modalResolver.show && <ComoResolver notaId={modalResolver.notaId} />}
+                </Modal.Body>
+                <Modal.Footer className="border-0 pt-0">
+                    <LightButton onClick={() => setModalResolver({ show: false, notaId: '' })}>Fechar</LightButton>
                 </Modal.Footer>
             </Modal>
 

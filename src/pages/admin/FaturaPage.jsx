@@ -3,6 +3,7 @@ import { Card, Button, Spinner, Alert, Row, Col, Badge, InputGroup, Form, Table,
 import { QRCodeSVG } from 'qrcode.react';
 import api from '../../services/api';
 import { toast } from 'react-toastify';
+import SuporteRevendaLoja from '../../components/permissoes/SuporteRevendaLoja';
 
 const FaturaPage = () => {
     const [statusInfo, setStatusInfo] = useState(null);
@@ -171,6 +172,40 @@ const FaturaPage = () => {
         return (
             <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '60vh' }}>
                 <Spinner animation="border" variant="secondary" />
+            </div>
+        );
+    }
+
+    // Loja de revenda: quem cobra é o revendedor
+    if (statusInfo?.revenda) {
+        const rv = statusInfo.revenda;
+        const fone = String(rv.telefone || '').replace(/\D/g, '');
+        return (
+            <div className="container-fluid p-0 pb-5" style={{ maxWidth: '720px', margin: '0 auto' }}>
+                <div className="mb-4 px-3 px-md-0 pt-3 pt-md-0">
+                    <h4 className="fw-bold text-dark mb-1">Minha Assinatura</h4>
+                    <p className="text-muted small mb-0">Plano {statusInfo.plano || '—'}</p>
+                </div>
+                <Card className="border-0 shadow-sm">
+                    <Card.Body className="p-4">
+                        <div className="d-flex align-items-center gap-3 mb-3">
+                            <i className={`bi ${rv.bloqueado ? 'bi-lock-fill text-danger' : 'bi-patch-check-fill text-success'}`} style={{ fontSize: '2.2rem' }}></i>
+                            <div>
+                                <div className="fw-bold fs-5">{rv.bloqueado ? 'Acesso bloqueado' : 'Assinatura ativa'}</div>
+                                <div className="text-muted">Sua assinatura é com o revendedor <strong>{rv.nome}</strong>.</div>
+                            </div>
+                        </div>
+                        <p className="mb-3">{rv.bloqueado
+                            ? 'O acesso foi bloqueado por uma pendência com o seu revendedor. Fale com ele para regularizar.'
+                            : 'Pagamentos, valores e mudanças de plano são combinados direto com ele.'}</p>
+                        <div className="d-flex flex-wrap gap-2">
+                            {fone && <a className="btn btn-primary px-4" href={`https://wa.me/55${fone}`} target="_blank" rel="noreferrer"><i className="bi bi-whatsapp me-2"></i>Falar com o revendedor</a>}
+                            {rv.email && <a className="btn btn-light px-4" href={`mailto:${rv.email}`}><i className="bi bi-envelope me-2"></i>{rv.email}</a>}
+                        </div>
+                        <hr className="my-4" />
+                        <SuporteRevendaLoja />
+                    </Card.Body>
+                </Card>
             </div>
         );
     }

@@ -23,9 +23,35 @@
   var busca = $('#ap-busca');
   var vazio = $('#ap-vazio');
 
-  var feitas = ler(CHAVE_FEITAS, []);
+  var CHAVE_MIGRADO = 'azun_aprender_migrado';
+
+  /* Progresso da conta: o painel coloca em window.__AZUN_PROGRESSO__ antes de abrir a página.
+     Sem ele (sem internet), usa o que está salvo neste aparelho. */
+  var conta = window.__AZUN_PROGRESSO__ || null;
+  var feitas, funcao;
+  if (conta && conta.salvo) {
+    feitas = conta.feitas; funcao = conta.funcao || '';
+  } else if (conta) {
+    /* Primeira vez com a conta: traz o que foi marcado neste aparelho, uma vez só
+       (assim a próxima pessoa no mesmo computador começa do zero) */
+    var migrar = !ler(CHAVE_MIGRADO, false);
+    feitas = migrar ? ler(CHAVE_FEITAS, []) : [];
+    funcao = migrar ? ler(CHAVE_FUNCAO, '') : '';
+    gravar(CHAVE_MIGRADO, true);
+  } else {
+    feitas = ler(CHAVE_FEITAS, []); funcao = ler(CHAVE_FUNCAO, '');
+  }
   if (!Array.isArray(feitas)) feitas = [];
-  var funcao = ler(CHAVE_FUNCAO, '');
+  if (typeof funcao !== 'string') funcao = '';
+
+  /* Salva neste aparelho e manda para o painel guardar na conta */
+  function salvar() {
+    gravar(CHAVE_FEITAS, feitas);
+    gravar(CHAVE_FUNCAO, funcao);
+    if (conta && window.parent && window.parent !== window) {
+      try { window.parent.postMessage({ tipo: 'azun-aprender-progresso', feitas: feitas.slice(), funcao: funcao }, '*'); } catch (e) { /* sem painel */ }
+    }
+  }
   var params = new URLSearchParams(location.search);
   if (params.get('funcao')) funcao = params.get('funcao');
   if (funcao && !botoesFuncao.some(function (b) { return b.dataset.funcao === funcao; })) funcao = '';
@@ -122,18 +148,23 @@
   botoesFuncao.forEach(function (b) {
     b.addEventListener('click', function () {
       funcao = funcao === b.dataset.funcao ? '' : b.dataset.funcao;
-      gravar(CHAVE_FUNCAO, funcao);
+      salvar();
       aplicar();
+      /* Leva a pessoa direto para as aulas da função escolhida */
+      if (funcao) {
+        var alvo = $('.aprender-layout') || $('.aprender-barra');
+        if (alvo) alvo.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     });
   });
   var todasBtn = $('#ap-todas');
-  if (todasBtn) todasBtn.addEventListener('click', function () { funcao = ''; gravar(CHAVE_FUNCAO, ''); aplicar(); });
+  if (todasBtn) todasBtn.addEventListener('click', function () { funcao = ''; salvar(); aplicar(); });
 
   $$('[data-feito]').forEach(function (b) {
     b.addEventListener('click', function () {
       var id = b.dataset.feito, i = feitas.indexOf(id);
       if (i === -1) feitas.push(id); else feitas.splice(i, 1);
-      gravar(CHAVE_FEITAS, feitas);
+      salvar();
       progresso();
     });
   });
@@ -156,4 +187,6 @@
   }
 
   aplicar();
+  /* Conta sem progresso salvo ainda: grava o que veio deste aparelho */
+  if (conta && !conta.salvo && feitas.length) salvar();
 })();

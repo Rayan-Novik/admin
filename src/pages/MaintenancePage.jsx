@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Spinner } from 'react-bootstrap';
-import api from '../services/api';
+import { carregarModulosDaLoja } from '../services/modulosLoja';
 
 const MaintenancePage = () => {
     const [searchParams] = useSearchParams();
@@ -15,18 +15,16 @@ const MaintenancePage = () => {
     useEffect(() => {
         const fetchModuloInfo = async () => {
             try {
-                // Busca as configurações de módulos no banco
-                const { data } = await api.get('/admin/modulos');
-                const modConfig = data.find(m => m.modulo === modulo);
-                
-                if (modConfig) {
-                    if (modConfig.ativo) {
-                        // Se o módulo já foi reativado enquanto o usuário estava aqui, manda ele de volta pro painel
-                        navigate('/');
-                    } else if (modConfig.mensagem_erro) {
-                        // Define a mensagem exata que você digitou no painel
-                        setMensagem(modConfig.mensagem_erro);
-                    }
+                // Módulos da loja: plano + manutenção global (Gestão SaaS)
+                const data = await carregarModulosDaLoja();
+                const emManutencao = (data.manutencao || []).find(m => m.modulo === modulo);
+
+                if (emManutencao?.mensagem) {
+                    // Define a mensagem exata que foi digitada no Controle de módulos
+                    setMensagem(emManutencao.mensagem);
+                } else if ((data.ativos || []).includes(modulo)) {
+                    // Se o módulo já foi reativado enquanto o usuário estava aqui, manda ele de volta pro painel
+                    navigate('/');
                 }
             } catch (error) {
                 console.error('Erro ao buscar status do módulo:', error);

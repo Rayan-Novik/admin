@@ -1,7 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { Row, Col, Button, Spinner, Form, Modal, InputGroup } from 'react-bootstrap';
+import { Button, Spinner, Modal } from 'react-bootstrap';
+import PainelAcessos, { AcessoLinha } from '../../components/permissoes/PainelAcessos';
 import api from '../../services/api'; 
+import { GRUPOS_MODULOS, MODULOS_PLANO, MODELOS_PLANO, TODOS_MODULOS } from '../../services/modulosLoja';
 import { toast } from 'react-toastify';
+
+const TEXTOS_MODULOS = {
+    itens: 'módulos',
+    busca: 'Procurar módulo (ex.: PDV, iFood, crediário)',
+    buscaRotulo: 'Procurar módulo',
+    vazio: 'Nenhum módulo com',
+    dicaModelo: 'O modelo marca os módulos mais usados nesse tipo de loja. Depois é só ajustar.',
+};
 
 const PlanosPage = () => {
     const [planos, setPlanos] = useState([]);
@@ -22,7 +32,8 @@ const PlanosPage = () => {
         limite_caixas: 1,
         destaque: false,
         ativo: true,
-        descricao: ''
+        descricao: '',
+        modulos: TODOS_MODULOS
     });
 
     // 🚀 1. BUSCAR PLANOS
@@ -62,11 +73,13 @@ const PlanosPage = () => {
                 limite_caixas: plano.limite_caixas || 1,
                 destaque: plano.destaque,
                 ativo: plano.ativo,
-                descricao: plano.descricao || ''
+                descricao: plano.descricao || '',
+                // Plano antigo sem lista = todos os módulos liberados
+                modulos: Array.isArray(plano.modulos) ? plano.modulos : TODOS_MODULOS
             });
         } else {
             setEditingId(null);
-            setFormData({ nome: '', preco_mensal: '', dias_teste: 7, limite_produtos: 100, limite_usuarios: 1, limite_lojas: 1, limite_caixas: 1, destaque: false, ativo: true, descricao: '' });
+            setFormData({ nome: '', preco_mensal: '', dias_teste: 7, limite_produtos: 100, limite_usuarios: 1, limite_lojas: 1, limite_caixas: 1, destaque: false, ativo: true, descricao: '', modulos: TODOS_MODULOS });
         }
         setShowModal(true);
     };
@@ -120,7 +133,7 @@ const PlanosPage = () => {
             <div className="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
                 <div>
                     <h4 className="fw-bold mb-1">Planos</h4>
-                    <p className="text-muted mb-0">Preço, período de teste e limites de cada plano que as lojas podem contratar.</p>
+                    <p className="text-muted mb-0">Preço, período de teste, limites e módulos de cada plano que as lojas podem contratar.</p>
                 </div>
                 <Button variant="primary" className="px-4" onClick={() => handleOpenModal()}>
                     <i className="bi bi-plus-lg me-2"></i>Novo plano
@@ -146,6 +159,18 @@ const PlanosPage = () => {
                             <li><i className="bi bi-people"></i><span>Até <strong>{plano.limite_usuarios}</strong> usuários</span></li>
                             <li><i className="bi bi-shop"></i><span>Até <strong>{plano.limite_lojas || 1}</strong> loja(s)</span></li>
                             <li><i className="bi bi-display"></i><span>Até <strong>{plano.limite_caixas || 1}</strong> caixa(s) no PDV</span></li>
+                            <li><i className="bi bi-puzzle"></i><span>{!Array.isArray(plano.modulos) || plano.modulos.length === MODULOS_PLANO.length
+                                ? <strong>Todos os {MODULOS_PLANO.length} módulos</strong>
+                                : plano.modulos.length === 0
+                                    ? 'Nenhum módulo extra'
+                                    : <><strong>{plano.modulos.length}</strong> de {MODULOS_PLANO.length} módulos</>}</span></li>
+                            {Array.isArray(plano.modulos) && plano.modulos.length > 0 && plano.modulos.length < MODULOS_PLANO.length && (
+                                <li className="az-plano-modulos">
+                                    {MODULOS_PLANO.filter(m => plano.modulos.includes(m.id)).map(m => (
+                                        <span key={m.id} className="az-plano-modulo" title={m.ajuda}><i className={`bi ${m.icone}`} aria-hidden="true"></i>{m.nome}</span>
+                                    ))}
+                                </li>
+                            )}
                             {plano.descricao && <li><i className="bi bi-info-circle"></i><span>{plano.descricao}</span></li>}
                         </ul>
                         <div className="d-flex gap-2">
@@ -170,100 +195,106 @@ const PlanosPage = () => {
             </Modal>
 
             {/* MODAL CRIAR/EDITAR PLANO */}
-            <Modal show={showModal} onHide={() => setShowModal(false)} centered backdrop="static" size="lg">
+            <Modal show={showModal} onHide={() => setShowModal(false)} centered backdrop="static" size="lg" fullscreen="md-down" scrollable dialogClassName="az-cargo-modal">
                 <Modal.Header closeButton>
-                    <Modal.Title className="fs-5 fw-semibold">{editingId ? 'Editar plano' : 'Novo plano'}</Modal.Title>
+                    <Modal.Title>{editingId ? 'Editar plano' : 'Novo plano'}</Modal.Title>
                 </Modal.Header>
-                <Modal.Body>
-                    <Form onSubmit={handleSavePlano}>
-                        <Row className="g-3">
-                            <Col md={6}>
-                                <Form.Group>
-                                    <Form.Label>Nome do Plano</Form.Label>
-                                    <Form.Control required name="nome" value={formData.nome} onChange={handleChange} placeholder="Ex: Básico, Pro, VIP" className="text-uppercase" />
-                                </Form.Group>
-                            </Col>
-                            <Col md={6}>
-                                <Form.Group>
-                                    <Form.Label>Valor Mensal (R$)</Form.Label>
-                                    <InputGroup>
-                                        <InputGroup.Text>R$</InputGroup.Text>
-                                        <Form.Control required type="number" step="0.01" name="preco_mensal" value={formData.preco_mensal} onChange={handleChange} placeholder="0.00" />
-                                    </InputGroup>
-                                </Form.Group>
-                            </Col>
+                <form onSubmit={handleSavePlano} className="az-cargo-form">
+                    <Modal.Body className="az-plano-editor">
+                        <section className="az-plano-editor__secao">
+                            <h3 className="az-plano-editor__titulo"><span>1</span> Nome e preço</h3>
+                            <div className="row g-3">
+                                <div className="col-md-6">
+                                    <label className="az-cargo-editor__campo mb-0">
+                                        <span>Nome do plano</span>
+                                        <input className="form-control text-uppercase" required name="nome" value={formData.nome} onChange={handleChange} placeholder="Ex.: Business, Premium" />
+                                    </label>
+                                </div>
+                                <div className="col-6 col-md-3">
+                                    <label className="az-cargo-editor__campo mb-0">
+                                        <span>Preço por mês</span>
+                                        <div className="input-group">
+                                            <span className="input-group-text">R$</span>
+                                            <input className="form-control" required type="number" step="0.01" min="0" name="preco_mensal" value={formData.preco_mensal} onChange={handleChange} placeholder="0,00" />
+                                        </div>
+                                    </label>
+                                </div>
+                                <div className="col-6 col-md-3">
+                                    <label className="az-cargo-editor__campo mb-0">
+                                        <span>Teste grátis</span>
+                                        <div className="input-group">
+                                            <input className="form-control" required type="number" min="0" name="dias_teste" value={formData.dias_teste} onChange={handleChange} />
+                                            <span className="input-group-text">dias</span>
+                                        </div>
+                                    </label>
+                                </div>
+                                <div className="col-12">
+                                    <label className="az-cargo-editor__campo mb-0">
+                                        <span>Frase curta (opcional)</span>
+                                        <textarea className="form-control" rows={2} name="descricao" value={formData.descricao} onChange={handleChange} placeholder="Ex.: Para lojas que vendem no balcão e no delivery." />
+                                    </label>
+                                </div>
+                            </div>
+                        </section>
 
-                            <Col md={4}>
-                                <Form.Group>
-                                    <Form.Label>Dias de Teste</Form.Label>
-                                    <InputGroup>
-                                        <Form.Control required type="number" name="dias_teste" value={formData.dias_teste} onChange={handleChange} min="0" />
-                                        <InputGroup.Text>Dias</InputGroup.Text>
-                                    </InputGroup>
-                                </Form.Group>
-                            </Col>
-                            <Col md={4}>
-                                <Form.Group>
-                                    <Form.Label>Limite de Produtos</Form.Label>
-                                    <Form.Control required type="number" name="limite_produtos" value={formData.limite_produtos} onChange={handleChange} />
-                                </Form.Group>
-                            </Col>
-                            <Col md={4}>
-                                <Form.Group>
-                                    <Form.Label>Limite Usuários</Form.Label>
-                                    <Form.Control required type="number" name="limite_usuarios" value={formData.limite_usuarios} onChange={handleChange} min="1"/>
-                                </Form.Group>
-                            </Col>
-                            <Col md={6}>
-                                <Form.Group>
-                                    <Form.Label>Limite de Lojas</Form.Label>
-                                    <Form.Control required type="number" name="limite_lojas" value={formData.limite_lojas} onChange={handleChange} min="1"/>
-                                </Form.Group>
-                            </Col>
-                            <Col md={6}>
-                                <Form.Group>
-                                    <Form.Label>Limite de Caixas PDV</Form.Label>
-                                    <Form.Control required type="number" name="limite_caixas" value={formData.limite_caixas} onChange={handleChange} min="1"/>
-                                </Form.Group>
-                            </Col>
+                        <section className="az-plano-editor__secao">
+                            <h3 className="az-plano-editor__titulo"><span>2</span> Limites</h3>
+                            <div className="az-limites">
+                                    <label className="az-limite">
+                                        <span className="az-limite__icone"><i className="bi bi-box-seam"></i></span>
+                                        <span className="az-limite__nome">Produtos</span>
+                                        <input className="form-control" required type="number" name="limite_produtos" value={formData.limite_produtos} onChange={handleChange} min="1" />
+                                    </label>
+                                    <label className="az-limite">
+                                        <span className="az-limite__icone"><i className="bi bi-people"></i></span>
+                                        <span className="az-limite__nome">Usuários</span>
+                                        <input className="form-control" required type="number" name="limite_usuarios" value={formData.limite_usuarios} onChange={handleChange} min="1" />
+                                    </label>
+                                    <label className="az-limite">
+                                        <span className="az-limite__icone"><i className="bi bi-shop"></i></span>
+                                        <span className="az-limite__nome">Lojas</span>
+                                        <input className="form-control" required type="number" name="limite_lojas" value={formData.limite_lojas} onChange={handleChange} min="1" />
+                                    </label>
+                                    <label className="az-limite">
+                                        <span className="az-limite__icone"><i className="bi bi-display"></i></span>
+                                        <span className="az-limite__nome">Caixas no PDV</span>
+                                        <input className="form-control" required type="number" name="limite_caixas" value={formData.limite_caixas} onChange={handleChange} min="1" />
+                                    </label>
+                            </div>
+                            <button type="button" className={`az-acesso mt-2 ${Number(formData.limite_produtos) === 9999 ? 'is-on' : ''}`} role="switch" aria-checked={Number(formData.limite_produtos) === 9999} onClick={() => setFormData(f => ({ ...f, limite_produtos: Number(f.limite_produtos) === 9999 ? 100 : 9999 }))}>
+                                <span className="az-acesso__icone"><i className="bi bi-infinity"></i></span>
+                                <span className="az-acesso__texto"><span className="az-acesso__nome">Produtos ilimitados</span><span className="az-acesso__ajuda">Guarda 9999 como limite de produtos</span></span>
+                                <span className="az-chave" aria-hidden="true"><span className="az-chave__bola"></span></span>
+                            </button>
+                        </section>
 
-                            <Col md={12}>
-                                <Form.Group>
-                                    <Form.Label>Descrição Curta (Opcional)</Form.Label>
-                                    <Form.Control as="textarea" rows={2} name="descricao" value={formData.descricao} onChange={handleChange} placeholder="Ex: O plano perfeito para lojas em crescimento." />
-                                </Form.Group>
-                            </Col>
+                        <section className="az-plano-editor__secao">
+                            <h3 className="az-plano-editor__titulo"><span>3</span> Na vitrine</h3>
+                            <div className="az-acessos__itens">
+                                <AcessoLinha id="ativo" label="À venda" icon="bi-bag-check" ajuda="Aparece no site e pode ser contratado" ligado={!!formData.ativo} onToggle={() => setFormData(f => ({ ...f, ativo: !f.ativo }))} />
+                                <AcessoLinha id="destaque" label="Destacar este plano" icon="bi-star" ajuda="Ganha o selo de mais escolhido na vitrine" ligado={!!formData.destaque} onToggle={() => setFormData(f => ({ ...f, destaque: !f.destaque }))} />
+                            </div>
+                        </section>
 
-                            <Col md={6} className="mt-4">
-                                <Form.Check 
-                                    type="switch"
-                                    id="destaque-switch"
-                                    name="destaque"
-                                    label={<span>Destacar este plano na vitrine?</span>}
-                                    checked={formData.destaque}
-                                    onChange={handleChange}
-                                />
-                            </Col>
-                            <Col md={6} className="mt-4">
-                                <Form.Check 
-                                    type="switch"
-                                    id="ativo-switch"
-                                    name="ativo"
-                                    label={<span>Plano Ativo (Disponível para vendas)</span>}
-                                    checked={formData.ativo}
-                                    onChange={handleChange}
-                                />
-                            </Col>
-                        </Row>
-
-                        <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
-                            <Button variant="light" onClick={() => setShowModal(false)} disabled={saving} >Cancelar</Button>
-                            <Button variant="primary" type="submit" disabled={saving} className="px-4">
-                                {saving ? <Spinner size="sm" /> : 'Salvar Plano'}
-                            </Button>
-                        </div>
-                    </Form>
-                </Modal.Body>
+                        <section className="az-plano-editor__secao">
+                            <h3 className="az-plano-editor__titulo"><span>4</span> Módulos incluídos</h3>
+                            <PainelAcessos
+                                grupos={GRUPOS_MODULOS}
+                                marcados={formData.modulos}
+                                onChange={(modulos) => setFormData(f => ({ ...f, modulos }))}
+                                modelos={MODELOS_PLANO}
+                                textos={TEXTOS_MODULOS}
+                            />
+                            <p className="text-muted small mt-2 mb-0">As lojas deste plano não veem no menu o que estiver desligado, e o servidor recusa o acesso. Vendas, produtos e loja virtual estão em todos os planos.</p>
+                        </section>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <button type="button" className="btn btn-light" onClick={() => setShowModal(false)} disabled={saving}>Cancelar</button>
+                        <button type="submit" className="btn btn-primary px-4" disabled={saving}>
+                            {saving && <Spinner size="sm" className="me-2" />}Salvar plano
+                        </button>
+                    </Modal.Footer>
+                </form>
             </Modal>
         </div>
     );

@@ -2,6 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { usePermission } from '../hooks/usePermission';
 import api from '../services/api';
+import { lerModulosAtivos, carregarModulosDaLoja, EVENTO_MODULOS, lerRevendaDaLoja } from '../services/modulosLoja';
+import RevendaBloqueada from './permissoes/RevendaBloqueada';
+import { lerSuporteRevenda } from '../services/suporteRevenda';
 
 // IMPORTA OS COMPONENTES VISUAIS SEPARADOS
 import DesktopMenu from './ui/desktop/menu/DesktopMenu';
@@ -27,10 +30,10 @@ export const MENU_GROUPS_CONFIG = [
             { to: "/orders", icon: "bi bi-receipt", text: "Pedidos", permission: "PEDIDOS_VIEW" },
             { to: "/orders/novo", icon: "bi bi-plus-circle", text: "Novo pedido", permission: "PEDIDOS_MANAGE" },
             { to: "/admin/cadastro-clientes", icon: "bi bi-person-vcard", text: "Cadastro de clientes", permission: "CLIENTES_MANAGE" },
-            { to: "/admin/pdv", icon: "bi bi-pc-display", text: "Frente de Caixa (PDV)", permission: "PDV_ACCESS" },
-            { to: "/admin/comandas", icon: "bi bi-phone-vibrate", text: "Comandas", permission: "PDV_ACCESS" },
-            { to: "/admin/ifood", icon: "bi bi-shop", text: "iFood", permission: "IFOOD_VIEW" },
-            { to: "/admin/entregas", icon: "bi bi-geo-alt", text: "Mapa de Entregas", permission: "ENTREGAS_MAPA_VIEW" },
+            { to: "/admin/pdv", icon: "bi bi-pc-display", text: "Frente de Caixa (PDV)", permission: "PDV_ACCESS", requiredModule: "PDV" },
+            { to: "/admin/comandas", icon: "bi bi-phone-vibrate", text: "Comandas", permission: "PDV_ACCESS", requiredModule: "MESAS" },
+            { to: "/admin/ifood", icon: "bi bi-shop", text: "iFood", permission: "IFOOD_VIEW", requiredModule: "IFOOD" },
+            { to: "/admin/entregas", icon: "bi bi-geo-alt", text: "Mapa de Entregas", permission: "ENTREGAS_MAPA_VIEW", requiredModule: "ENTREGADOR" },
         ]
     },
     {
@@ -39,7 +42,7 @@ export const MENU_GROUPS_CONFIG = [
         id: "produtos",
         items: [
             { to: "/products", icon: "bi bi-box-seam", text: "Produtos", permission: "PRODUTOS_VIEW" },
-            { to: "/admin/suppliers", icon: "bi bi-truck", text: "Fornecedores", permission: "ESTOQUE_MANAGE" },
+            { to: "/admin/suppliers", icon: "bi bi-truck", text: "Fornecedores", permission: "ESTOQUE_MANAGE", requiredModule: "FORNECEDORES" },
             { to: "/admin/notas-entrada", icon: "bi bi-box-arrow-in-down", text: "Entrada de Notas (XML)", permission: "ESTOQUE_MANAGE", requiredModule: "FISCAL" },
             { to: "/admin/reviews", icon: "bi bi-star", text: "Avaliações", permission: "PRODUTOS_VIEW" },
         ]
@@ -51,9 +54,9 @@ export const MENU_GROUPS_CONFIG = [
         items: [
             { to: "/reports", icon: "bi bi-graph-up", text: "Relatórios de Vendas", permission: "FINANCEIRO_VIEW" },
             { to: "/admin/relatorios/flash-caixa", icon: "bi bi-lightning-charge", text: "Flash de Caixa", permission: "FINANCEIRO_VIEW" },
-            { to: "/admin/caixas", icon: "bi bi-cash-stack", text: "Caixas do PDV", permission: "PDV_ACCESS" },
-            { to: "/admin/gestao-financeira", icon: "bi bi-cash-coin", text: "Contas a Pagar e Receber", permission: "CONTAS_MANAGE" },
-            { to: "/admin/crediario", icon: "bi bi-person-vcard", text: "Crediário", permission: "CONTAS_MANAGE" },
+            { to: "/admin/caixas", icon: "bi bi-cash-stack", text: "Caixas do PDV", permission: "PDV_ACCESS", requiredModule: "PDV" },
+            { to: "/admin/gestao-financeira", icon: "bi bi-cash-coin", text: "Contas a Pagar e Receber", permission: "CONTAS_MANAGE", requiredModule: "FINANCEIRO" },
+            { to: "/admin/crediario", icon: "bi bi-person-vcard", text: "Crediário", permission: "CONTAS_MANAGE", requiredModule: "CREDIARIO" },
             { to: "/admin/financeiro", icon: "bi bi-file-earmark-ruled", text: "Auditoria Financeira", permission: "FINANCEIRO_VIEW" },
         ]
     },
@@ -62,10 +65,10 @@ export const MENU_GROUPS_CONFIG = [
         icon: "bi bi-chat-dots",
         id: "atendimento",
         items: [
-            { to: "/admin/chat", icon: "bi bi-whatsapp", text: "WhatsApp", permission: "WHATSAPP_VIEW" },
-            { to: "/admin/respostas-rapidas", icon: "bi bi-lightning-charge", text: "Respostas Rápidas", permission: "WHATSAPP_VIEW" },
-            { to: "/admin/kanban", icon: "bi bi-kanban", text: "Kanban / CRM", permission: "PEDIDOS_VIEW" },
-            { to: "/admin/marketing", icon: "bi bi-megaphone", text: "Campanhas", permission: "MARKETING_VIEW" },
+            { to: "/admin/chat", icon: "bi bi-whatsapp", text: "WhatsApp", permission: "WHATSAPP_VIEW", requiredModule: "WHATSAPP" },
+            { to: "/admin/respostas-rapidas", icon: "bi bi-lightning-charge", text: "Respostas Rápidas", permission: "WHATSAPP_VIEW", requiredModule: "WHATSAPP" },
+            { to: "/admin/kanban", icon: "bi bi-kanban", text: "Kanban / CRM", permission: "PEDIDOS_VIEW", requiredModule: "CRM" },
+            { to: "/admin/marketing", icon: "bi bi-megaphone", text: "Campanhas", permission: "MARKETING_VIEW", requiredModule: "MARKETING" },
         ]
     },
     {
@@ -77,6 +80,7 @@ export const MENU_GROUPS_CONFIG = [
             { to: "/admin/notas-fiscais", icon: "bi bi-receipt-cutoff", text: "Notas Emitidas", permission: "FINANCEIRO_VIEW" },
             { to: "/admin/contador", icon: "bi bi-file-earmark-zip", text: "Exportar para o Contador", permission: "FINANCEIRO_VIEW" },
             { to: "/admin/nfe/emitir", icon: "bi bi-file-earmark-plus", text: "Emitir NF-e", permission: "FINANCEIRO_VIEW" },
+            { to: "/admin/notas-servico", icon: "bi bi-receipt", text: "Notas de Serviço (NFS-e)", permission: "FINANCEIRO_VIEW", requiredModule: "NFSE" },
             { to: "/admin/cenarios-fiscais", icon: "bi bi-diagram-3", text: "Tipos de Venda", permission: "CONFIG_INTEGRATIONS" },
             { to: "/admin/regras-tributarias", icon: "bi bi-calculator", text: "Impostos dos Produtos", permission: "CONFIG_INTEGRATIONS" },
             { to: "/admin/tabelas-fiscais", icon: "bi bi-search", text: "Consulta de Códigos", permission: "CONFIG_INTEGRATIONS" },
@@ -92,7 +96,7 @@ export const MENU_GROUPS_CONFIG = [
         id: "loja_virtual",
         items: [
             { to: "/admin/customizer", icon: "bi bi-palette", text: "Aparência e Cores", permission: "CONFIG_APARENCIA" },
-            { to: "/admin/domain", icon: "bi bi-globe", text: "Domínio Próprio", permission: "CONFIG_DOMINIO" },
+            { to: "/admin/domain", icon: "bi bi-globe", text: "Domínio Próprio", permission: "CONFIG_DOMINIO", requiredModule: "DOMINIO" },
             { to: "/admin/shipping", icon: "bi bi-truck-flatbed", text: "Frete e Entrega", permission: "CONFIG_ENVIO" },
             { to: "/admin/pix-discount", icon: "bi bi-percent", text: "Desconto no Pix", permission: "CONFIG_PIX" },
         ]
@@ -104,8 +108,8 @@ export const MENU_GROUPS_CONFIG = [
         items: [
             { to: "/settings/gateways", icon: "bi bi-credit-card", text: "Meios de Pagamento", permission: "CONFIG_GATEWAYS" },
             { to: "/admin/api-keys", icon: "bi bi-code-slash", text: "Integrações", permission: "CONFIG_INTEGRATIONS" },
-            { to: "/admin/public-api", icon: "bi bi-key", text: "Chaves de API", permission: "CONFIG_INTEGRATIONS" },
-            { to: "/admin/api-docs", icon: "bi bi-journal-code", text: "Documentação da API", permission: "CONFIG_INTEGRATIONS" },
+            { to: "/admin/public-api", icon: "bi bi-key", text: "Chaves de API", permission: "CONFIG_INTEGRATIONS", requiredModule: "API" },
+            { to: "/admin/api-docs", icon: "bi bi-journal-code", text: "Documentação da API", permission: "CONFIG_INTEGRATIONS", requiredModule: "API" },
         ]
     },
     {
@@ -123,7 +127,7 @@ export const MENU_GROUPS_CONFIG = [
         items: [
             { to: "/admin/perfil-loja", icon: "bi bi-shop", text: "Dados da Loja", permission: "CONFIG_UNIDADES" },
             { to: "/admin/stores", icon: "bi bi-shop-window", text: "Unidades Físicas", permission: "CONFIG_UNIDADES" },
-            { to: "/admin/mesas", icon: "bi bi-layout-wtf", text: "Mesas", permission: "CONFIG_UNIDADES" },
+            { to: "/admin/mesas", icon: "bi bi-layout-wtf", text: "Mesas", permission: "CONFIG_UNIDADES", requiredModule: "MESAS" },
             { to: "/admin/impressoras", icon: "bi bi-printer", text: "Impressoras", permission: "CONFIG_UNIDADES" },
             { to: "/admin/users", icon: "bi bi-people", text: "Usuários", permission: "EQUIPE_VIEW" },
             { to: "/admin/permissoes", icon: "bi bi-shield-lock", text: "Cargos e Permissões", permission: "EQUIPE_VIEW" },
@@ -140,6 +144,7 @@ export const MENU_GROUPS_CONFIG = [
             { to: "/admin/saas/modulos", icon: "bi bi-puzzle", text: "Controle de Módulos" },
             { to: "/admin/saas/anuncios", icon: "bi bi-megaphone", text: "Anúncios no Início" },
             { to: "/admin/saas/planos", icon: "bi bi-tags", text: "Gerenciar Planos" },
+            { to: "/admin/saas/revendedores", icon: "bi bi-people", text: "Revendedores" },
             { to: "/admin/saas/faturamento", icon: "bi bi-pie-chart", text: "Faturamento Global" },
             { to: "/admin/saas/whatsapp", icon: "bi bi-whatsapp", text: "WhatsApp Central" },
         ]
@@ -172,8 +177,16 @@ const Sidebar = ({ onLogout }) => {
     const roleUsuario = adminInfo.role || 'USER';
     const meuId = (adminInfo.id_usuario === 'DONO' || roleUsuario === 'ADMIN') ? 0 : Number(adminInfo.id_usuario || -1);
 
-    // 🟢 Busca os módulos ativos no momento (padrão com FISCAL ativado para evitar quebrar antes de você configurar a API)
-    const activeModules = JSON.parse(localStorage.getItem('activeModules') || '["FISCAL", "PDV", "IFOOD"]');
+    // 🟢 Módulos que a loja pode usar agora: plano da loja + manutenção global (vem do servidor)
+    const [activeModules, setActiveModules] = useState(lerModulosAtivos);
+    const [revenda, setRevenda] = useState(lerRevendaDaLoja);
+    const [suporte] = useState(lerSuporteRevenda);
+    useEffect(() => {
+        const atualizar = () => { setActiveModules(lerModulosAtivos()); setRevenda(lerRevendaDaLoja()); };
+        window.addEventListener(EVENTO_MODULOS, atualizar);
+        carregarModulosDaLoja().catch(() => { /* sem rede: mantém o que já estava salvo */ });
+        return () => window.removeEventListener(EVENTO_MODULOS, atualizar);
+    }, []);
 
     useEffect(() => {
         const unlockAudio = () => {
@@ -329,6 +342,18 @@ const Sidebar = ({ onLogout }) => {
 
     return (
         <>
+            {/* 🤝 Revendedor com fatura atrasada: a loja fica bloqueada (a Azun nunca) */}
+            {(revenda?.bloqueado || revenda?.suspensa) && !isMasterTenant && !suporte && <RevendaBloqueada revenda={revenda} onLogout={onLogout} />}
+            {suporte && (
+                <div className="az-modo-suporte" role="status">
+                    <i className="bi bi-headset" aria-hidden="true"></i>
+                    <span><strong>Modo suporte</strong> · {suporte.quem}{suporte.loja ? ` na loja ${suporte.loja}` : ''}. Tudo o que for feito aqui fica registrado para a loja.</span>
+                    <button type="button" className="btn btn-sm btn-light" onClick={async () => {
+                        try { await api.post('/minha-revenda/suporte/sair'); } catch { /* o acesso já pode ter terminado */ }
+                        onLogout();
+                    }}>Sair do suporte</button>
+                </div>
+            )}
             <DesktopMenu
                 filteredMenuGroups={filteredMenuGroups}
                 isCollapsed={isCollapsed}

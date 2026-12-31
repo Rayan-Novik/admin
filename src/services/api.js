@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { toast } from 'react-toastify';
 
 // 🔴 MUDANÇA IMPORTANTE PARA TESTE LOCAL:
 // Troquei o link da ManateeChat pelo seu localhost temporariamente.
@@ -59,6 +60,12 @@ api.interceptors.response.use(
             // Avisa o usuário e redireciona
             alert("Você foi desconectado porque sua conta foi acessada em outro dispositivo.");
             window.location.href = '/login';
+        }
+
+        // 🧩 Módulo fora do plano da loja: avisa uma vez, com o texto do servidor
+        if (error.response && error.response.status === 403 && error.response.data?.code === 'MODULO_FORA_DO_PLANO') {
+            const modulo = error.response.data.modulo || 'modulo';
+            toast.info(error.response.data.message || 'Seu plano não inclui este módulo.', { toastId: `fora-do-plano-${modulo}` });
         }
         return Promise.reject(error);
     }

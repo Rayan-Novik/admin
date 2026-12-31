@@ -126,6 +126,8 @@
 .aula__tabela { display: grid; border: var(--bw) solid var(--ink); background: var(--paper); }
 .aula__tabela > div { display: grid; grid-template-columns: 6.4rem 1fr; gap: .7rem; padding: .55rem .7rem; align-items: center; }
 @media (min-width: 700px) { .aula__tabela > div { grid-template-columns: 8.5rem 1fr; gap: .8rem; } }
+.aula__tabela--texto > div { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
+@media (min-width: 700px) { .aula__tabela--texto > div { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); } }
 .aula__tabela > div + div { border-top: var(--bw-thin) solid var(--ink); }
 .aula__tabela > div:nth-child(odd) { background: var(--paper-3); }
 .aula__nota {

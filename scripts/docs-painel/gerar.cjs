@@ -31,8 +31,10 @@ function aulaHTML(a, i) {
     ? '<span class="aula__quem">Para todos</span>'
     : a.quem.map((q) => `<span class="aula__quem">${FUNCOES.find((f) => f.id === q).nome}</span>`).join('');
   const passos = a.passos ? `<ol class="api-steps aula__passos">${a.passos.map((p) => `<li><span>${p}</span></li>`).join('')}</ol>` : '';
-  const tabela = a.tabela ? `<div class="aula__tabela" role="table" aria-label="Teclas de atalho do caixa">${a.tabela.map(([k, d]) =>
-    `<div role="row"><span role="cell">${k.split(' + ').map((x) => `<kbd>${x}</kbd>`).join(' + ')}</span><span role="cell">${d}</span></div>`).join('')}</div>` : '';
+  // Tabela de teclas (atalhos do caixa) ou de texto (situação e o que fazer)
+  const tabelaTexto = a.tabela && a.tabela.some(([k]) => k.length > 14);
+  const tabela = a.tabela ? `<div class="aula__tabela${tabelaTexto ? ' aula__tabela--texto' : ''}" role="table" aria-label="${tabelaTexto ? 'Situação e o que usar' : 'Teclas de atalho do caixa'}">${a.tabela.map(([k, d]) =>
+    `<div role="row"><span role="cell">${tabelaTexto ? `<strong>${k}</strong>` : k.split(' + ').map((x) => `<kbd>${x}</kbd>`).join(' + ')}</span><span role="cell">${d}</span></div>`).join('')}</div>` : '';
   const dica = a.dica ? `<p class="aula__nota aula__nota--dica"><i data-lucide="lightbulb" aria-hidden="true"></i><span><strong>Dica.</strong> ${a.dica}</span></p>` : '';
   const cuidado = a.cuidado ? `<p class="aula__nota aula__nota--cuidado"><i data-lucide="triangle-alert" aria-hidden="true"></i><span><strong>Cuidado.</strong> ${a.cuidado}</span></p>` : '';
   const proxLink = prox ? `<a class="link-arrow aula__prox" href="#${prox.id}">Próxima: ${esc(prox.titulo)} <span aria-hidden="true">→</span></a>` : '<a class="link-arrow aula__prox" href="#fim">Terminar <span aria-hidden="true">→</span></a>';
@@ -215,7 +217,7 @@ const html = `<!DOCTYPE html>
             <span class="label label--paper">${total} aulas · cerca de ${minutos} minutos no total</span>
           </div>
           <h1 id="ap-title" class="display h-xl" data-kinetic>O sistema todo, <span class="hl">em aulas de 3 minutos.</span></h1>
-          <p class="lead" data-hero-sub>Passo a passo, com o nome de cada botão. Escolha a sua função e siga só as aulas que você precisa. O que você marcar como aprendido fica salvo neste aparelho.</p>
+          <p class="lead" data-hero-sub>Passo a passo, com o nome de cada botão. Escolha a sua função e siga só as aulas que você precisa. O que você marcar como aprendido fica salvo na sua conta, em qualquer computador ou celular.</p>
           <form class="aprender-busca" role="search" data-hero-cta onsubmit="return false">
             <label class="sr-only" for="ap-busca">Buscar uma aula</label>
             <i data-lucide="search" aria-hidden="true"></i>

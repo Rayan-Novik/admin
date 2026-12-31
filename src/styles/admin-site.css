@@ -1759,3 +1759,258 @@ html body.az-site .az-recibo__pe {
     html body.az-site #printable-area.az-recibo,
     html body.az-site #pdv-thermal-receipt.az-recibo { width: 80mm !important; padding: 3mm 4mm !important; }
 }
+
+/* =============================================================================
+   22. Permissões (cargos), módulos e editor de planos
+   ============================================================================= */
+html body.az-site .az-cargos { max-width: 1280px; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+html body.az-site .az-cargos__topo { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; padding-bottom: 1rem; margin-bottom: 1.25rem; border-bottom: 3px solid var(--ink); }
+html body.az-site .az-cargos .az-cargos__titulo { font-family: var(--f-display) !important; font-weight: 900 !important; text-transform: uppercase; font-size: clamp(1.8rem, 2.8vw, 2.4rem) !important; line-height: .95 !important; margin: 0 0 .35rem !important; color: var(--ink) !important; }
+html body.az-site .az-cargos .az-cargos__sub { margin: 0 !important; max-width: 62ch; color: var(--ink) !important; opacity: .75; font-size: .92rem !important; }
+html body.az-site .az-cargos__carregando { display: flex; gap: .6rem; align-items: center; justify-content: center; padding: 3rem 0; font-weight: 700; }
+html body.az-site .az-girando { display: inline-block; animation: spin 1s linear infinite; }
+
+/* Cartões de cargo */
+html body.az-site .az-cargos__grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1rem; }
+html body.az-site .az-cargo { display: flex; flex-direction: column; gap: .75rem; padding: 1rem; background: #fff; border: 2px solid var(--ink); border-radius: 6px; box-shadow: var(--sh-sm); }
+html body.az-site .az-cargo.is-dono { background: var(--olho); }
+html body.az-site .az-cargo.is-off { opacity: .6; }
+html body.az-site .az-cargo__topo { display: flex; gap: .75rem; align-items: flex-start; }
+html body.az-site .az-cargo__icone { flex-shrink: 0; width: 42px; height: 42px; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 4px; background: var(--paper); font-size: 1.15rem; }
+html body.az-site .az-cargo.is-dono .az-cargo__icone { background: var(--ink); color: var(--olho); }
+html body.az-site .az-cargo .az-cargo__nome { font-family: var(--f-display) !important; font-weight: 900 !important; font-size: 1.45rem !important; text-transform: uppercase; line-height: 1 !important; margin: 0 0 .25rem !important; color: var(--ink) !important; overflow-wrap: anywhere; }
+html body.az-site .az-cargo .az-cargo__desc { margin: 0 !important; font-size: .82rem !important; color: var(--ink) !important; opacity: .7; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+html body.az-site .az-cargo__numeros { display: flex; flex-wrap: wrap; gap: .4rem 1rem; font-size: .8rem; font-weight: 700; }
+html body.az-site .az-cargo__numeros i { margin-right: .25rem; }
+html body.az-site .az-cargo__barra,
+html body.az-site .az-acessos__progresso { display: block; height: 10px; border: 2px solid var(--ink); border-radius: 2px; background: var(--paper); overflow: hidden; }
+html body.az-site .az-cargo__barra > span,
+html body.az-site .az-acessos__progresso > span { display: block; height: 100%; background: var(--arara); transition: width .25s ease; }
+html body.az-site .az-cargo.is-dono .az-cargo__barra > span { background: var(--ink); }
+html body.az-site .az-cargo__areas { display: flex; flex-wrap: wrap; gap: .35rem; min-height: 1.6rem; }
+html body.az-site .az-cargo__area { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .45rem; border: 1.5px solid var(--ink); border-radius: 3px; background: var(--paper); font-size: .7rem; font-weight: 700; }
+html body.az-site .az-cargo__area img,
+html body.az-site .az-acessos__grupo-img { width: 14px; height: 14px; object-fit: contain; }
+html body.az-site .az-cargo__vazio { font-size: .78rem; font-style: italic; opacity: .65; }
+html body.az-site .az-cargo__acoes { display: flex; gap: .5rem; margin-top: auto; }
+html body.az-site .az-cargo__trava { display: inline-flex; align-items: center; gap: .35rem; font-weight: 800; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
+
+/* Editor de cargo */
+html body.az-site .az-cargo-modal .modal-content { max-height: calc(100vh - 2rem); }
+html body.az-site .az-cargo-editor { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+html body.az-site .az-cargo-editor__lado { position: sticky; top: 0; display: flex; flex-direction: column; gap: .9rem; }
+html body.az-site .az-cargo-editor__campo { display: flex; flex-direction: column; gap: .3rem; margin: 0; }
+html body.az-site .az-cargo-editor__campo > span { font-weight: 800; font-size: .74rem; text-transform: uppercase; letter-spacing: .06em; }
+html body.az-site .az-cargo-editor__aviso { display: flex; gap: .5rem; padding: .7rem .8rem; border: 2px dashed var(--ink); border-radius: 4px; background: var(--paper-2); font-size: .8rem; line-height: 1.4; }
+@media (max-width: 991.98px) {
+    html body.az-site .az-cargo-editor { grid-template-columns: 1fr; }
+    html body.az-site .az-cargo-editor__lado { position: static; }
+}
+
+/* Painel de acessos */
+html body.az-site .az-acessos { display: flex; flex-direction: column; gap: 1rem; }
+html body.az-site .az-acessos__rotulo { font-weight: 800; font-size: .74rem; text-transform: uppercase; letter-spacing: .06em; margin-bottom: .4rem; }
+html body.az-site .az-acessos__modelos-lista { display: flex; flex-wrap: wrap; gap: .45rem; }
+html body.az-site .az-modelo { display: inline-flex; align-items: center; gap: .4rem; padding: .45rem .75rem; background: #fff; border: 2px solid var(--ink); border-radius: 4px; box-shadow: 2px 2px 0 var(--ink); font-weight: 800; font-size: .82rem; color: var(--ink); cursor: pointer; transition: transform .12s, box-shadow .12s, background .12s; }
+html body.az-site .az-modelo:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); background: var(--paper); }
+html body.az-site .az-modelo.is-on { background: var(--olho); }
+html body.az-site .az-acessos__dica { margin-top: .4rem; font-size: .76rem; opacity: .7; }
+html body.az-site .az-acessos__barra { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; padding: .7rem; background: var(--paper-2); border: 2px solid var(--ink); border-radius: 4px; position: sticky; top: 0; z-index: 2; }
+html body.az-site .az-acessos__busca { flex: 1 1 240px; display: flex; align-items: center; gap: .5rem; padding: 0 .7rem; height: 42px; background: #fff; border: 2px solid var(--ink); border-radius: 4px; }
+html body.az-site .az-acessos__busca input { flex: 1; min-width: 0; border: 0 !important; outline: 0; background: transparent !important; box-shadow: none !important; font-size: .9rem; }
+html body.az-site .az-acessos__busca:focus-within { box-shadow: 0 0 0 3px var(--olho); }
+html body.az-site .az-acessos__contador { display: flex; flex-direction: column; gap: .25rem; min-width: 150px; font-size: .8rem; font-weight: 700; }
+html body.az-site .az-acessos__contador strong { font-family: var(--f-display); font-size: 1.2rem; }
+html body.az-site .az-acessos__atalhos { display: flex; gap: .4rem; }
+html body.az-site .az-acessos__atalhos button,
+html body.az-site .az-acessos__grupo-todos { padding: .3rem .6rem; background: #fff; border: 2px solid var(--ink); border-radius: 3px; font-weight: 800; font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; color: var(--ink); cursor: pointer; }
+html body.az-site .az-acessos__atalhos button:hover,
+html body.az-site .az-acessos__grupo-todos:hover { background: var(--olho); }
+html body.az-site .az-acessos__vazio { padding: 1.5rem; text-align: center; border: 2px dashed var(--ink); border-radius: 4px; font-weight: 700; }
+html body.az-site .az-acessos__grupos { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem; }
+html body.az-site .az-acessos__grupo { background: #fff; border: 2px solid var(--ink); border-radius: 4px; box-shadow: var(--sh-sm); overflow: hidden; }
+html body.az-site .az-acessos__grupo-topo { display: flex; align-items: center; gap: .55rem; padding: .55rem .7rem; background: var(--paper); border-bottom: 2px solid var(--ink); }
+html body.az-site .az-acessos__grupo.is-todos .az-acessos__grupo-topo { background: var(--olho); }
+html body.az-site .az-acessos__grupo-icone { width: 28px; height: 28px; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 3px; background: #fff; flex-shrink: 0; }
+html body.az-site .az-acessos__grupo-nome { flex: 1; min-width: 0; font-family: var(--f-display); font-weight: 900; font-size: 1.05rem; text-transform: uppercase; line-height: 1.05; }
+html body.az-site .az-acessos__grupo-conta { font-weight: 800; font-size: .76rem; padding: .1rem .4rem; border: 2px solid var(--ink); border-radius: 3px; background: #fff; }
+html body.az-site .az-acessos__itens { display: flex; flex-direction: column; }
+
+/* Linha liga/desliga */
+html body.az-site .az-acesso { display: flex; align-items: center; gap: .65rem; width: 100%; padding: .6rem .7rem; background: #fff; border: 0; border-bottom: 1px solid rgba(13, 20, 36, .15); text-align: left; color: var(--ink); cursor: pointer; transition: background .12s; }
+html body.az-site .az-acessos__itens > .az-acesso:last-child { border-bottom: 0; }
+html body.az-site .az-acesso:hover { background: var(--paper); }
+html body.az-site .az-acesso:focus-visible { outline: 3px solid var(--arara); outline-offset: -3px; }
+html body.az-site .az-acesso:disabled { cursor: default; opacity: .75; }
+html body.az-site .az-acesso.is-on { background: var(--arara-pale, #e3f1ff); }
+html body.az-site .az-plano-editor .az-acesso,
+html body.az-site .az-plano-editor .az-acessos__itens { border: 2px solid var(--ink); border-radius: 4px; overflow: hidden; }
+html body.az-site .az-plano-editor .az-acessos__itens .az-acesso { border: 0; border-bottom: 1px solid rgba(13, 20, 36, .15); border-radius: 0; }
+html body.az-site .az-acesso__icone { width: 30px; height: 30px; flex-shrink: 0; display: grid; place-items: center; border: 1.5px solid var(--ink); border-radius: 3px; background: var(--paper); }
+html body.az-site .az-acesso.is-on .az-acesso__icone { background: var(--arara); color: #fff; }
+html body.az-site .az-acesso__texto { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+html body.az-site .az-acesso__nome { font-weight: 700; font-size: .86rem; line-height: 1.25; }
+html body.az-site .az-acesso__ajuda { font-size: .74rem; opacity: .7; }
+
+/* Chave (switch) */
+html body.az-site .az-chave { position: relative; flex-shrink: 0; width: 44px; height: 24px; border: 2px solid var(--ink); border-radius: 3px; background: var(--paper-3, #e9e1cc); transition: background .15s; }
+html body.az-site .az-chave__bola { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; background: #fff; border: 2px solid var(--ink); border-radius: 2px; transition: transform .15s; }
+html body.az-site .is-on > .az-chave,
+html body.az-site .is-on .az-modulo-card__topo > .az-chave { background: var(--ok, #1f9d55); }
+html body.az-site .is-on > .az-chave .az-chave__bola,
+html body.az-site .is-on .az-modulo-card__topo > .az-chave .az-chave__bola { transform: translateX(20px); }
+
+/* Módulos (SaaS) */
+html body.az-site .az-modulos-resumo { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: 1rem; font-weight: 700; }
+html body.az-site .az-modulos-resumo strong { font-family: var(--f-display); font-size: 1.5rem; }
+html body.az-site .az-modulos-resumo__aviso { padding: .2rem .55rem; background: var(--olho); border: 2px solid var(--ink); border-radius: 3px; font-size: .8rem; }
+html body.az-site .az-modulos-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
+html body.az-site .az-modulo-card { display: flex; flex-direction: column; gap: .75rem; padding: 1rem; background: #fff; border: 2px solid var(--ink); border-radius: 6px; box-shadow: var(--sh-sm); }
+html body.az-site .az-modulo-card.is-off { background: var(--paper-2); border-style: dashed; }
+html body.az-site .az-modulo-card__topo { display: flex; align-items: center; gap: .75rem; padding: 0; background: none; border: 0; text-align: left; color: var(--ink); cursor: pointer; }
+html body.az-site .az-modulo-card__icone { width: 46px; height: 46px; flex-shrink: 0; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 4px; background: var(--arara); color: #fff; font-size: 1.3rem; }
+html body.az-site .az-modulo-card.is-off .az-modulo-card__icone { background: var(--olho); color: var(--ink); }
+html body.az-site .az-modulo-card__texto { flex: 1; display: flex; flex-direction: column; }
+html body.az-site .az-modulo-card__nome { font-family: var(--f-display); font-weight: 900; font-size: 1.3rem; text-transform: uppercase; line-height: 1; }
+html body.az-site .az-modulo-card__status { font-size: .76rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+html body.az-site .az-modulo-card .az-modulo-card__desc { margin: 0 !important; font-size: .85rem !important; opacity: .8; color: var(--ink) !important; }
+
+/* Editor de plano */
+html body.az-site .az-plano-editor { display: flex; flex-direction: column; gap: 1.4rem; }
+html body.az-site .az-plano-editor .az-plano-editor__titulo { display: flex; align-items: center; gap: .55rem; margin: 0 0 .75rem !important; font-family: var(--f-display) !important; font-weight: 900 !important; font-size: 1.2rem !important; text-transform: uppercase; color: var(--ink) !important; }
+html body.az-site .az-plano-editor__titulo span { width: 26px; height: 26px; display: grid; place-items: center; background: var(--ink); color: var(--olho); border-radius: 3px; font-size: .95rem; }
+html body.az-site .az-limites { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .6rem; }
+html body.az-site .az-limite { display: flex; flex-direction: column; gap: .35rem; margin: 0; padding: .6rem; background: #fff; border: 2px solid var(--ink); border-radius: 4px; box-shadow: 2px 2px 0 var(--ink); }
+html body.az-site .az-limite__icone { width: 28px; height: 28px; display: grid; place-items: center; border: 1.5px solid var(--ink); border-radius: 3px; background: var(--paper); }
+html body.az-site .az-limite__nome { font-weight: 800; font-size: .74rem; text-transform: uppercase; letter-spacing: .05em; }
+html body.az-site .az-limite input { font-family: var(--f-display); font-weight: 900; font-size: 1.3rem !important; }
+/* Form dentro de modal com rolagem: o corpo rola, cabeçalho e rodapé ficam */
+html body.az-site .modal-dialog-scrollable .az-cargo-form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+html body.az-site .modal-dialog-scrollable .az-cargo-form > .modal-body { overflow-y: auto; }
+
+/* ===== Módulo fora do plano da loja (components/permissoes/ModuloForaDoPlano.jsx) ===== */
+html body.az-site .az-fora-plano { min-height: 70vh; display: grid; place-items: center; padding: 2rem 1rem; }
+html body.az-site .az-fora-plano__card { max-width: 520px; width: 100%; text-align: center; background: #fff; border: 2px solid var(--ink); border-radius: 6px; box-shadow: var(--sh-sm); padding: 2rem 1.5rem; }
+html body.az-site .az-fora-plano__icone { position: relative; display: inline-grid; place-items: center; width: 72px; height: 72px; margin-bottom: 1rem; background: var(--paper-2); border: 2px solid var(--ink); border-radius: 6px; font-size: 2rem; color: var(--ink); }
+html body.az-site .az-fora-plano__cadeado { position: absolute; right: -10px; bottom: -10px; width: 30px; height: 30px; display: grid; place-items: center; background: var(--ink); color: #fff; border-radius: 50%; font-size: .9rem; }
+html body.az-site .az-fora-plano .az-fora-plano__titulo { font-family: var(--f-display) !important; font-weight: 900 !important; text-transform: uppercase; font-size: clamp(1.4rem, 2.4vw, 1.9rem) !important; line-height: 1 !important; margin: 0 0 .75rem !important; color: var(--ink) !important; }
+html body.az-site .az-fora-plano__texto { margin: 0 0 1.25rem; color: var(--ink); opacity: .8; }
+html body.az-site .az-fora-plano__botoes { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+/* Selos dos módulos no cartão do plano (pages/saas/PlanosPage.jsx) */
+html body.az-site .az-plano-lista .az-plano-modulos { display: flex; flex-wrap: wrap; gap: .3rem; padding-left: 0; }
+html body.az-site .az-plano-modulo { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .45rem; background: var(--paper-2); border: 1.5px solid var(--ink); border-radius: 3px; font-size: .72rem; font-weight: 700; line-height: 1.3; }
+html body.az-site .az-plano-modulo i { font-size: .8rem; }
+/* Controle de módulos com todos os módulos, em grupos (pages/saas/ModulosPage.jsx) */
+html body.az-site .az-modulos__pendente { display: inline-flex; align-items: center; gap: .35rem; font-size: .8rem; font-weight: 800; color: var(--ink); }
+html body.az-site .az-modulos__pendente i { font-size: .5rem; color: var(--arara); }
+html body.az-site .az-modulos-resumo__numero { display: flex; flex-direction: column; gap: .3rem; min-width: 200px; }
+html body.az-site .az-modulos-resumo__ok { padding: .2rem .55rem; background: var(--ok-pale); border: 2px solid var(--ink); border-radius: 3px; font-size: .8rem; color: var(--ok); }
+html body.az-site .az-modulos-resumo__info { font-size: .85rem; opacity: .75; }
+html body.az-site .az-modulos__barra { position: static; margin-bottom: 1.25rem; }
+html body.az-site .az-modulos__filtros { display: flex; flex-wrap: wrap; gap: .4rem; }
+html body.az-site .az-modulos__filtros .az-modelo { font-size: .8rem; padding: .35rem .7rem; }
+html body.az-site .az-modulos__grupo { margin-bottom: 1.5rem; }
+html body.az-site .az-controle-modulos .az-modulos__grupo-titulo { display: flex; align-items: center; gap: .55rem; margin: 0 0 .75rem !important; font-family: var(--f-display) !important; font-weight: 900 !important; font-size: 1.15rem !important; text-transform: uppercase; color: var(--ink) !important; }
+html body.az-site .az-modulo-card__uso { list-style: none; margin: 0; padding: .55rem 0 0; border-top: 1.5px dashed var(--ink); display: flex; flex-direction: column; gap: .25rem; font-size: .8rem; color: var(--ink); }
+html body.az-site .az-modulo-card__uso li { display: flex; align-items: baseline; gap: .4rem; }
+html body.az-site .az-modulo-card__uso i { opacity: .7; }
+html body.az-site .az-modulo-card__alerta { font-weight: 800; color: #b42318; }
+
+/* ===== Revenda (pages/saas/RevendaPage.jsx) ===== */
+html body.az-site .az-revenda__mes { display: flex; flex-direction: column; gap: .25rem; font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+html body.az-site .az-revenda__mes input { width: 190px; }
+html body.az-site .az-revenda__abas { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.25rem; }
+html body.az-site .az-revenda__abas .az-modelo i { font-size: 1rem; }
+html body.az-site .az-revenda__resumo { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-bottom: 1rem; }
+html body.az-site .az-revenda__numero { display: flex; flex-direction: column; padding: .6rem .9rem; background: #fff; border: 2px solid var(--ink); border-radius: 4px; box-shadow: var(--sh-sm); min-width: 150px; }
+html body.az-site .az-revenda__numero strong { font-family: var(--f-display); font-weight: 900; font-size: 1.35rem; line-height: 1.1; }
+html body.az-site .az-revenda__numero span { font-size: .78rem; opacity: .75; }
+html body.az-site .az-revenda__numero.is-ok { background: var(--ok-pale); }
+html body.az-site .az-revenda__numero.is-perigo { background: #fde2e1; }
+html body.az-site .az-revenda__vazio { text-align: center; padding: 2.5rem 1rem; background: #fff; border: 2px dashed var(--ink); border-radius: 6px; }
+html body.az-site .az-revenda__vazio > i { font-size: 2.4rem; }
+html body.az-site .az-revenda__vazio h2 { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; font-size: 1.3rem; margin: .5rem 0; }
+html body.az-site .az-revenda__grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+html body.az-site .az-rev-card { display: flex; flex-direction: column; gap: .75rem; padding: 1rem; background: #fff; border: 2px solid var(--ink); border-radius: 6px; box-shadow: var(--sh-sm); }
+html body.az-site .az-rev-card.is-inativo { background: var(--paper-2); border-style: dashed; }
+html body.az-site .az-rev-card.is-bloqueado { border-color: #b42318; }
+html body.az-site .az-rev-card__topo { display: flex; align-items: center; gap: .65rem; }
+html body.az-site .az-rev-card__avatar { width: 42px; height: 42px; flex-shrink: 0; display: grid; place-items: center; background: var(--arara); color: #fff; border: 2px solid var(--ink); border-radius: 4px; font-family: var(--f-display); font-weight: 900; font-size: 1.3rem; }
+html body.az-site .az-rev-card__nome { flex: 1; min-width: 0; display: flex; flex-direction: column; font-weight: 800; line-height: 1.2; }
+html body.az-site .az-rev-card__nome small { font-weight: 500; opacity: .7; }
+html body.az-site .az-rev-card__info { list-style: none; margin: 0; padding: .6rem 0 0; border-top: 1.5px dashed var(--ink); display: flex; flex-direction: column; gap: .35rem; font-size: .85rem; }
+html body.az-site .az-rev-card__info li { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
+html body.az-site .az-rev-tag { display: inline-flex; align-items: center; padding: .1rem .45rem; border: 1.5px solid var(--ink); border-radius: 3px; font-size: .72rem; font-weight: 800; background: #fff; white-space: nowrap; }
+html body.az-site .az-rev-tag.is-ok { background: var(--ok-pale); color: var(--ok); }
+html body.az-site .az-rev-tag.is-aviso { background: var(--olho); }
+html body.az-site .az-rev-tag.is-perigo { background: #b42318; color: #fff; border-color: #b42318; }
+html body.az-site .az-rev-tag.is-neutro { background: var(--paper-2); }
+html body.az-site .az-rev-dados { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; font-size: .88rem; }
+html body.az-site .az-rev-dados li { display: flex; align-items: center; gap: .35rem; }
+html body.az-site .az-rev-obs { margin: .75rem 0 0; padding: .5rem .75rem; background: var(--paper-2); border-radius: 4px; font-size: .85rem; }
+html body.az-site .az-rev-adicionar { display: flex; gap: .5rem; }
+html body.az-site .az-rev-adicionar select { flex: 1; }
+html body.az-site .az-rev-lojas { display: flex; flex-direction: column; gap: .5rem; margin-top: .75rem; }
+html body.az-site .az-rev-loja { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: .75rem; padding: .65rem .8rem; background: #fff; border: 2px solid var(--ink); border-radius: 4px; }
+html body.az-site .az-rev-loja.is-inativa { background: var(--paper-2); border-style: dashed; }
+html body.az-site .az-rev-loja__nome { display: flex; flex-direction: column; min-width: 0; }
+html body.az-site .az-rev-loja__nome small { opacity: .7; }
+html body.az-site .az-rev-loja__extras { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .3rem; }
+html body.az-site .az-rev-loja__valor { display: flex; flex-direction: column; align-items: flex-end; }
+html body.az-site .az-rev-loja__valor strong { font-family: var(--f-display); font-weight: 900; font-size: 1.15rem; }
+html body.az-site .az-rev-loja__valor small { font-size: .72rem; opacity: .7; }
+html body.az-site .az-rev-loja__acoes { display: flex; gap: .35rem; }
+html body.az-site .az-rev-tabela { font-size: .86rem; background: #fff; border: 2px solid var(--ink); }
+html body.az-site .az-rev-tabela th { font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; background: var(--paper-2) !important; }
+html body.az-site .az-rev-tabela tfoot td { background: var(--paper-2) !important; font-weight: 700; }
+html body.az-site .az-rev-faturas { display: flex; flex-direction: column; gap: .5rem; }
+html body.az-site .az-rev-fatura { display: grid; grid-template-columns: 1fr auto; gap: .5rem 1rem; align-items: center; padding: .7rem .85rem; background: #fff; border: 2px solid var(--ink); border-radius: 4px; }
+html body.az-site .az-rev-fatura.is-cancelada { opacity: .6; }
+html body.az-site .az-rev-fatura__info { display: flex; flex-direction: column; min-width: 0; }
+html body.az-site .az-rev-fatura__info small { opacity: .7; }
+html body.az-site .az-rev-fatura__valor { display: flex; align-items: center; gap: .5rem; justify-content: flex-end; }
+html body.az-site .az-rev-fatura__valor strong { font-family: var(--f-display); font-weight: 900; font-size: 1.2rem; }
+html body.az-site .az-rev-fatura__acoes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .35rem; justify-content: flex-end; }
+html body.az-site .az-rev-fatura__acoes:empty { display: none; }
+html body.az-site .az-rev-exemplo { display: block; margin: .9rem 0 0; padding: .6rem .8rem; background: var(--olho); border: 2px solid var(--ink); border-radius: 4px; font-size: .86rem; }
+html body.az-site .az-rev-detalhes { margin-top: .9rem; }
+html body.az-site .az-rev-detalhes summary { cursor: pointer; font-weight: 800; font-size: .85rem; }
+html body.az-site .az-rev-precos-modulo { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: .5rem; margin-top: .6rem; }
+html body.az-site .az-rev-preco-modulo { display: flex; flex-direction: column; gap: .2rem; font-size: .82rem; font-weight: 700; }
+html body.az-site .az-rev-preco-modulo span i { margin-right: .35rem; }
+html body.az-site .az-rev-faixas { display: flex; flex-direction: column; gap: .5rem; align-items: flex-start; }
+html body.az-site .az-rev-faixa { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-size: .88rem; font-weight: 700; }
+html body.az-site .az-rev-faixa > input { width: 80px; }
+html body.az-site .az-revenda-bloqueio { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 1rem; background: rgba(13, 20, 36, .55); backdrop-filter: blur(6px); }
+@media (max-width: 640px) {
+    html body.az-site .az-rev-loja { grid-template-columns: 1fr auto; }
+    html body.az-site .az-rev-loja__acoes { grid-column: 1 / -1; justify-content: flex-end; }
+    html body.az-site .az-rev-adicionar { flex-direction: column; }
+}
+
+/* Revenda: cadastros aguardando e acesso ao portal */
+html body.az-site .az-rev-pendentes { margin-bottom: 1.25rem; padding: 1rem; background: var(--olho); border: 2px solid var(--ink); border-radius: 6px; box-shadow: var(--sh-sm); }
+html body.az-site .az-rev-pendentes h2 { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; font-size: 1.15rem; margin: 0 0 .75rem; display: flex; gap: .5rem; align-items: center; }
+html body.az-site .az-rev-pendente { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: space-between; align-items: center; padding: .7rem .85rem; background: #fff; border: 2px solid var(--ink); border-radius: 4px; }
+html body.az-site .az-rev-pendente + .az-rev-pendente { margin-top: .5rem; }
+html body.az-site .az-rev-pendente__info { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+html body.az-site .az-rev-pendente__info small { opacity: .75; }
+html body.az-site .az-rev-pendente__info p { margin: .35rem 0 0; font-size: .85rem; }
+html body.az-site .az-rev-pendente__acoes { display: flex; gap: .35rem; flex-wrap: wrap; }
+html body.az-site .az-rev-portal { margin-top: .9rem; padding-top: .75rem; border-top: 1.5px dashed var(--ink); display: flex; flex-direction: column; gap: .5rem; font-size: .86rem; }
+html body.az-site .az-rev-portal__linha { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+html body.az-site .az-rev-portal__link { padding: .2rem .45rem; background: var(--paper-2); border-radius: 3px; font-size: .78rem; word-break: break-all; color: var(--ink); }
+
+/* Modo suporte do revendedor (faixa fixa no topo) */
+html body.az-site .az-modo-suporte { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 1900; display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; max-width: calc(100% - 2rem); padding: .55rem .8rem; background: var(--olho); color: var(--ink); border: 2px solid var(--ink); border-radius: 6px; box-shadow: var(--sh-sm); font-size: .88rem; }
+html body.az-site .az-modo-suporte > .bi { font-size: 1.2rem; }
+html body.az-site .az-suporte-loja__lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .4rem; font-size: .86rem; }
+html body.az-site .az-suporte-loja__lista li { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .5rem .65rem; background: var(--paper); border: 1.5px solid var(--ink); border-radius: 4px; }
+html body.az-site .az-suporte-loja__item { flex-direction: column; align-items: stretch !important; gap: .45rem !important; }
+html body.az-site .az-suporte-loja__topo { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; }
+html body.az-site .az-suporte-loja__dados { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .5rem; margin: 0; }
+html body.az-site .az-suporte-loja__dados dt { font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
+html body.az-site .az-suporte-loja__dados dd { margin: 0; font-weight: 700; }
+html body.az-site .az-suporte-loja__dados small { display: block; font-weight: 500; opacity: .75; }
+html body.az-site .az-suporte-loja__acoes { margin: 0; padding-left: 1.1rem; font-size: .82rem; }
+html body.az-site .az-suporte-loja__acoes span { font-variant-numeric: tabular-nums; font-weight: 700; margin-right: .25rem; }

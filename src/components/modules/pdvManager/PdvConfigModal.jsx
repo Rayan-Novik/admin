@@ -101,7 +101,8 @@ export default function PdvConfigModal({ isOpen, onClose, initialTab = 'caixas',
                 api.get('/fiscal/config').catch(() => ({ data: null }))
             ]);
 
-            const listaCenarios = Array.isArray(resCenarios.data) ? resCenarios.data : [];
+            // O caixa só usa tipos de venda de produto (NFC-e e NF-e); o de serviço (NFS-e) fica fora
+            const listaCenarios = (Array.isArray(resCenarios.data) ? resCenarios.data : []).filter(c => ['55', '65'].includes(String(c.modelo)));
             setCenarios(listaCenarios);
 
             let empObj = null;

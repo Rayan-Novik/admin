@@ -4,12 +4,14 @@ import { toast } from 'react-toastify';
 import api from '../../services/api';
 import { CustomInput } from '../../components/ui/SearchInput/SearchInput';
 import { CtaButton, LightButton, RedButton } from '../../components/ui/buttons/CtaButton';
-import { Plus, Edit, Trash2, ShoppingBag, Truck, Building2, RotateCcw, CheckCircle2, HelpCircle } from 'lucide-react';
+import { Plus, Edit, Trash2, ShoppingBag, Truck, Building2, RotateCcw, CheckCircle2, HelpCircle, Wrench } from 'lucide-react';
+import { lerModulosAtivos } from '../../services/modulosLoja';
 import {
     ScreenHelpCard,
     HumanCodeDisplay,
     FriendlyFieldHelp
 } from '../../components/fiscal/FiscalHelper';
+import AvisoNotaServico from '../../components/fiscal/AvisoNotaServico';
 
 const PRESET_CENARIOS = [
     {
@@ -66,6 +68,22 @@ const PRESET_CENARIOS = [
     }
 ];
 
+// Serviço: sai em nota de serviço (NFS-e). Só aparece se o plano da loja inclui o módulo NFSE.
+const PRESET_SERVICO = {
+    icon: Wrench,
+    titulo: 'Prestação de Serviço',
+    subtitulo: 'Serviços saem em nota de serviço (NFS-e), pela tela Notas de Serviço',
+    operacao: 'Prestação de Serviço',
+    documento: 'NFS-e',
+    modelo: 'SE',
+    finalidade: 1,
+    cfop_padrao: '',
+    movimenta_estoque: false,
+    gera_financeiro: true,
+    badgeColor: 'secondary'
+};
+const ehServico = (c) => c?.documento === 'NFS-e' || String(c?.modelo) === 'SE';
+
 // Mesma correspondência do backend (cfopPorDestino.js), para mostrar na lista sem chamar a API
 const ESPECIAIS = { '5101': ['6101', '6107'], '5102': ['6102', '6108'], '5405': ['6404', '6404'], '5403': ['6403', '6403'] };
 const so4 = (v) => { const d = String(v || '').replace(/\D/g, ''); return d.length === 4 ? d : ''; };
@@ -86,6 +104,8 @@ export const cfopsDoTipo = (cen) => {
 };
 
 const CenariosFiscais = () => {
+    const temNfse = lerModulosAtivos().includes('NFSE');
+    const presets = temNfse ? [...PRESET_CENARIOS, PRESET_SERVICO] : PRESET_CENARIOS;
     const [cenarios, setCenarios] = useState([]);
     const [loading, setLoading] = useState(true);
     
@@ -171,8 +191,8 @@ const CenariosFiscais = () => {
     };
 
     const handleSave = async () => {
-        if (!formData.operacao || !formData.cfop_padrao) {
-            return toast.warning('Preencha o nome da operação e o código CFOP.');
+        if (!formData.operacao || (!ehServico(formData) && !formData.cfop_padrao)) {
+            return toast.warning(ehServico(formData) ? 'Preencha o nome da operação.' : 'Preencha o nome da operação e o código CFOP.');
         }
         setSalvando(true);
         try {
@@ -223,6 +243,9 @@ const CenariosFiscais = () => {
                 onAction={() => handleOpenModal()}
             />
 
+            {/* Nota de serviço: os Tipos de Venda não cobrem serviços */}
+            <AvisoNotaServico />
+
             {/* Presets Rápidos para o Dono da Loja */}
             <div className="mb-4">
                 <div className="d-flex align-items-center justify-content-between mb-3">
@@ -232,7 +255,7 @@ const CenariosFiscais = () => {
                     <small className="text-muted">Clique em um modelo para cadastrar rapidamente no PDV</small>
                 </div>
                 <Row className="g-3">
-                    {PRESET_CENARIOS.map((preset, idx) => {
+                    {presets.map((preset, idx) => {
                         const Icon = preset.icon;
                         return (
                             <Col md={6} lg={3} key={idx}>
@@ -252,7 +275,7 @@ const CenariosFiscais = () => {
                                     <h6 className="fw-bold mb-1 fs-6">{preset.titulo}</h6>
                                     <p className="small text-muted mb-3 flex-grow-1">{preset.subtitulo}</p>
                                     <div className="d-flex justify-content-between align-items-center border-top pt-2">
-                                        <span className="small text-muted">CFOP {preset.cfop_padrao}</span>
+                                        <span className="small text-muted">{ehServico(preset) ? 'Sem CFOP' : `CFOP ${preset.cfop_padrao}`}</span>
                                         <span className="text-primary small fw-semibold">Usar Modelo →</span>
                                     </div>
                                 </Card>
@@ -297,15 +320,18 @@ const CenariosFiscais = () => {
                                     <td className="py-3 px-4">
                                         <div className="d-flex align-items-center gap-1.5">
                                             <Badge
-                                                bg={cen.modelo === '55' ? 'primary' : 'info'}
+                                                bg={ehServico(cen) ? 'secondary' : cen.modelo === '55' ? 'primary' : 'info'}
                                                 className="bg-opacity-15 text-dark fw-bold"
                                             >
-                                                {cen.modelo === '65' ? 'Cupom Fiscal (NFC-e)' : 'Nota Grande (NF-e)'}
+                                                {ehServico(cen) ? 'Nota de Serviço (NFS-e)' : cen.modelo === '65' ? 'Cupom Fiscal (NFC-e)' : 'Nota Grande (NF-e)'}
                                             </Badge>
-                                            <span className="text-muted small">(Mod {cen.modelo})</span>
+                                            {!ehServico(cen) && <span className="text-muted small">(Mod {cen.modelo})</span>}
                                         </div>
                                     </td>
                                     <td className="py-3 px-4">
+                                        {ehServico(cen) ? (
+                                            <div className="small text-muted">Sem CFOP. Emitida pela tela <strong>Notas de Serviço (NFS-e)</strong>.</div>
+                                        ) : (<>
                                         <HumanCodeDisplay code={cfopsDoTipo(cen).interno} type="cfop" badgeBg="secondary" />
                                         {cen.modelo === '55' ? (() => {
                                             const c = cfopsDoTipo(cen);
@@ -317,6 +343,7 @@ const CenariosFiscais = () => {
                                         })() : (
                                             <div className="small text-muted mt-1">Cupom: sempre dentro do estado</div>
                                         )}
+                                        </>)}
                                     </td>
                                     <td className="py-3 px-4 text-center">
                                         <div className="d-flex justify-content-center gap-1.5">
@@ -393,16 +420,27 @@ const CenariosFiscais = () => {
                             <Form.Select
                                 style={flatSelectStyle}
                                 value={formData.documento}
+                                disabled={!!formData.id && ehServico(formData)}
                                 onChange={(e) => setFormData({
                                     ...formData,
                                     documento: e.target.value,
-                                    modelo: e.target.value === 'NF-e' ? '55' : '65'
+                                    modelo: e.target.value === 'NF-e' ? '55' : e.target.value === 'NFS-e' ? 'SE' : '65',
+                                    ...(e.target.value === 'NFS-e' ? { cfop_padrao: '', finalidade: 1, movimenta_estoque: false } : {}),
+                                    ...(e.target.value !== 'NFS-e' && !formData.cfop_padrao ? { cfop_padrao: '5102' } : {})
                                 })}
                             >
                                 <option value="NFC-e">NFC-e — Cupom Fiscal (Consumidor no Balcão)</option>
                                 <option value="NF-e">NF-e — Nota Fiscal Grande (Empresas / Entregas)</option>
+                                {(temNfse || ehServico(formData)) && <option value="NFS-e">NFS-e — Nota de Serviço</option>}
                             </Form.Select>
                         </Col>
+                        {ehServico(formData) ? (
+                            <Col md={6}>
+                                <div className="az-cfop-destino small text-muted h-100">
+                                    Serviço não usa CFOP nem baixa estoque. A nota sai pela tela <strong>Fiscal › Notas de Serviço (NFS-e)</strong>, com os códigos de serviço configurados lá.
+                                </div>
+                            </Col>
+                        ) : (<>
                         <Col md={6}>
                             <Form.Label className="small fw-semibold mb-1">
                                 CFOP para venda dentro do estado
@@ -498,6 +536,7 @@ const CenariosFiscais = () => {
                                 />
                             </div>
                         </Col>
+                        </>)}
                         <Col md={6}>
                             <div className="p-3 border rounded-4 d-flex justify-content-between align-items-center bg-light">
                                 <div>
