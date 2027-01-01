@@ -64,6 +64,7 @@ import NfceView from '../pages/fiscal/NfceView';
 import ImportadorXml from '../pages/fiscal/ImportadorXml';
 import ModulosPage from '../pages/saas/ModulosPage';
 import AnunciosPage from '../pages/saas/AnunciosPage';
+import MarketingSaasPage from '../pages/saas/MarketingPage';
 import NotasServicoPage from '../pages/fiscal/NotasServicoPage';
 import NotasFiscaisList from '../pages/fiscal/NotasFiscaisList'; // 🟢 O NOME DO SEU NOVO COMPONENTE DE NOTAS
 import CenariosFiscais from '../pages/fiscal/CenariosFiscais';
@@ -256,6 +257,11 @@ const AppRoutes = ({ adminInfo, handleLogin, handleLogout }) => {
                             <Route path="/admin/saas/whatsapp" element={<PrivateRoute><WhatsappMaster /></PrivateRoute>} />
                             <Route path="/admin/saas/modulos" element={<PrivateRoute><ModulosPage /></PrivateRoute>} />
                             <Route path="/admin/saas/anuncios" element={<PrivateRoute><AnunciosPage /></PrivateRoute>} />
+                            <Route path="/admin/saas/marketing" element={<PrivateRoute><MarketingSaasPage secao="marketing" /></PrivateRoute>} />
+                            <Route path="/admin/saas/atendimento" element={<PrivateRoute><MarketingSaasPage secao="atendimento" key="atendimento" /></PrivateRoute>} />
+                            <Route path="/admin/saas/funil" element={<PrivateRoute><MarketingSaasPage secao="funil" key="funil" /></PrivateRoute>} />
+                            <Route path="/admin/saas/contatos" element={<PrivateRoute><MarketingSaasPage secao="contatos" key="contatos" /></PrivateRoute>} />
+                            <Route path="/admin/saas/posts" element={<PrivateRoute><MarketingSaasPage secao="posts" key="posts" /></PrivateRoute>} />
 
                             {/* PRODUTOS */}
                             <Route path="/products" element={<PrivateRoute requiredPermission="PRODUTOS_VIEW"><ProductListPage /></PrivateRoute>} />
