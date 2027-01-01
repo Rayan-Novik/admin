@@ -28,7 +28,18 @@ const PERMISSOES_AGRUPADAS = [
         itens: [
             { id: 'PEDIDOS_VIEW', label: 'Visualizar Pedidos Online', icon: 'bi-receipt' },
             { id: 'PEDIDOS_MANAGE', label: 'Despachar / Editar Status de Pedidos', icon: 'bi-truck' },
+            { id: 'PEDIDOS_CRIAR', label: 'Criar pedidos (vendedor)', icon: 'bi-cart-plus' },
+            { id: 'PEDIDOS_EDITAR', label: 'Editar pedidos abertos (ainda pendentes e sem pagamento)', icon: 'bi-pencil' },
+            { id: 'PEDIDOS_TODOS', label: 'Ver e editar pedidos de todos os vendedores', icon: 'bi-people' },
+            { id: 'PEDIDOS_RECEBER', label: 'Marcar pedido como pago', icon: 'bi-cash-coin' },
             { id: 'CLIENTES_MANAGE', label: 'Gerenciar Clientes', icon: 'bi-person-vcard' }
+        ]
+    },
+    {
+        categoria: 'App Gestor (celular)',
+        icone: 'bi-phone',
+        itens: [
+            { id: 'GESTOR_APP_ACCESS', label: 'Entrar no App Gestor', icon: 'bi-phone' }
         ]
     },
     {
@@ -122,6 +133,8 @@ const MODELOS_CARGO = [
     { id: 'entregador', nome: 'Entregador', icone: 'bi-bicycle', ajuda: 'Usa o app do entregador', ids: ['DRIVER_APP_ACCESS', 'PEDIDOS_VIEW'] },
     { id: 'estoque', nome: 'Estoquista', icone: 'bi-boxes', ajuda: 'Cuida de produtos, estoque e fornecedores', ids: ['PRODUTOS_VIEW', 'PRODUTOS_MANAGE', 'ESTOQUE_MANAGE'] },
     { id: 'atendente', nome: 'Atendente', icone: 'bi-headset', ajuda: 'Pedidos online, clientes e WhatsApp', ids: ['PEDIDOS_VIEW', 'PEDIDOS_MANAGE', 'CLIENTES_MANAGE', 'WHATSAPP_VIEW', 'WHATSAPP_SEND', 'IFOOD_VIEW', 'IFOOD_SEND', 'ENTREGAS_MAPA_VIEW'] },
+    { id: 'vendedor', nome: 'Vendedor', icone: 'bi-cart-plus', ajuda: 'Pelo App Gestor: cria e edita os próprios pedidos e cadastra clientes', ids: ['GESTOR_APP_ACCESS', 'PEDIDOS_CRIAR', 'PEDIDOS_EDITAR', 'CLIENTES_MANAGE', 'PRODUTOS_VIEW'] },
+    { id: 'gestor', nome: 'Gestor', icone: 'bi-phone', ajuda: 'Pelo App Gestor: todos os pedidos, caixa, produtos, estoque e entregas', ids: ['GESTOR_APP_ACCESS', 'PEDIDOS_VIEW', 'PEDIDOS_MANAGE', 'PEDIDOS_CRIAR', 'PEDIDOS_EDITAR', 'PEDIDOS_TODOS', 'PEDIDOS_RECEBER', 'CLIENTES_MANAGE', 'PDV_ACCESS', 'PDV_VENDAS', 'PDV_MESAS', 'PDV_SANGRIA_SUPRIMENTO', 'PRODUTOS_VIEW', 'PRODUTOS_MANAGE', 'ESTOQUE_MANAGE', 'ENTREGAS_MAPA_VIEW', 'DASHBOARD_VIEW', 'RELATORIOS_VIEW', 'EQUIPE_VIEW'] },
     { id: 'gerente', nome: 'Gerente', icone: 'bi-briefcase', ajuda: 'Tudo da operação, sem configurações da loja', ids: PERMISSOES_AGRUPADAS.flatMap(g => g.itens.map(i => i.id)).filter(id => !id.startsWith('CONFIG_') && !['EQUIPE_MANAGE', 'WHATSAPP_MANAGE', 'IFOOD_MANAGE'].includes(id)) }
 ];
 
