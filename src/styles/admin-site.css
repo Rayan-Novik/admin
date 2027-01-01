@@ -2014,3 +2014,20 @@ html body.az-site .az-suporte-loja__dados dd { margin: 0; font-weight: 700; }
 html body.az-site .az-suporte-loja__dados small { display: block; font-weight: 500; opacity: .75; }
 html body.az-site .az-suporte-loja__acoes { margin: 0; padding-left: 1.1rem; font-size: .82rem; }
 html body.az-site .az-suporte-loja__acoes span { font-variant-numeric: tabular-nums; font-weight: 700; margin-right: .25rem; }
+
+/* Permissões › aba App Gestor (celular) */
+html body.az-site .az-cargos__abas { margin: 0 0 1rem; }
+html body.az-site .az-appg__intro { display: flex; gap: .8rem; align-items: flex-start; padding: .9rem 1rem; margin-bottom: 1rem; background: var(--paper); border: 2px solid var(--ink); border-radius: 6px; }
+html body.az-site .az-appg__intro > i { font-size: 1.6rem; line-height: 1; }
+html body.az-site .az-appg__intro p { margin: .25rem 0 0; font-size: .85rem; }
+html body.az-site .az-appg__lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 1rem; align-items: start; }
+html body.az-site .az-appg { gap: .5rem; }
+html body.az-site .az-appg__topo { display: flex; gap: .75rem; align-items: center; }
+html body.az-site .az-appg__selo { flex-shrink: 0; display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .5rem; border: 1.5px solid var(--ink); border-radius: 3px; background: var(--paper); font-size: .72rem; font-weight: 800; }
+html body.az-site .az-appg__selo.is-on { background: var(--arara); color: #fff; }
+html body.az-site .az-appg__modelos { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; font-size: .78rem; font-weight: 700; padding: .25rem 0; }
+html body.az-site .az-appg__grupo h3 { margin: .6rem 0 .15rem; font-size: .72rem !important; font-weight: 900; text-transform: uppercase; letter-spacing: .06em; opacity: .7; }
+html body.az-site .az-appg__extras { display: flex; flex-direction: column; gap: .2rem; padding: .35rem .7rem .5rem 3.1rem; font-size: .8rem; background: var(--paper); border-bottom: 1px solid rgba(13, 20, 36, .15); }
+html body.az-site .az-appg__previa { margin-top: .4rem; padding: .55rem .7rem; font-size: .8rem; background: var(--paper); border: 1.5px dashed var(--ink); border-radius: 4px; }
+html body.az-site .az-appg__salvar { display: flex; justify-content: flex-end; gap: .5rem; padding-top: .5rem; border-top: 2px solid var(--ink); }
+@media (max-width: 480px) { html body.az-site .az-appg__lista { grid-template-columns: 1fr; } }

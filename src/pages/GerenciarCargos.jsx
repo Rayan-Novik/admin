@@ -4,6 +4,8 @@ import { toast } from 'react-toastify';
 import api from '../services/api';
 
 import PainelAcessos, { IconeGrupo } from '../components/permissoes/PainelAcessos';
+import AppGestorPermissoes from '../components/permissoes/AppGestorPermissoes';
+import { GESTOR_IDS } from '../components/permissoes/appGestorModulos';
 
 // 🟢 PERMISSÕES FOCADAS NA OPERAÇÃO + CONFIGURAÇÕES DA LOJA
 const PERMISSOES_AGRUPADAS = [
@@ -36,10 +38,12 @@ const PERMISSOES_AGRUPADAS = [
         ]
     },
     {
-        categoria: 'App Gestor (celular)',
-        icone: 'bi-phone',
+        categoria: 'Notas fiscais',
+        icone: 'bi-receipt',
         itens: [
-            { id: 'GESTOR_APP_ACCESS', label: 'Entrar no App Gestor', icon: 'bi-phone' }
+            { id: 'FISCAL_EMITIR', label: 'Emitir notas fiscais (NF-e, NFS-e, crédito e débito)', icon: 'bi-receipt', ajuda: 'A NFC-e do caixa continua saindo sozinha na venda.' },
+            { id: 'FISCAL_CANCELAR', label: 'Cancelar, corrigir e inutilizar notas', icon: 'bi-x-octagon' },
+            { id: 'FISCAL_MANAGE', label: 'Configurar o fiscal (certificado, séries, tributação)', icon: 'bi-gear' }
         ]
     },
     {
@@ -133,9 +137,7 @@ const MODELOS_CARGO = [
     { id: 'entregador', nome: 'Entregador', icone: 'bi-bicycle', ajuda: 'Usa o app do entregador', ids: ['DRIVER_APP_ACCESS', 'PEDIDOS_VIEW'] },
     { id: 'estoque', nome: 'Estoquista', icone: 'bi-boxes', ajuda: 'Cuida de produtos, estoque e fornecedores', ids: ['PRODUTOS_VIEW', 'PRODUTOS_MANAGE', 'ESTOQUE_MANAGE'] },
     { id: 'atendente', nome: 'Atendente', icone: 'bi-headset', ajuda: 'Pedidos online, clientes e WhatsApp', ids: ['PEDIDOS_VIEW', 'PEDIDOS_MANAGE', 'CLIENTES_MANAGE', 'WHATSAPP_VIEW', 'WHATSAPP_SEND', 'IFOOD_VIEW', 'IFOOD_SEND', 'ENTREGAS_MAPA_VIEW'] },
-    { id: 'vendedor', nome: 'Vendedor', icone: 'bi-cart-plus', ajuda: 'Pelo App Gestor: cria e edita os próprios pedidos e cadastra clientes', ids: ['GESTOR_APP_ACCESS', 'PEDIDOS_CRIAR', 'PEDIDOS_EDITAR', 'CLIENTES_MANAGE', 'PRODUTOS_VIEW'] },
-    { id: 'gestor', nome: 'Gestor', icone: 'bi-phone', ajuda: 'Pelo App Gestor: todos os pedidos, caixa, produtos, estoque e entregas', ids: ['GESTOR_APP_ACCESS', 'PEDIDOS_VIEW', 'PEDIDOS_MANAGE', 'PEDIDOS_CRIAR', 'PEDIDOS_EDITAR', 'PEDIDOS_TODOS', 'PEDIDOS_RECEBER', 'CLIENTES_MANAGE', 'PDV_ACCESS', 'PDV_VENDAS', 'PDV_MESAS', 'PDV_SANGRIA_SUPRIMENTO', 'PRODUTOS_VIEW', 'PRODUTOS_MANAGE', 'ESTOQUE_MANAGE', 'ENTREGAS_MAPA_VIEW', 'DASHBOARD_VIEW', 'RELATORIOS_VIEW', 'EQUIPE_VIEW'] },
-    { id: 'gerente', nome: 'Gerente', icone: 'bi-briefcase', ajuda: 'Tudo da operação, sem configurações da loja', ids: PERMISSOES_AGRUPADAS.flatMap(g => g.itens.map(i => i.id)).filter(id => !id.startsWith('CONFIG_') && !['EQUIPE_MANAGE', 'WHATSAPP_MANAGE', 'IFOOD_MANAGE'].includes(id)) }
+    { id: 'gerente', nome: 'Gerente', icone: 'bi-briefcase', ajuda: 'Tudo da operação, sem configurações da loja', ids: PERMISSOES_AGRUPADAS.flatMap(g => g.itens.map(i => i.id)).filter(id => !id.startsWith('CONFIG_') && !['EQUIPE_MANAGE', 'WHATSAPP_MANAGE', 'IFOOD_MANAGE', 'FISCAL_MANAGE'].includes(id)) }
 ];
 
 const TODAS_PERMISSOES = PERMISSOES_AGRUPADAS.flatMap(grupo => grupo.itens.map(item => item.id));
@@ -175,6 +177,13 @@ const GerenciarCargos = () => {
     const [showModal, setShowModal] = useState(false);
     const [saving, setSaving] = useState(false);
     const [apagando, setApagando] = useState(null);
+    const [aba, setAba] = useState(() => (new URLSearchParams(window.location.search).get('aba') === 'app-gestor' ? 'app' : 'painel'));
+    const trocarAba = (nova) => {
+        setAba(nova);
+        const url = new URL(window.location.href);
+        if (nova === 'app') url.searchParams.set('aba', 'app-gestor'); else url.searchParams.delete('aba');
+        window.history.replaceState(null, '', url);
+    };
     const [formData, setFormData] = useState({
         id_cargo: null,
         nome: '',
@@ -303,7 +312,7 @@ const GerenciarCargos = () => {
                     <button type="button" className="btn btn-light" onClick={fetchCargos} disabled={loading} title="Atualizar" aria-label="Atualizar lista">
                         <i className={`bi bi-arrow-clockwise ${loading ? 'az-girando' : ''}`}></i>
                     </button>
-                    {podeEditar && (
+                    {podeEditar && aba === 'painel' && (
                         <button type="button" className="btn btn-primary px-4" onClick={handleCreateClick}>
                             <i className="bi bi-plus-lg me-2"></i>Novo cargo
                         </button>
@@ -311,7 +320,18 @@ const GerenciarCargos = () => {
                 </div>
             </div>
 
-            {loading ? (
+            <div className="az-segment az-cargos__abas" role="tablist">
+                <button type="button" role="tab" aria-selected={aba === 'painel'} className={aba === 'painel' ? 'on' : ''} onClick={() => trocarAba('painel')}>
+                    <i className="bi bi-display"></i> Cargos do painel
+                </button>
+                <button type="button" role="tab" aria-selected={aba === 'app'} className={aba === 'app' ? 'on' : ''} onClick={() => trocarAba('app')}>
+                    <i className="bi bi-phone"></i> App Gestor (celular)
+                </button>
+            </div>
+
+            {aba === 'app' && !loading && <AppGestorPermissoes cargos={cargos} podeEditar={podeEditar} onSalvo={fetchCargos} />}
+
+            {aba === 'painel' && (loading ? (
                 <div className="az-cargos__carregando"><Spinner animation="border" /> Carregando cargos…</div>
             ) : (
                 <div className="az-cargos__grade">
@@ -375,7 +395,7 @@ const GerenciarCargos = () => {
                         );
                     })}
                 </div>
-            )}
+            ))}
 
             {/* Editor de cargo */}
             {podeEditar && (
@@ -403,7 +423,7 @@ const GerenciarCargos = () => {
                                 <PainelAcessos
                                     grupos={PERMISSOES_AGRUPADAS}
                                     marcados={formData.permissoes}
-                                    onChange={(permissoes) => setFormData(prev => ({ ...prev, permissoes }))}
+                                    onChange={(permissoes) => setFormData(prev => ({ ...prev, permissoes: [...new Set([...permissoes, ...prev.permissoes.filter(p => GESTOR_IDS.includes(p))])] }))}
                                     modelos={MODELOS_CARGO}
                                 />
                             </div>
