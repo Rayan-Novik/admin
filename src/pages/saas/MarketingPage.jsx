@@ -740,6 +740,11 @@ const GerarPostsIA = ({ aoMudar }) => {
                         {(ultima.saida || ultima.erro) && <button type="button" className="btn btn-sm btn-link p-0" onClick={() => setVerSaida(!verSaida)}>{verSaida ? 'Esconder o relatório' : 'Ver o relatório'}</button>}
                     </div>
                     {ultima.erro && <div className="small text-danger mt-1">{ultima.erro}</div>}
+                    {ultima.status === 'ERRO' && (
+                        <button type="button" className="btn btn-sm btn-outline-primary mt-2" disabled={!runner?.ligado} onClick={async () => {
+                            try { await api.post(`${BASE}/ia/rodadas/${ultima.id}/reenviar`); toast.success('Pedido reenviado.'); carregar(); } catch (e) { toast.error(msgErro(e, 'Não consegui reenviar.')); }
+                        }}><i className="bi bi-arrow-repeat me-1"></i>Reenviar</button>
+                    )}
                     {verSaida && ultima.saida && <pre className="az-mkt-rodada__saida mt-2">{ultima.saida}</pre>}
                 </div>
             )}
@@ -1172,6 +1177,13 @@ const RodarVendedorIA = ({ aoTerminar }) => {
     const cancelar = async (id) => {
         try { await api.post(`${BASE}/ia/rodadas/${id}/cancelar`); carregar(); } catch (e) { toast.error(msgErro(e, 'Não consegui cancelar.')); }
     };
+    const reenviar = async (r, agente) => {
+        try {
+            await api.post(`${BASE}/ia/rodadas/${r.id}/reenviar`, { agente });
+            toast.success(`${NOME_AGENTE[agente || r.agente]} vai tentar de novo em instantes.`);
+            carregar();
+        } catch (e) { toast.error(msgErro(e, 'Não consegui reenviar.')); }
+    };
 
     const runner = dados?.runner;
     const ocupada = dados?.rodadas?.some((r) => ['PENDENTE', 'RODANDO'].includes(r.status));
@@ -1218,6 +1230,15 @@ const RodarVendedorIA = ({ aoTerminar }) => {
                                 </div>
                                 {r.tarefa && <div className="small text-muted">Pedido: {r.tarefa}</div>}
                                 {r.erro && <div className="small text-danger">{r.erro}</div>}
+                                {['ERRO', 'CANCELADA'].includes(r.status) && !r.reenviada_em && (
+                                    <div className="d-flex gap-2 flex-wrap mt-1">
+                                        <button type="button" className="btn btn-sm btn-outline-primary" disabled={ocupada || !runner?.ligado} onClick={() => reenviar(r)}><i className="bi bi-arrow-repeat me-1"></i>Reenviar</button>
+                                        {(runner?.agentes || []).includes(r.agente === 'claude' ? 'antigravity' : 'claude') && (
+                                            <button type="button" className="btn btn-sm btn-outline-secondary" disabled={ocupada || !runner?.ligado} onClick={() => reenviar(r, r.agente === 'claude' ? 'antigravity' : 'claude')}>Tentar com {NOME_AGENTE[r.agente === 'claude' ? 'antigravity' : 'claude']}</button>
+                                        )}
+                                    </div>
+                                )}
+                                {r.reenviada_em && <div className="small text-muted">Reenviada em {dataCurta(r.reenviada_em)}.</div>}
                                 {abertas[r.id] && r.saida && <pre className="az-mkt-rodada__saida">{r.saida}</pre>}
                             </div>
                         );
